@@ -1,7 +1,8 @@
 import { createElement as h, Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { isMainOf } from './sources.js'
 import { currentPart, runStatsOf, usageOf } from './text.js'
-import { PlusIcon, CloseIcon, ChevronLeftIcon, GearIcon } from './icons.js'
+import { PlusIcon, CloseIcon, ChevronLeftIcon, GearIcon, FolderIcon } from './icons.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 import { botPendingOf, dmMarkState, lastTurnFailed, latestTurnOf, useBotApprovals, useBotHandoff, useBotPreparing, BotMark, BotAvatar } from './mark.js'
 import { GlobeIcon, Favicon, PanelMenu, menuItemFor, sideAppMenuItems } from './browser-menu.js'
 import { sideAppsVersion, subscribeSideApps } from './side-apps.js'
@@ -253,10 +254,12 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ex
   useEscape(cancelRename, editing)
   const [error, setError] = useState('')
   const bot = owner
+  const tradeTeam = isTradeTeamEdition(roster)
+  const showBrowserTab = bot && (!tradeTeam || roster.browser === true)
   const tabs = [
     'details',
-    ...(bot ? ['browser'] : []),
-    ...(bot && roster.computer?.enabled === true ? ['computer'] : []),
+    ...(showBrowserTab ? ['browser'] : []),
+    ...(bot && !tradeTeam && roster.computer?.enabled === true ? ['computer'] : []),
   ]
   const activeTab = tabs.includes(tab) ? tab : 'details'
   const glide = useGlide(`${activeTab}:${tabs.join(',')}`, { axis: 'both', syncKey: tabs.map(key => t(TAB_LABELS[key])).join(',') })
@@ -318,6 +321,7 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ex
     : baseMore
   const top = h('div', { className: 'bt-drawer-top', 'data-move': side, 'data-window-drag': !hasStrip || undefined },
     bot || room ? h('button', { type: 'button', className: 'bt-round', 'aria-label': bot ? t('Edit Bot') : t('Group settings'), title: bot ? t('Edit Bot') : t('Group settings'), 'data-info-row': 'settings', onClick: () => setView('settings') }, h(GearIcon)) : null,
+    tradeTeam && actions.canOpenFiles?.() === true ? h('button', { type: 'button', className: 'bt-round', 'aria-label': t('Files'), title: t('Files'), 'data-info-row': 'files', onClick: () => actions.openFiles?.() }, h(FolderIcon)) : null,
     more.length > 0 ? h('span', { 'data-info-row': 'more' }, h(PanelMenu, { items: more, className: 'bt-round', 'aria-label': t('New tab') })) : null,
     hasStrip ? null : h('button', { type: 'button', className: 'bt-round', 'aria-label': t('Close details'), onClick: close }, h(CloseIcon)))
   if (!bot && !room) {

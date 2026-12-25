@@ -15,6 +15,7 @@ import { CliList, ReadingModels, RunModeSwitch, useLocalAgents } from './agent-c
 import { agentAvatar, modelsFor, routeOf } from './agent-routes.js'
 import { hostText, t } from './i18n.js'
 import { nameProblem } from '../shared/mentions.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 
 const pick = list => list[Math.floor(Math.random() * list.length)]
 const randomLook = (avoid = {}) => {
@@ -46,13 +47,14 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const fileRef = useRef(null)
   const dialogRef = useRef(null)
   const portalRef = inline ? undefined : dialogRef
-  const localAgents = useLocalAgents(mode === 'local')
+  const tradeTeam = isTradeTeamEdition(roster)
+  const localAgents = useLocalAgents(!tradeTeam && mode === 'local')
   const [reading, readModels] = useAgentModels(actions)
   const [role, setRole] = useState('')
   const [instructions, setInstructions] = useState('')
   const [workDir, setWorkDir] = useState('')
   const [extraDirs, setExtraDirs] = useState([])
-  const local = mode === 'local'
+  const local = !tradeTeam && mode === 'local'
   const chosen = local ? agentModel : model
   const chosenEffort = local ? agentEffort : effort
   useEscape(onBack)
@@ -153,7 +155,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
           onCommit: ({ workDir: nextDir = '', extraDirs: nextExtras = [] }) => { setWorkDir(nextDir); setExtraDirs(nextExtras) },
         }))),
     h('div', { className: 'bt-create-section' },
-      h(RunModeSwitch, { mode, setMode }),
+      !tradeTeam ? h(RunModeSwitch, { mode, setMode }) : null,
       local ? h('div', { className: 'bt-field' },
         h('span', { className: 'bt-field-label' }, t('Local agent')),
         h(CliList, { ...localAgents, selected: routeOf(chosen), onPick: pickAgent, actions })) : null,

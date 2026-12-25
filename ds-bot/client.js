@@ -40320,6 +40320,105 @@ function dropSession(tabKey, sessionId) {
   }
 }
 
+// src/shared/edition.js
+var EDITION_TRADE_TEAM = "trade-team";
+var EDITION_DS_BOT = "ds-bot";
+var BRAND_TRADE_TEAM = "TradeTeam";
+var BRAND_DS_BOT = "DS Bot";
+var DISABLED_DOMAINS = Object.freeze(/* @__PURE__ */ new Set([
+  "computer",
+  "local-agents",
+  "local-agent-accounts",
+  "phone",
+  "cloud-auth",
+  "chatgpt",
+  "xai-plan",
+  "telemetry"
+]));
+var DISABLED_INLINE_ENDPOINTS = /* @__PURE__ */ new Set([
+  "chatgpt",
+  "chatgpt-sign-in",
+  "chatgpt-cancel",
+  "chatgpt-sign-out",
+  "chatgpt-models",
+  "local-agents",
+  "local-agent-models",
+  "local-agent-quota",
+  "local-agent-quotas",
+  "terminal-shells",
+  "changes-check",
+  "workspace-changes"
+]);
+var DISABLED_PREFIXES = ["computer-", "local-agent-", "terminal-"];
+var HIDDEN_PROVIDER_AUTH = Object.freeze(/* @__PURE__ */ new Set(["chatgpt", "xai-plan"]));
+var HIDDEN_WORKSPACE_TABS = Object.freeze(/* @__PURE__ */ new Set(["terminal", "changes"]));
+var TRADE_TEAM_NAV_GROUPS = Object.freeze([
+  { id: "overview", label: "Overview", icon: "overview", pages: [["overview", "Overview"]], section: "top" },
+  {
+    id: "team",
+    label: "Team",
+    icon: "bots",
+    pages: [["bots", "Bots"], ["groups", "Group chats"], ["schedules", "Scheduled tasks"]],
+    section: "main"
+  },
+  {
+    id: "plugins",
+    label: "Plugins",
+    icon: "plugins",
+    pages: [["plugins", "Plugins"], ["connectors", "Connectors"], ["capabilities", "Capabilities"], ["web-search", "Web search"], ["secrets", "Secrets"]],
+    tabbed: true,
+    section: "main"
+  },
+  {
+    id: "models",
+    label: "Models",
+    icon: "models",
+    pages: [["models", "Providers"], ["bot-models", "Bot models"], ["usage", "Usage"]],
+    tabbed: true,
+    section: "main"
+  },
+  {
+    id: "appearance",
+    label: "Appearance",
+    icon: "appearance",
+    pages: [["appearance", "Appearance"], ["general", "General"]],
+    tabbed: true,
+    section: "main"
+  },
+  {
+    id: "about",
+    label: "About",
+    icon: "about",
+    pages: [["about", "About"]],
+    section: "last"
+  }
+]);
+function envEdition() {
+  const raw = typeof globalThis !== "undefined" ? globalThis.process?.env?.TRADETEAM_EDITION : void 0;
+  if (raw === void 0 || raw === null || String(raw).trim() === "") return void 0;
+  const normalized2 = String(raw).trim().toLowerCase();
+  if (normalized2 === "0" || normalized2 === "false" || normalized2 === "off" || normalized2 === EDITION_DS_BOT) return EDITION_DS_BOT;
+  if (normalized2 === "1" || normalized2 === "true" || normalized2 === "on" || normalized2 === EDITION_TRADE_TEAM) return EDITION_TRADE_TEAM;
+  return void 0;
+}
+function resolveEdition(source) {
+  const explicit = typeof source === "string" ? source.trim().toLowerCase() : typeof source?.edition === "string" ? source.edition.trim().toLowerCase() : void 0;
+  if (explicit === EDITION_DS_BOT || explicit === EDITION_TRADE_TEAM) return explicit;
+  if (source && typeof source === "object" && source.ready === true && source.edition === void 0) {
+    return EDITION_DS_BOT;
+  }
+  return envEdition() ?? EDITION_TRADE_TEAM;
+}
+var isTradeTeamEdition = (source) => resolveEdition(source) === EDITION_TRADE_TEAM;
+var brandName = (source) => isTradeTeamEdition(source) ? BRAND_TRADE_TEAM : BRAND_DS_BOT;
+function isChannelEndpointDisabled(endpoint, registeredDomain, source) {
+  if (!isTradeTeamEdition(source)) return false;
+  if (typeof registeredDomain === "string" && DISABLED_DOMAINS.has(registeredDomain)) return true;
+  if (typeof endpoint !== "string" || endpoint === "") return false;
+  if (DISABLED_INLINE_ENDPOINTS.has(endpoint)) return true;
+  return DISABLED_PREFIXES.some((prefix) => endpoint.startsWith(prefix));
+}
+
 // src/client/team-core/actions.js
 init_i18n();
 init_text();
@@ -42044,8 +42143,8 @@ function assembleTeamActions({
     draftFiles: (ids) => host.drafts?.draftFiles?.(ids) ?? [],
     restoreDraftFiles: (sessionId, files) => host.drafts?.restoreDraftFiles?.(sessionId, files) ?? [],
     releaseDraftFiles: (ids) => host.drafts?.releaseDraftFiles?.(ids),
-    signInEntry: () => host.account?.signInEntry?.() ?? null,
-    canSignIn: () => Boolean(host.account?.canSignIn?.()),
+    signInEntry: () => isTradeTeamEdition(roster.getSnapshot()) ? null : host.account?.signInEntry?.() ?? null,
+    canSignIn: () => !isTradeTeamEdition(roster.getSnapshot()) && Boolean(host.account?.canSignIn?.()),
     accountT: () => host.account?.accountT?.() ?? ((key) => key),
     holdSettingsLook: () => host.holdSettingsLook ? host.holdSettingsLook() : () => {
     }
@@ -51338,105 +51437,6 @@ function installDshAdapter(doc = document, subscribeCovered) {
 
 // src/client/dsh-primitives.js
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
-
-// src/shared/edition.js
-var EDITION_TRADE_TEAM = "trade-team";
-var EDITION_DS_BOT = "ds-bot";
-var BRAND_TRADE_TEAM = "TradeTeam";
-var BRAND_DS_BOT = "DS Bot";
-var DISABLED_DOMAINS = Object.freeze(/* @__PURE__ */ new Set([
-  "computer",
-  "local-agents",
-  "local-agent-accounts",
-  "phone",
-  "cloud-auth",
-  "chatgpt",
-  "xai-plan",
-  "telemetry"
-]));
-var DISABLED_INLINE_ENDPOINTS = /* @__PURE__ */ new Set([
-  "chatgpt",
-  "chatgpt-sign-in",
-  "chatgpt-cancel",
-  "chatgpt-sign-out",
-  "chatgpt-models",
-  "local-agents",
-  "local-agent-models",
-  "local-agent-quota",
-  "local-agent-quotas",
-  "terminal-shells",
-  "changes-check",
-  "workspace-changes"
-]);
-var DISABLED_PREFIXES = ["computer-", "local-agent-", "terminal-"];
-var HIDDEN_PROVIDER_AUTH = Object.freeze(/* @__PURE__ */ new Set(["chatgpt", "xai-plan"]));
-var HIDDEN_WORKSPACE_TABS = Object.freeze(/* @__PURE__ */ new Set(["terminal", "changes"]));
-var TRADE_TEAM_NAV_GROUPS = Object.freeze([
-  { id: "overview", label: "Overview", icon: "overview", pages: [["overview", "Overview"]], section: "top" },
-  {
-    id: "team",
-    label: "Team",
-    icon: "bots",
-    pages: [["bots", "Bots"], ["groups", "Group chats"], ["schedules", "Scheduled tasks"]],
-    section: "main"
-  },
-  {
-    id: "plugins",
-    label: "Plugins",
-    icon: "plugins",
-    pages: [["plugins", "Plugins"], ["connectors", "Connectors"], ["capabilities", "Capabilities"], ["web-search", "Web search"], ["secrets", "Secrets"]],
-    tabbed: true,
-    section: "main"
-  },
-  {
-    id: "models",
-    label: "Models",
-    icon: "models",
-    pages: [["models", "Providers"], ["bot-models", "Bot models"], ["usage", "Usage"]],
-    tabbed: true,
-    section: "main"
-  },
-  {
-    id: "appearance",
-    label: "Appearance",
-    icon: "appearance",
-    pages: [["appearance", "Appearance"], ["general", "General"]],
-    tabbed: true,
-    section: "main"
-  },
-  {
-    id: "about",
-    label: "About",
-    icon: "about",
-    pages: [["about", "About"]],
-    section: "last"
-  }
-]);
-function envEdition() {
-  const raw = typeof globalThis !== "undefined" ? globalThis.process?.env?.TRADETEAM_EDITION : void 0;
-  if (raw === void 0 || raw === null || String(raw).trim() === "") return void 0;
-  const normalized2 = String(raw).trim().toLowerCase();
-  if (normalized2 === "0" || normalized2 === "false" || normalized2 === "off" || normalized2 === EDITION_DS_BOT) return EDITION_DS_BOT;
-  if (normalized2 === "1" || normalized2 === "true" || normalized2 === "on" || normalized2 === EDITION_TRADE_TEAM) return EDITION_TRADE_TEAM;
-  return void 0;
-}
-function resolveEdition(source) {
-  const explicit = typeof source === "string" ? source.trim().toLowerCase() : typeof source?.edition === "string" ? source.edition.trim().toLowerCase() : void 0;
-  if (explicit === EDITION_DS_BOT || explicit === EDITION_TRADE_TEAM) return explicit;
-  if (source && typeof source === "object" && source.ready === true && source.edition === void 0) {
-    return EDITION_DS_BOT;
-  }
-  return envEdition() ?? EDITION_TRADE_TEAM;
-}
-var isTradeTeamEdition = (source) => resolveEdition(source) === EDITION_TRADE_TEAM;
-var brandName = (source) => isTradeTeamEdition(source) ? BRAND_TRADE_TEAM : BRAND_DS_BOT;
-function isChannelEndpointDisabled(endpoint, registeredDomain, source) {
-  if (!isTradeTeamEdition(source)) return false;
-  if (typeof registeredDomain === "string" && DISABLED_DOMAINS.has(registeredDomain)) return true;
-  if (typeof endpoint !== "string" || endpoint === "") return false;
-  if (DISABLED_INLINE_ENDPOINTS.has(endpoint)) return true;
-  return DISABLED_PREFIXES.some((prefix) => endpoint.startsWith(prefix));
-}
 
 // src/client/sidebar-order.js
 init_text();
@@ -70627,6 +70627,8 @@ function useAgentModels(actions) {
   return [reading, read, readingRoute];
 }
 function useModelPicker({ bot, roster, actions, run: run2, onPick, onPickEffort, withEfforts, fallbackModel, allowEngineSwitch = false, isOpen = false }) {
+  const tradeTeam = isTradeTeamEdition(roster);
+  const effectiveEngineSwitch = allowEngineSwitch && !tradeTeam;
   const [reading, readModels, readingRoute] = useAgentModels(actions);
   const inherited = !bot.model && !bot.appliedModel && (roster.models ?? []).some((model) => model.ref === fallbackModel && !model.needsKey && !isLocalRoute(model.ref));
   const current2 = bot.model ?? bot.appliedModel ?? (inherited ? fallbackModel : void 0);
@@ -70636,15 +70638,15 @@ function useModelPicker({ bot, roster, actions, run: run2, onPick, onPickEffort,
   const served = servedOf(roster, current2);
   const [opening, setOpening] = (0, import_react44.useState)(0);
   const [query, setQuery] = (0, import_react44.useState)("");
-  const [tab, setTab] = (0, import_react44.useState)(() => local ? "local" : "model");
-  const localAgents = useLocalAgents(allowEngineSwitch && isOpen && tab === "local");
+  const [tab, setTab] = (0, import_react44.useState)(() => local && !tradeTeam ? "local" : "model");
+  const localAgents = useLocalAgents(effectiveEngineSwitch && isOpen && tab === "local");
   const reasoning = useEfforts(served, withEfforts ? current2 : void 0, actions, opening);
   const picked = reasoning?.efforts?.some((effort) => effort.id === bot.effort) ? bot.effort : void 0;
   const currentEffort = picked ?? reasoning?.defaultEffort;
   const effortLabel = currentEffort === void 0 ? reasoning?.efforts?.length > 0 ? t("Default") : void 0 : reasoning.efforts.find((effort) => effort.id === currentEffort)?.name ?? currentEffort;
-  const models2 = allowEngineSwitch ? modelsFor(roster.models) : modelsFor(roster.models, current2);
-  const activeTab = allowEngineSwitch ? tab : local ? "local" : "model";
-  const manageLocal = actions?.openSettings ? () => actions.openSettings("local-agents") : void 0;
+  const models2 = effectiveEngineSwitch ? modelsFor(roster.models) : modelsFor(roster.models, current2);
+  const activeTab = effectiveEngineSwitch ? tab : local && !tradeTeam ? "local" : "model";
+  const manageLocal = !tradeTeam && actions?.openSettings ? () => actions.openSettings("local-agents") : void 0;
   return {
     bot,
     roster,
@@ -70665,10 +70667,10 @@ function useModelPicker({ bot, roster, actions, run: run2, onPick, onPickEffort,
     readingRoute,
     readModels,
     withEfforts,
-    allowEngineSwitch,
+    allowEngineSwitch: effectiveEngineSwitch,
     tab: activeTab,
     localAgents,
-    manage: allowEngineSwitch ? activeTab === "local" ? manageLocal : manageModels(actions) : local ? void 0 : manageModels(actions),
+    manage: effectiveEngineSwitch ? activeTab === "local" ? manageLocal : manageModels(actions) : local ? void 0 : manageModels(actions),
     hasEfforts: withEfforts && effortStops(reasoning).length > 0,
     switchTab: (next) => {
       if (next === tab) return;
@@ -71043,7 +71045,7 @@ function ModelChoiceTail({ ctx }) {
   const body = usable.length === 0 ? (0, import_react44.createElement)(DeepViewOptions, {
     keys: false,
     ariaLabel: t("Choose a model"),
-    options: setupChoices(actions).map(([label, run2]) => ({ key: label, label, run: run2 })),
+    options: setupChoices(actions, roster).map(([label, run2]) => ({ key: label, label, run: run2 })),
     onPick: (_val, option) => option.run?.()
   }) : (0, import_react44.createElement)(
     "div",
@@ -71142,10 +71144,11 @@ function ModelKeyCard({ model, actions, onSaved, icon: icon4 = null, detail = nu
   );
 }
 var manageModels = (actions) => actions.openModels ?? (actions.openSettings ? () => actions.openSettings("models") : void 0);
-function setupChoices(actions) {
+function setupChoices(actions, roster) {
+  const tradeTeam = isTradeTeamEdition(roster);
   const custom = manageModels(actions);
   return [
-    actions.canSignIn?.() ? [t("Sign in to DeepSeek"), () => actions.signIn()] : null,
+    !tradeTeam && actions.canSignIn?.() ? [t("Sign in to DeepSeek"), () => actions.signIn()] : null,
     actions.openHarnessOnboarding ? [t("Enter a DeepSeek API key"), () => actions.openHarnessOnboarding("deepseek-official")] : null,
     custom ? [t("Open settings to set up a custom model"), () => custom()] : null
   ].filter(Boolean);
@@ -89009,11 +89012,14 @@ function dshHint(dsh, shown) {
   return t("Version {version}", { version: dsh.current });
 }
 var linkProps = (href) => ({ className: "bt-soft bt-soft-sm bt-about-link", href, target: "_blank", rel: "noopener noreferrer" });
-function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4, Switch: Switch2 = null, onStartTour = null, inlineFeedback = false }) {
+function AboutPage({ roster, useUpdate, actions, run: run2, Section: Section2, Row: Row4, Switch: Switch2 = null, onStartTour = null, inlineFeedback = false }) {
+  const tradeTeam = isTradeTeamEdition(roster);
+  const appBrand = brandName(roster);
   const update = useUpdate((value) => value) ?? {};
   const [checking, setChecking] = (0, import_react76.useState)(false);
   const [stars, setStars] = (0, import_react76.useState)(null);
   (0, import_react76.useEffect)(() => {
+    if (tradeTeam) return void 0;
     let live2 = true;
     actions.repoStars().then((count) => {
       if (live2 && Number.isInteger(count)) setStars(count);
@@ -89022,7 +89028,7 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4
     return () => {
       live2 = false;
     };
-  }, []);
+  }, [tradeTeam]);
   const [cheer, setCheer] = (0, import_react76.useState)(true);
   (0, import_react76.useEffect)(() => {
     if (!cheer) return void 0;
@@ -89069,7 +89075,7 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4
     } },
     dshPhase === "installing" ? t("Updating…") : dshPhase === "failed" ? t("Try again") : t("Update")
   ) : null;
-  const repo = update.repoUrl;
+  const repo = tradeTeam ? null : update.repoUrl;
   return [
     (0, import_react76.createElement)(
       "div",
@@ -89078,7 +89084,7 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4
       (0, import_react76.createElement)(
         "div",
         { className: "bt-about-copy" },
-        (0, import_react76.createElement)("span", { className: "bt-about-name" }, "DS Bot"),
+        (0, import_react76.createElement)("span", { className: "bt-about-name" }, appBrand),
         update.current ? (0, import_react76.createElement)("span", { className: "bt-about-version" }, t("Version {version}", { version: update.current })) : null
       ),
       repo ? (0, import_react76.createElement)(
@@ -89099,7 +89105,7 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4
     (0, import_react76.createElement)(
       Section2,
       { key: "updates", title: t("Updates"), settingId: "about-updates" },
-      (0, import_react76.createElement)(Row4, { label: "DS Bot", hint: ownRow?.hint ?? botHint(update) }, botControl, update.available && update.notesUrl ? (0, import_react76.createElement)("a", linkProps(update.notesUrl), t("What's new")) : null),
+      (0, import_react76.createElement)(Row4, { label: appBrand, hint: ownRow?.hint ?? botHint(update) }, botControl, !tradeTeam && update.available && update.notesUrl ? (0, import_react76.createElement)("a", linkProps(update.notesUrl), t("What's new")) : null),
       ownRow !== null && Switch2 && typeof update.ownApp?.autoUpdate === "boolean" ? (0, import_react76.createElement)(
         Row4,
         { label: t("Automatic updates"), settingId: "auto-update" },
@@ -89129,7 +89135,7 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4
       onStartTour ? (0, import_react76.createElement)(Row4, { label: t("Settings guide"), settingId: "settings-guide" }, (0, import_react76.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", onClick: onStartTour }, (0, import_react76.createElement)(CompassIcon), t("Start"))) : null,
       repo ? (0, import_react76.createElement)(Row4, { label: t("Source code"), hint: repo.replace(/^https:\/\//, "") }, (0, import_react76.createElement)("a", linkProps(repo), (0, import_react76.createElement)(GitHubMark), t("Open"))) : null,
       typeof actions.openReleaseNotes === "function" ? (0, import_react76.createElement)(Row4, { label: t("Release notes"), settingId: "release-notes" }, (0, import_react76.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openReleaseNotes({ current: update.current ?? null, notesUrl: update.notesUrl ?? null }) }, t("Open"))) : update.notesUrl ? (0, import_react76.createElement)(Row4, { label: t("Release notes"), settingId: "release-notes" }, (0, import_react76.createElement)("a", linkProps(update.notesUrl), t("Open"))) : null,
-      inlineFeedback ? null : (0, import_react76.createElement)(Row4, { label: t("Report a problem") }, (0, import_react76.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("feedback") }, t("Open")))
+      inlineFeedback || tradeTeam ? null : (0, import_react76.createElement)(Row4, { label: t("Report a problem") }, (0, import_react76.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("feedback") }, t("Open")))
     )
   ];
 }
@@ -92019,13 +92025,14 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
   const fileRef = (0, import_react83.useRef)(null);
   const dialogRef = (0, import_react83.useRef)(null);
   const portalRef = inline ? void 0 : dialogRef;
-  const localAgents = useLocalAgents(mode === "local");
+  const tradeTeam = isTradeTeamEdition(roster);
+  const localAgents = useLocalAgents(!tradeTeam && mode === "local");
   const [reading, readModels] = useAgentModels(actions);
   const [role, setRole] = (0, import_react83.useState)("");
   const [instructions, setInstructions] = (0, import_react83.useState)("");
   const [workDir, setWorkDir] = (0, import_react83.useState)("");
   const [extraDirs, setExtraDirs] = (0, import_react83.useState)([]);
-  const local = mode === "local";
+  const local = !tradeTeam && mode === "local";
   const chosen = local ? agentModel : model;
   const chosenEffort = local ? agentEffort : effort;
   useEscape(onBack);
@@ -92186,7 +92193,7 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
     (0, import_react83.createElement)(
       "div",
       { className: "bt-create-section" },
-      (0, import_react83.createElement)(RunModeSwitch, { mode, setMode }),
+      !tradeTeam ? (0, import_react83.createElement)(RunModeSwitch, { mode, setMode }) : null,
       local ? (0, import_react83.createElement)(
         "div",
         { className: "bt-field" },
@@ -104639,13 +104646,14 @@ function quickHits({ roster, pageAvailable = () => true, hasSurface = false }) {
 function searchHits(query, { roster, extra = [], dsh = null, pageAvailable = () => true, hasSurface = false }) {
   const plan = buildQueryPlan(query);
   if (plan.tokens.length === 0) return [];
+  const tradeTeam = isTradeTeamEdition(roster);
   const dshSections = dsh?.sections ?? [];
   const dshItems = dsh?.items ?? [];
   const hasDshItemList = dsh !== null && Array.isArray(dsh?.items) && dsh.items.length > 0;
   const hasDshItem = (id) => dshItems.some((row) => row?.id === id);
-  const hasDshPlugins = dshSections.some((row) => row?.id === "plugins");
+  const hasDshPlugins = !tradeTeam && dshSections.some((row) => row?.id === "plugins");
   const hasWebSearch = dshSections.some((row) => row?.id === "web-search");
-  const hasEngineDiagnostics = dshSections.some((row) => row?.id === "engine-diagnostics");
+  const hasEngineDiagnostics = !tradeTeam && dshSections.some((row) => row?.id === "engine-diagnostics");
   const ownWindow = dsh?.ownWindow ?? (dsh === null || dsh === void 0);
   const flatLayout = layoutOf(roster?.prefs) === "flat";
   const supportsPluginSubTarget = Boolean(dsh?.pluginSubTarget || dsh?.ownWindow);
@@ -107118,8 +107126,8 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
       closeActiveQuotaPopover();
       return;
     }
-    if (hostActions.providers !== void 0) warmClientQuotas();
-  }, [leaving, hostActions.providers]);
+    if (!isTradeTeamEdition(roster) && hostActions.providers !== void 0) warmClientQuotas();
+  }, [leaving, hostActions.providers, roster?.edition]);
   const [error, setError] = (0, import_react106.useState)("");
   const [palette, setPalette] = (0, import_react106.useState)(false);
   const [paletteFailures, setPaletteFailures] = (0, import_react106.useState)(0);
@@ -107138,7 +107146,7 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
     highlightedRef.current = { el: null, pageKey: null, fadeTimer: 0, clearTimer: 0, stopTrack: null };
     setSearchSpot(null);
   }, []);
-  const [tour, setTour] = (0, import_react106.useState)(() => !leaving && (!page || page === "overview" || page === "general" || page === "guide") && !id && canAutoStartTour() ? { mode: "full", nonce: 1 } : null);
+  const [tour, setTour] = (0, import_react106.useState)(() => !leaving && !isTradeTeamEdition(roster) && (!page || page === "overview" || page === "general" || page === "guide") && !id && canAutoStartTour() ? { mode: "full", nonce: 1 } : null);
   const dialogRef = (0, import_react106.useRef)(null);
   const scrollRef = (0, import_react106.useRef)(null);
   const pluginsView = (0, import_react106.useRef)(null);
@@ -107258,7 +107266,7 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
     ...group,
     pages: group.pages.filter(([key]) => pageAvailable(key))
   })).filter((group) => group.pages.length > 0), [tradeTeam, hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow]);
-  const extra = dshPages(dsh);
+  const extra = tradeTeam ? [] : dshPages(dsh);
   const [rawSectionId, rawSubTarget] = typeof id === "string" && (page === "dsh" || page === "plugins") ? id.split(":", 2) : [id, void 0];
   const legacyAccount = hasAccount && page === "dsh" && rawSectionId === "account";
   const legacyWebSearch = hasWebSearch && (page === "dsh" && (rawSectionId === "web-search" || rawSectionId === "plugins" && rawSubTarget === "web-search") || page === "plugins" && rawSectionId === "dsh" && rawSubTarget === "web-search");
@@ -107857,7 +107865,7 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
       case "feedback":
         return (0, import_react106.createElement)(FeedbackPage, { actions, run: run2, Section: SettingSection, Row: SettingRow });
       case "about":
-        return (0, import_react106.createElement)(AboutPage, { useUpdate, actions, run: run2, Section: SettingSection, Row: SettingRow, Switch, onStartTour: () => startTour("full"), inlineFeedback: false });
+        return (0, import_react106.createElement)(AboutPage, { roster, useUpdate, actions, run: run2, Section: SettingSection, Row: SettingRow, Switch, onStartTour: () => startTour("full"), inlineFeedback: false });
       default:
         return null;
     }
@@ -113336,6 +113344,13 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       title: t("Search this group"),
       onClick: () => actions.openGroupSearch(room2.id)
     }, (0, import_react118.createElement)(SearchIcon)) : null,
+    isTradeTeamEdition(roster) && !away && actions.canOpenFiles?.() === true ? (0, import_react118.createElement)("button", {
+      type: "button",
+      className: "bt-icon-btn bt-head-search",
+      "aria-label": t("Files"),
+      title: t("Files"),
+      onClick: () => actions.openFiles()
+    }, (0, import_react118.createElement)(FolderIcon)) : null,
     (0, import_react118.createElement)(NewMessagePills, { key: sessionId, sessionId, headRef, useSessions, useUi, useTurnClock }),
     (0, import_react118.createElement)(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, away, useRoster, useSessionStatus, useSession, useLive: useLive2, useWork, actions })
   );
@@ -120141,10 +120156,12 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, extraMenu
   useEscape(cancelRename, editing);
   const [error, setError] = (0, import_react136.useState)("");
   const bot = owner;
+  const tradeTeam = isTradeTeamEdition(roster);
+  const showBrowserTab = bot && (!tradeTeam || roster.browser === true);
   const tabs = [
     "details",
-    ...bot ? ["browser"] : [],
-    ...bot && roster.computer?.enabled === true ? ["computer"] : []
+    ...showBrowserTab ? ["browser"] : [],
+    ...bot && !tradeTeam && roster.computer?.enabled === true ? ["computer"] : []
   ];
   const activeTab = tabs.includes(tab) ? tab : "details";
   const glide2 = useGlide(`${activeTab}:${tabs.join(",")}`, { axis: "both", syncKey: tabs.map((key) => t(TAB_LABELS[key])).join(",") });
@@ -120211,6 +120228,7 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, extraMenu
     "div",
     { className: "bt-drawer-top", "data-move": side2, "data-window-drag": !hasStrip || void 0 },
     bot || room2 ? (0, import_react136.createElement)("button", { type: "button", className: "bt-round", "aria-label": bot ? t("Edit Bot") : t("Group settings"), title: bot ? t("Edit Bot") : t("Group settings"), "data-info-row": "settings", onClick: () => setView("settings") }, (0, import_react136.createElement)(GearIcon)) : null,
+    tradeTeam && actions.canOpenFiles?.() === true ? (0, import_react136.createElement)("button", { type: "button", className: "bt-round", "aria-label": t("Files"), title: t("Files"), "data-info-row": "files", onClick: () => actions.openFiles?.() }, (0, import_react136.createElement)(FolderIcon)) : null,
     more.length > 0 ? (0, import_react136.createElement)("span", { "data-info-row": "more" }, (0, import_react136.createElement)(PanelMenu, { items: more, className: "bt-round", "aria-label": t("New tab") })) : null,
     hasStrip ? null : (0, import_react136.createElement)("button", { type: "button", className: "bt-round", "aria-label": t("Close details"), onClick: close }, (0, import_react136.createElement)(CloseIcon))
   );

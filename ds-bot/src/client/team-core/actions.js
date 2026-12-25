@@ -13,6 +13,7 @@ import { FILE_TABS_MAX, closeFileTab, getSideApp, isFileApp, isSideApp, openFile
 import { dropSession } from '../side-file-registry.js'
 import { countCards, createSource, heldCardKey } from '../sources.js'
 import { currentPart } from '../text.js'
+import { isTradeTeamEdition } from '../../shared/edition.js'
 
 export function sectionFoldWrites() {
   const saved = new Map()
@@ -1683,8 +1684,8 @@ export function assembleTeamActions({
     restoreDraftFiles: (sessionId, files) => host.drafts?.restoreDraftFiles?.(sessionId, files) ?? [],
     releaseDraftFiles: ids => host.drafts?.releaseDraftFiles?.(ids),
 
-    signInEntry: () => host.account?.signInEntry?.() ?? null,
-    canSignIn: () => Boolean(host.account?.canSignIn?.()),
+    signInEntry: () => (isTradeTeamEdition(roster.getSnapshot()) ? null : (host.account?.signInEntry?.() ?? null)),
+    canSignIn: () => !isTradeTeamEdition(roster.getSnapshot()) && Boolean(host.account?.canSignIn?.()),
     accountT: () => host.account?.accountT?.() ?? (key => key),
 
     holdSettingsLook: () => (host.holdSettingsLook ? host.holdSettingsLook() : () => {}),

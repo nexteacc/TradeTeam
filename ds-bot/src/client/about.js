@@ -11,6 +11,7 @@ import { useStableBusyWidth } from './ui/controls.js'
 import { BotMark } from './mark.js'
 import { MAIN_LOOK } from './characters.js'
 import { showsDshRow } from './dsh-offer.js'
+import { brandName, isTradeTeamEdition } from '../shared/edition.js'
 
 // The length of the mark's `done` hop (bt-done in styles.js).
 const CHEER_MS = 1800
@@ -64,15 +65,18 @@ function dshHint(dsh, shown) {
 
 const linkProps = href => ({ className: 'bt-soft bt-soft-sm bt-about-link', href, target: '_blank', rel: 'noopener noreferrer' })
 
-export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null, onStartTour = null, inlineFeedback = false }) {
+export function AboutPage({ roster, useUpdate, actions, run, Section, Row, Switch = null, onStartTour = null, inlineFeedback = false }) {
+  const tradeTeam = isTradeTeamEdition(roster)
+  const appBrand = brandName(roster)
   const update = useUpdate(value => value) ?? {}
   const [checking, setChecking] = useState(false)
   const [stars, setStars] = useState(null)
   useEffect(() => {
+    if (tradeTeam) return undefined
     let live = true
     actions.repoStars().then((count) => { if (live && Number.isInteger(count)) setStars(count) }, () => {})
     return () => { live = false }
-  }, [])
+  }, [tradeTeam])
   // The whale hops when the page opens, after a check, and when an update is in.
   const [cheer, setCheer] = useState(true)
   useEffect(() => {
@@ -118,12 +122,12 @@ export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null
         ? h('button', { ref: dshBtnStable.ref, type: 'button', className: 'bt-fb-primary', style: dshBtnStable.style, disabled: dshPhase === 'installing', 'aria-busy': dshPhase === 'installing' || undefined, onClick: () => { dshBtnStable.capture(); void run(actions.installDshUpdate()) } },
             dshPhase === 'installing' ? t('Updating…') : dshPhase === 'failed' ? t('Try again') : t('Update'))
         : null
-  const repo = update.repoUrl
+  const repo = tradeTeam ? null : update.repoUrl
   return [
     h('div', { key: 'hero', className: 'bt-about-hero' },
       h('span', { className: 'bt-about-mark bt-pet-zone' }, h(BotMark, { look: MAIN_LOOK, bot: { id: 'about' }, size: 52, state: markState, live: true, gaze: true, pokeable: true })),
       h('div', { className: 'bt-about-copy' },
-        h('span', { className: 'bt-about-name' }, 'DS Bot'),
+        h('span', { className: 'bt-about-name' }, appBrand),
         update.current ? h('span', { className: 'bt-about-version' }, t('Version {version}', { version: update.current })) : null),
       repo ? h('a', {
         className: 'bt-star', href: repo, target: '_blank', rel: 'noopener noreferrer', title: t('Star DS Bot on GitHub'),
@@ -133,7 +137,7 @@ export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null
       stars === null ? null : h('span', { className: 'bt-star-count' }, starCount(stars))) : null),
     repo ? h('p', { key: 'ask', className: 'bt-about-ask' }, t('If DS Bot helps you, a star on GitHub helps more people find it.')) : null,
     h(Section, { key: 'updates', title: t('Updates'), settingId: 'about-updates' },
-      h(Row, { label: 'DS Bot', hint: ownRow?.hint ?? botHint(update) }, botControl, update.available && update.notesUrl ? h('a', linkProps(update.notesUrl), t("What's new")) : null),
+      h(Row, { label: appBrand, hint: ownRow?.hint ?? botHint(update) }, botControl, !tradeTeam && update.available && update.notesUrl ? h('a', linkProps(update.notesUrl), t("What's new")) : null),
       ownRow !== null && Switch && typeof update.ownApp?.autoUpdate === 'boolean'
         ? h(Row, { label: t('Automatic updates'), settingId: 'auto-update' },
             h(Switch, { label: t('Automatic updates'), on: update.ownApp.autoUpdate, onChange: on => run(actions.setOwnAppAutoUpdate(on)) }))
@@ -160,7 +164,7 @@ export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null
       typeof actions.openReleaseNotes === 'function'
         ? h(Row, { label: t('Release notes'), settingId: 'release-notes' }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openReleaseNotes({ current: update.current ?? null, notesUrl: update.notesUrl ?? null }) }, t('Open')))
         : update.notesUrl ? h(Row, { label: t('Release notes'), settingId: 'release-notes' }, h('a', linkProps(update.notesUrl), t('Open'))) : null,
-      inlineFeedback ? null : h(Row, { label: t('Report a problem') }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openSettings('feedback') }, t('Open')))),
+      inlineFeedback || tradeTeam ? null : h(Row, { label: t('Report a problem') }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openSettings('feedback') }, t('Open')))),
   ]
 }
 

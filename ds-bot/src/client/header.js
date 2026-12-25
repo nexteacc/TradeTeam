@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { interactionApprovalOf, isApprovalDrawnInAny } from './approval-match.js'
 import { ComputerIslandPod, computerLeasesOf } from './computer.js'
 import { currentPart, latestMemoryChange } from './text.js'
-import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon } from './icons.js'
+import { ArrowUpIcon, CloseIcon, ArrowDownIcon, FolderIcon, GoalIcon, MemoryIcon, SearchIcon } from './icons.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 import { botPendingOf, dmMarkState, lastTurnFailed, latestTurnOf, useBotApprovals, useBotHandoff, useBotPreparing, BotAvatar, RoomAvatar } from './mark.js'
 import { AgentBadge } from './agent-badge.js'
 import { ActivityIndicator } from './activity-row.js'
@@ -552,6 +553,12 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
         type: 'button', className: 'bt-icon-btn bt-head-search', 'aria-label': t('Search this group'), title: t('Search this group'),
         onClick: () => actions.openGroupSearch(room.id),
       }, h(SearchIcon))
+      : null,
+    isTradeTeamEdition(roster) && !away && actions.canOpenFiles?.() === true
+      ? h('button', {
+        type: 'button', className: 'bt-icon-btn bt-head-search', 'aria-label': t('Files'), title: t('Files'),
+        onClick: () => actions.openFiles(),
+      }, h(FolderIcon))
       : null,
     h(NewMessagePills, { key: sessionId, sessionId, headRef, useSessions, useUi, useTurnClock }),
     h(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, away, useRoster, useSessionStatus, useSession, useLive, useWork, actions }))

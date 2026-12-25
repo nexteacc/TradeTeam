@@ -573,8 +573,8 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
       closeActiveQuotaPopover()
       return
     }
-    if (hostActions.providers !== undefined) warmClientQuotas()
-  }, [leaving, hostActions.providers])
+    if (!isTradeTeamEdition(roster) && hostActions.providers !== undefined) warmClientQuotas()
+  }, [leaving, hostActions.providers, roster?.edition])
   const [error, setError] = useState('')
   const [palette, setPalette] = useState(false)
   const [paletteFailures, setPaletteFailures] = useState(0)
@@ -593,7 +593,7 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
     highlightedRef.current = { el: null, pageKey: null, fadeTimer: 0, clearTimer: 0, stopTrack: null }
     setSearchSpot(null)
   }, [])
-  const [tour, setTour] = useState(() => (!leaving && (!page || page === 'overview' || page === 'general' || page === 'guide') && !id && canAutoStartTour() ? { mode: 'full', nonce: 1 } : null))
+  const [tour, setTour] = useState(() => (!leaving && !isTradeTeamEdition(roster) && (!page || page === 'overview' || page === 'general' || page === 'guide') && !id && canAutoStartTour() ? { mode: 'full', nonce: 1 } : null))
   const dialogRef = useRef(null)
   const scrollRef = useRef(null)
   const pluginsView = useRef(null)
@@ -723,7 +723,7 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
     pages: group.pages.filter(([key]) => pageAvailable(key)),
   })).filter(group => group.pages.length > 0), [tradeTeam, hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow])
 
-  const extra = dshPages(dsh)
+  const extra = tradeTeam ? [] : dshPages(dsh)
   const [rawSectionId, rawSubTarget] = typeof id === 'string' && (page === 'dsh' || page === 'plugins') ? id.split(':', 2) : [id, undefined]
   const legacyAccount = hasAccount && page === 'dsh' && rawSectionId === 'account'
   const legacyWebSearch = hasWebSearch && (
@@ -1324,7 +1324,7 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
       case 'secrets': return h(SecretsPage, { roster, actions, run, Section: SetSection })
       case 'privacy': return h(PrivacyPage, { actions, run, Section: SetSection, Row: SetRow, readOnly: Boolean(roster?.readOnly) })
       case 'feedback': return h(FeedbackPage, { actions, run, Section: SetSection, Row: SetRow })
-      case 'about': return h(AboutPage, { useUpdate, actions, run, Section: SetSection, Row: SetRow, Switch, onStartTour: () => startTour('full'), inlineFeedback: false })
+      case 'about': return h(AboutPage, { roster, useUpdate, actions, run, Section: SetSection, Row: SetRow, Switch, onStartTour: () => startTour('full'), inlineFeedback: false })
       default: return null
     }
   }
