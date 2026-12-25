@@ -51339,6 +51339,105 @@ function installDshAdapter(doc = document, subscribeCovered) {
 // src/client/dsh-primitives.js
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 
+// src/shared/edition.js
+var EDITION_TRADE_TEAM = "trade-team";
+var EDITION_DS_BOT = "ds-bot";
+var BRAND_TRADE_TEAM = "TradeTeam";
+var BRAND_DS_BOT = "DS Bot";
+var DISABLED_DOMAINS = Object.freeze(/* @__PURE__ */ new Set([
+  "computer",
+  "local-agents",
+  "local-agent-accounts",
+  "phone",
+  "cloud-auth",
+  "chatgpt",
+  "xai-plan",
+  "telemetry"
+]));
+var DISABLED_INLINE_ENDPOINTS = /* @__PURE__ */ new Set([
+  "chatgpt",
+  "chatgpt-sign-in",
+  "chatgpt-cancel",
+  "chatgpt-sign-out",
+  "chatgpt-models",
+  "local-agents",
+  "local-agent-models",
+  "local-agent-quota",
+  "local-agent-quotas",
+  "terminal-shells",
+  "changes-check",
+  "workspace-changes"
+]);
+var DISABLED_PREFIXES = ["computer-", "local-agent-", "terminal-"];
+var HIDDEN_PROVIDER_AUTH = Object.freeze(/* @__PURE__ */ new Set(["chatgpt", "xai-plan"]));
+var HIDDEN_WORKSPACE_TABS = Object.freeze(/* @__PURE__ */ new Set(["terminal", "changes"]));
+var TRADE_TEAM_NAV_GROUPS = Object.freeze([
+  { id: "overview", label: "Overview", icon: "overview", pages: [["overview", "Overview"]], section: "top" },
+  {
+    id: "team",
+    label: "Team",
+    icon: "bots",
+    pages: [["bots", "Bots"], ["groups", "Group chats"], ["schedules", "Scheduled tasks"]],
+    section: "main"
+  },
+  {
+    id: "plugins",
+    label: "Plugins",
+    icon: "plugins",
+    pages: [["plugins", "Plugins"], ["connectors", "Connectors"], ["capabilities", "Capabilities"], ["web-search", "Web search"], ["secrets", "Secrets"]],
+    tabbed: true,
+    section: "main"
+  },
+  {
+    id: "models",
+    label: "Models",
+    icon: "models",
+    pages: [["models", "Providers"], ["bot-models", "Bot models"], ["usage", "Usage"]],
+    tabbed: true,
+    section: "main"
+  },
+  {
+    id: "appearance",
+    label: "Appearance",
+    icon: "appearance",
+    pages: [["appearance", "Appearance"], ["general", "General"]],
+    tabbed: true,
+    section: "main"
+  },
+  {
+    id: "about",
+    label: "About",
+    icon: "about",
+    pages: [["about", "About"]],
+    section: "last"
+  }
+]);
+function envEdition() {
+  const raw = typeof globalThis !== "undefined" ? globalThis.process?.env?.TRADETEAM_EDITION : void 0;
+  if (raw === void 0 || raw === null || String(raw).trim() === "") return void 0;
+  const normalized2 = String(raw).trim().toLowerCase();
+  if (normalized2 === "0" || normalized2 === "false" || normalized2 === "off" || normalized2 === EDITION_DS_BOT) return EDITION_DS_BOT;
+  if (normalized2 === "1" || normalized2 === "true" || normalized2 === "on" || normalized2 === EDITION_TRADE_TEAM) return EDITION_TRADE_TEAM;
+  return void 0;
+}
+function resolveEdition(source) {
+  const explicit = typeof source === "string" ? source.trim().toLowerCase() : typeof source?.edition === "string" ? source.edition.trim().toLowerCase() : void 0;
+  if (explicit === EDITION_DS_BOT || explicit === EDITION_TRADE_TEAM) return explicit;
+  if (source && typeof source === "object" && source.ready === true && source.edition === void 0) {
+    return EDITION_DS_BOT;
+  }
+  return envEdition() ?? EDITION_TRADE_TEAM;
+}
+var isTradeTeamEdition = (source) => resolveEdition(source) === EDITION_TRADE_TEAM;
+var brandName = (source) => isTradeTeamEdition(source) ? BRAND_TRADE_TEAM : BRAND_DS_BOT;
+function isChannelEndpointDisabled(endpoint, registeredDomain, source) {
+  if (!isTradeTeamEdition(source)) return false;
+  if (typeof registeredDomain === "string" && DISABLED_DOMAINS.has(registeredDomain)) return true;
+  if (typeof endpoint !== "string" || endpoint === "") return false;
+  if (DISABLED_INLINE_ENDPOINTS.has(endpoint)) return true;
+  return DISABLED_PREFIXES.some((prefix) => endpoint.startsWith(prefix));
+}
+
 // src/client/sidebar-order.js
 init_text();
 function orderedTeamEntries(roster, updatedAtOf) {
@@ -85599,6 +85698,7 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings: seatOpenSett
     setBusy(false);
   }, [open]);
   const openModels = actions.openModels;
+  const tradeTeam = isTradeTeamEdition(activeRoster);
   const groups = [
     [
       [t("Usage"), GaugeIcon, () => actions.openSettings("usage")],
@@ -85607,14 +85707,14 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings: seatOpenSett
       [t("Scheduled tasks"), ClockIcon, () => typeof actions.selectPanel === "function" ? actions.selectPanel("schedules") : actions.openSettings("schedules")],
       [t("Settings"), GearIcon, () => actions.openSettings("overview")]
     ].filter(Boolean),
-    typeof actions.setSurface === "function" ? [[t("Classic Agent mode"), SwitchIcon, () => actions.setSurface("agent")]] : null
+    !tradeTeam && typeof actions.setSurface === "function" ? [[t("Classic Agent mode"), SwitchIcon, () => actions.setSurface("agent")]] : null
   ].filter(Boolean);
-  if (hasCloudAuth) {
+  if (!tradeTeam && hasCloudAuth) {
     if (cloudSignedIn) groups.push([[t("Sign out"), SignOutIcon, askCloudSignOut, cloudLabel || void 0, true]]);
     else if (typeof actions.openSettings === "function") groups.push([[t("Sign in to DS Bot"), SignInIcon, () => actions.openSettings("account")]]);
-  } else if (signedIn) {
+  } else if (!tradeTeam && signedIn) {
     groups.push([[accountT("signOut"), SignOutIcon, askSignOut, void 0, true]]);
-  } else if (signedOut) {
+  } else if (!tradeTeam && signedOut) {
     groups.push([[t("Sign in to DeepSeek"), SignInIcon, () => actions.signIn()]]);
   }
   const confirmLabel = confirm === "cloud" ? t("Sign out") : accountT("signOut");
@@ -85850,8 +85950,8 @@ var RETURN_CSS = `
 function BrandMark({ size = 24 }) {
   return (0, import_react69.createElement)("span", { className: "bt-brand-whale" }, (0, import_react69.createElement)(BotMark, { look: MAIN_LOOK, size }));
 }
-function BrandName() {
-  return (0, import_react69.createElement)("span", { style: { fontWeight: 600, fontSize: 14 } }, "DS Bot");
+function BrandName({ roster } = {}) {
+  return (0, import_react69.createElement)("span", { style: { fontWeight: 600, fontSize: 14 } }, brandName(roster));
 }
 var SIDEBAR_CSS = `
 .bt-confirm{width:100%;max-width:260px;box-sizing:border-box;padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px}
@@ -104079,6 +104179,7 @@ function Tile({ icon: Icon, title, onOpen, value, unit, children, extra = null }
 }
 var uniq = (list) => [...new Set(list.filter(Boolean))];
 function Tiles({ roster, actions, icons, view, hasProviders, narrow, onNavigate }) {
+  const tradeTeam = isTradeTeamEdition(roster);
   const navigate = onNavigate ?? actions.openSettings;
   const week = useWeek(actions, !narrow);
   const schedules = useSchedules(actions);
@@ -104087,12 +104188,12 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow, onNavigate 
   const usable = models2.filter((entry) => entry.needsKey !== true && !isLocalRoute(entry.ref));
   const keyless = uniq((view?.providers ?? []).filter((provider) => provider.key && !provider.key.configured && usersOf(provider, roster).length > 0).map((provider) => provider.name));
   const providers = uniq(usable.map((entry) => entry.providerName ?? entry.ref.split("/")[0])).filter((name) => !keyless.includes(name));
-  const local = (roster.bots ?? []).filter((bot) => isLocalRoute(modelRefOf(bot))).length;
+  const local = tradeTeam ? 0 : (roster.bots ?? []).filter((bot) => isLocalRoute(modelRefOf(bot))).length;
   const connectors = roster.connectors ?? {};
   const mail = connectors.mail?.accounts ?? [];
   const apps = (connectors.connectors ?? []).filter((app) => app.id !== "mail" && app.state !== "off");
   const im = roster.im?.connections ?? [];
-  const phone = roster.phone ?? {};
+  const phone = tradeTeam ? {} : roster.phone ?? {};
   const phoneOnline = Boolean(phone.on && phone.status === "online" && (phone.phones ?? []).some((entry) => entry.connected));
   const connected = mail.length + apps.length + im.length + (phoneOnline ? 1 : 0);
   const capabilities = roster.capabilities ?? [];
@@ -104122,9 +104223,9 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow, onNavigate 
     ),
     (0, import_react102.createElement)(
       Tile,
-      { icon: icons.capabilities, title: t("Tools"), onOpen: () => navigate("computer"), value: capabilities.length, unit: t("capabilities") },
-      roster.browser ? (0, import_react102.createElement)(Chip, null, t("Browser")) : null,
-      roster.computer?.enabled ? (0, import_react102.createElement)(Chip, null, t("Computer use")) : null,
+      { icon: icons.capabilities, title: tradeTeam ? t("Plugins") : t("Tools"), onOpen: () => navigate(tradeTeam ? "plugins" : "computer"), value: capabilities.length, unit: t("capabilities") },
+      !tradeTeam && roster.browser ? (0, import_react102.createElement)(Chip, null, t("Browser")) : null,
+      !tradeTeam && roster.computer?.enabled ? (0, import_react102.createElement)(Chip, null, t("Computer use")) : null,
       (roster.plugins?.installedCount ?? 0) > 0 ? (0, import_react102.createElement)(Chip, { tone: roster.plugins?.pendingRestart ? "warn" : null }, t("Plugins")) : null,
       secrets.length > 0 ? (0, import_react102.createElement)(Chip, null, t("Secrets {count}", { count: secrets.length })) : null
     ),
@@ -106437,6 +106538,7 @@ var NAV_GROUPS = [
   }
 ];
 var GROUP_ALIASES = { team: "bots", connect: "connectors", tools: "computer", guide: "overview" };
+var TRADE_TEAM_PAGES = new Set(TRADE_TEAM_NAV_GROUPS.flatMap((group) => group.pages.map(([key]) => key)));
 var MERGED_SECTIONS = /* @__PURE__ */ new Set(["general", "models", "plugins", "web-search", "engine-diagnostics", "account"]);
 var DIAGNOSTIC_TARGETS = /* @__PURE__ */ new Set(["shell", "agent-loop", "subagent", "inventory"]);
 var LOOK_ITEMS = ["appearance", "font-size"];
@@ -106584,7 +106686,7 @@ function GeneralPage({ roster, actions, run: run2, dsh, openAdvanced = 0 }) {
     ),
     (0, import_react106.createElement)(LocationsSection, { key: "places", actions, run: run2, readOnly }),
     (0, import_react106.createElement)(NetworkSection, { key: "network" }),
-    actions.setSurface && !inAgentMode ? (0, import_react106.createElement)(
+    !isTradeTeamEdition(roster) && actions.setSurface && !inAgentMode ? (0, import_react106.createElement)(
       SettingSection,
       { key: "classic-mode", title: t("Mode"), settingId: "surface-mode" },
       (0, import_react106.createElement)(
@@ -107140,20 +107242,22 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
     setError(failure?.message ?? String(failure));
     return false;
   });
+  const tradeTeam = isTradeTeamEdition(roster);
+  const navGroups = tradeTeam ? TRADE_TEAM_NAV_GROUPS : NAV_GROUPS;
   const hasProviders = actions.providers !== void 0;
-  const hasServices = actions.deepseekServices !== void 0;
-  const hasSurface = typeof actions.setSurface === "function";
-  const hasAccount = hasSection(dsh, "account");
-  const hasCloudAccount = typeof actions.cloudAuthStatus === "function";
+  const hasServices = !tradeTeam && actions.deepseekServices !== void 0;
+  const hasSurface = !tradeTeam && typeof actions.setSurface === "function";
+  const hasAccount = !tradeTeam && hasSection(dsh, "account");
+  const hasCloudAccount = !tradeTeam && typeof actions.cloudAuthStatus === "function";
   const hasAnyAccount = hasAccount || hasCloudAccount;
   const hasWebSearch = hasSection(dsh, "web-search");
-  const hasEngineDiagnostics = hasSection(dsh, "engine-diagnostics");
+  const hasEngineDiagnostics = !tradeTeam && hasSection(dsh, "engine-diagnostics");
   const ownWindow = dsh?.ownWindow ?? dsh === void 0;
-  const pageAvailable = (key) => (key !== "models" || actions.providers !== void 0) && (key !== "deepseek-services" || actions.deepseekServices !== void 0) && (key !== "account" || hasAnyAccount) && (key !== "web-search" || hasWebSearch) && (key !== "shortcuts" || ownWindow);
-  const groups = (0, import_react106.useMemo)(() => NAV_GROUPS.map((group) => ({
+  const pageAvailable = (key) => (!tradeTeam || TRADE_TEAM_PAGES.has(key)) && (key !== "models" || actions.providers !== void 0) && (key !== "deepseek-services" || hasServices) && (key !== "account" || hasAnyAccount) && (key !== "web-search" || hasWebSearch) && (key !== "shortcuts" || !tradeTeam && ownWindow);
+  const groups = (0, import_react106.useMemo)(() => navGroups.map((group) => ({
     ...group,
     pages: group.pages.filter(([key]) => pageAvailable(key))
-  })).filter((group) => group.pages.length > 0), [hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow]);
+  })).filter((group) => group.pages.length > 0), [tradeTeam, hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow]);
   const extra = dshPages(dsh);
   const [rawSectionId, rawSubTarget] = typeof id === "string" && (page === "dsh" || page === "plugins") ? id.split(":", 2) : [id, void 0];
   const legacyAccount = hasAccount && page === "dsh" && rawSectionId === "account";
@@ -107163,7 +107267,8 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
   const isDiagRoute = directDiag || legacyDiag;
   const diagSubTarget = isDiagRoute ? rawSubTarget ?? "" : null;
   const legacyEnginePlugins = !legacyWebSearch && !legacyDiag && page === "dsh" && rawSectionId === "plugins" && hasSection(dsh, "plugins");
-  const resolvedPage = legacyAccount ? "account" : legacyWebSearch ? "web-search" : legacyEnginePlugins || legacyDiag ? "plugins" : GROUP_ALIASES[page] ?? (page === "models" && !hasProviders ? "bot-models" : page);
+  const aliasedPage = tradeTeam && page === "tools" ? "plugins" : GROUP_ALIASES[page];
+  const resolvedPage = legacyAccount ? "account" : legacyWebSearch ? "web-search" : legacyEnginePlugins || legacyDiag ? "plugins" : aliasedPage ?? (page === "models" && !hasProviders ? "bot-models" : page);
   const [sectionId, subTarget] = legacyEnginePlugins || resolvedPage === "plugins" && rawSectionId === "dsh" && !legacyDiag ? ["plugins", rawSubTarget] : [rawSectionId, rawSubTarget];
   const section = resolvedPage === "dsh" ? extra.find((row) => row.id === sectionId) : void 0;
   const providerRoute = resolvedPage === "models" && hasProviders && typeof id === "string" && (id === "add" || id === "custom" || /^(?:provider|new):./.test(id)) ? id : null;

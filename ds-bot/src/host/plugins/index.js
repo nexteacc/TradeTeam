@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { isBlockedEngineBundle } from '../../shared/engine-bundles.js'
+import { isTradeTeamEdition } from '../../shared/edition.js'
 import { own } from '../store.js'
 import { encodeUrlComponent } from '../secrets.js'
 import { serviceOf } from '../services.js'
@@ -309,6 +310,7 @@ export function install(rt) {
   /** @type {Map<string, string>} */
   const configuredBrowserReadonly = rt.config.browserPlugin === false
     || (typeof rt.config.browserPlugin === 'string' && rt.config.browserPlugin.trim() === 'readonly')
+    || (rt.config.browserPlugin === undefined && isTradeTeamEdition(rt.config))
   const slotDefaults = new Map([['browser', configuredBrowserReadonly ? 'builtin:readonly' : DEFAULT_BROWSER_SLOT_ID]])
   const defaultBrowserSlotId = () => slotDefaults.get('browser') ?? DEFAULT_BROWSER_SLOT_ID
   const displayedSlotTarget = (slot) => {

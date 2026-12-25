@@ -21,3 +21,5 @@ const APP_RUNTIME_ENVIRONMENT = [
 ]
 
 for (const name of APP_RUNTIME_ENVIRONMENT) delete process.env[name]
+// Upstream DS Bot unit tests assert full upstream behavior unless a test explicitly targets TradeTeam.
+process.env.TRADETEAM_EDITION ??= '0'

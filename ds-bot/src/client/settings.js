@@ -1,5 +1,6 @@
 import { Component, createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isMainOf } from './sources.js'
+import { TRADE_TEAM_NAV_GROUPS, isTradeTeamEdition } from '../shared/edition.js'
 import { ApiIcon, BlocksIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, CloseIcon, CompassIcon, ConnectorIcon, GlobeIcon, InfoIcon, KeyboardIcon, LayersIcon, MonitorIcon, OverviewIcon, PaletteIcon, PersonIcon, PhoneIcon, PlusIcon, PuzzleIcon, SearchIcon, SendIcon, ShieldIcon, SlidersIcon, TerminalIcon, WaveIcon, SETTINGS_ICONS } from './icons.js'
 import { IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium } from './dsh-primitives.js'
 import { AdminStar, BotAvatar, RoomAvatar } from './mark.js'
@@ -111,6 +112,7 @@ const NAV_GROUPS = [
 
 // `guide` was the landing page before Overview.
 const GROUP_ALIASES = { team: 'bots', connect: 'connectors', tools: 'computer', guide: 'overview' }
+const TRADE_TEAM_PAGES = new Set(TRADE_TEAM_NAV_GROUPS.flatMap(group => group.pages.map(([key]) => key)))
 
 // DSH sections DS Bot's own pages already hold.
 const MERGED_SECTIONS = new Set(['general', 'models', 'plugins', 'web-search', 'engine-diagnostics', 'account'])
@@ -218,7 +220,7 @@ export function GeneralPage({ roster, actions, run, dsh, openAdvanced = 0 }) {
         prefs.approvalModel ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: readOnly, onClick: () => run(actions.setPrefs({ approvalModel: null })) }, t('Follow team default')) : null)),
     h(LocationsSection, { key: 'places', actions, run, readOnly }),
     h(NetworkSection, { key: 'network' }),
-    actions.setSurface && !inAgentMode ? h(SetSection, { key: 'classic-mode', title: t('Mode'), settingId: 'surface-mode' },
+    !isTradeTeamEdition(roster) && actions.setSurface && !inAgentMode ? h(SetSection, { key: 'classic-mode', title: t('Mode'), settingId: 'surface-mode' },
       h(SetRow, { label: t('Classic Agent mode') },
         h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.setSurface('agent') }, t('Switch')))) : null,
     h(SetSection, { key: 'more', className: 'bt-dsh-items' },
@@ -699,24 +701,27 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
     .then(() => { setError(''); return true })
     .catch(failure => { setError(failure?.message ?? String(failure)); return false })
 
+  const tradeTeam = isTradeTeamEdition(roster)
+  const navGroups = tradeTeam ? TRADE_TEAM_NAV_GROUPS : NAV_GROUPS
   const hasProviders = actions.providers !== undefined
-  const hasServices = actions.deepseekServices !== undefined
-  const hasSurface = typeof actions.setSurface === 'function'
-  const hasAccount = hasSection(dsh, 'account')
-  const hasCloudAccount = typeof actions.cloudAuthStatus === 'function'
+  const hasServices = !tradeTeam && actions.deepseekServices !== undefined
+  const hasSurface = !tradeTeam && typeof actions.setSurface === 'function'
+  const hasAccount = !tradeTeam && hasSection(dsh, 'account')
+  const hasCloudAccount = !tradeTeam && typeof actions.cloudAuthStatus === 'function'
   const hasAnyAccount = hasAccount || hasCloudAccount
   const hasWebSearch = hasSection(dsh, 'web-search')
-  const hasEngineDiagnostics = hasSection(dsh, 'engine-diagnostics')
+  const hasEngineDiagnostics = !tradeTeam && hasSection(dsh, 'engine-diagnostics')
   const ownWindow = dsh?.ownWindow ?? (dsh === undefined)
-  const pageAvailable = key => (key !== 'models' || actions.providers !== undefined)
-    && (key !== 'deepseek-services' || actions.deepseekServices !== undefined)
+  const pageAvailable = key => (!tradeTeam || TRADE_TEAM_PAGES.has(key))
+    && (key !== 'models' || actions.providers !== undefined)
+    && (key !== 'deepseek-services' || hasServices)
     && (key !== 'account' || hasAnyAccount)
     && (key !== 'web-search' || hasWebSearch)
-    && (key !== 'shortcuts' || ownWindow)
-  const groups = useMemo(() => NAV_GROUPS.map(group => ({
+    && (key !== 'shortcuts' || (!tradeTeam && ownWindow))
+  const groups = useMemo(() => navGroups.map(group => ({
     ...group,
     pages: group.pages.filter(([key]) => pageAvailable(key)),
-  })).filter(group => group.pages.length > 0), [hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow])
+  })).filter(group => group.pages.length > 0), [tradeTeam, hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow])
 
   const extra = dshPages(dsh)
   const [rawSectionId, rawSubTarget] = typeof id === 'string' && (page === 'dsh' || page === 'plugins') ? id.split(':', 2) : [id, undefined]
@@ -733,13 +738,14 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
   const isDiagRoute = directDiag || legacyDiag
   const diagSubTarget = isDiagRoute ? (rawSubTarget ?? '') : null
   const legacyEnginePlugins = !legacyWebSearch && !legacyDiag && page === 'dsh' && rawSectionId === 'plugins' && hasSection(dsh, 'plugins')
+  const aliasedPage = tradeTeam && page === 'tools' ? 'plugins' : GROUP_ALIASES[page]
   const resolvedPage = legacyAccount
     ? 'account'
     : legacyWebSearch
       ? 'web-search'
       : (legacyEnginePlugins || legacyDiag)
         ? 'plugins'
-        : (GROUP_ALIASES[page] ?? (page === 'models' && !hasProviders ? 'bot-models' : page))
+        : (aliasedPage ?? (page === 'models' && !hasProviders ? 'bot-models' : page))
   const [sectionId, subTarget] = legacyEnginePlugins || (resolvedPage === 'plugins' && rawSectionId === 'dsh' && !legacyDiag)
     ? ['plugins', rawSubTarget]
     : [rawSectionId, rawSubTarget]

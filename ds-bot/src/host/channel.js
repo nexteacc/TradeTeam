@@ -30,6 +30,7 @@ import { scheduleScriptRoutes } from './script-schedules.js'
 import { REMOTE_CORRUPT_SESSION_MESSAGE } from '../shared/session-corruption.js'
 import { sessionRecoveryRoutes } from './session-recovery.js'
 import { inboxRoutes } from './inbox.js'
+import { isChannelEndpointDisabled, isTradeTeamEdition, resolveEdition } from '../shared/edition.js'
 
 // Remaining inline `switch (endpoint)` cases in `handle()` below. Kept in exact parity with
 // the AST of `switch (endpoint)` (guarded by `test/channel-registry.test.js`) and ratcheted
@@ -672,7 +673,9 @@ export function install(rt) {
     // IM connections (settings → IM): one per chat-app bot the user added.
     im: rt.imView?.() ?? { connections: [], platforms: [] },
     // The computer-use switch, the provider it mounts, and each Bot's level and app grants.
-    computer: rt.computerView?.() ?? { enabled: false },
+    computer: isTradeTeamEdition(rt.config) ? { enabled: false } : (rt.computerView?.() ?? { enabled: false }),
+    // Active edition so the frontend stays synced with host boundaries.
+    edition: resolveEdition(rt.config),
   })
   // What changes without a new revision, sent with every state answer. `learning`:
   // each Bot's pending skill proposals; `learningSettled`: the answered ones of its
@@ -682,10 +685,11 @@ export function install(rt) {
   // turn there runs; the approvals waiting; per Bot, who it waits for to hand back work;
   // and per Session, when its running turn began.
   const live = () => {
+    const tradeTeam = isTradeTeamEdition(rt.config)
     const approvals = rt.approvalsView()
     const paused = rt.pausedWorksView?.() ?? []
     const learning = rt.learningView()
-    const computerLive = rt.computerLive?.() ?? {}
+    const computerLive = tradeTeam ? {} : (rt.computerLive?.() ?? {})
     const browserHolds = rt.browserChannel?.holdSnapshot?.() ?? {}
     return readOnlyLiveOverlay({
       secretStore: rt.secretStoreStatus(),
@@ -698,8 +702,8 @@ export function install(rt) {
       learningSettled: rt.learningSettledView(),
       connectors: rt.connectorsView(),
       capabilityStatuses: rt.capabilityStatusesView(),
-      phone: rt.phoneView(),
-      cloudAuth: rt.cloudAuthView?.() ?? null,
+      phone: tradeTeam ? { on: false, status: 'off', phones: [] } : rt.phoneView(),
+      cloudAuth: tradeTeam ? null : (rt.cloudAuthView?.() ?? null),
       api: rt.apiView?.() ?? null,
       imStatus: rt.imStatusView?.() ?? {},
       imVia: rt.imViaView?.() ?? {},
@@ -741,7 +745,7 @@ export function install(rt) {
         return hasData ? [[bot.id, entry]] : []
       })),
       // True once until the user confirms or declines the telemetry privacy notice.
-      telemetryPrompt: rt.telemetry?.shouldPromptNotice?.() === true,
+      telemetryPrompt: tradeTeam ? false : rt.telemetry?.shouldPromptNotice?.() === true,
       // Release notes state for local windows (excluded from remote/relay payloads).
       releaseNotes: rt.releaseNotesView?.() ?? null,
       // Side App opens no window has claimed yet. An open appears when a tool call ends,
@@ -1073,6 +1077,9 @@ export function install(rt) {
       }
       await rt.refresh()
       const registered = registry.get(endpoint)
+      if (isChannelEndpointDisabled(endpoint, registered?.domain, rt.config)) {
+        return fail('This feature is disabled in TradeTeam edition.', 'bot/forbidden')
+      }
       const readOnly = rt.readOnly()
       if (readOnly !== undefined) {
         rt.refreshCoordDb?.()
@@ -3575,7 +3582,8 @@ export function install(rt) {
         const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin, requestHost })
         const headers = { 'content-type': 'application/json' }
         if (endpoint === 'session-trace' || endpoint === 'session-subagents') headers['cache-control'] = 'no-store'
-        return new Response(JSON.stringify(result), { status: 200, headers })
+        const status = result?.ok === false && result?.error?.code === 'bot/forbidden' ? 403 : 200
+        return new Response(JSON.stringify(result), { status, headers })
       },
     })
     return () => {

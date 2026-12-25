@@ -940,6 +940,8 @@ export function App({ initialTeam } = {}) {
   }), [team, activeModalOf, capabilitiesOf])
   const prefs = hooks.useRoster(value => value.prefs)
   const bots = hooks.useRoster(value => value.bots)
+  const edition = hooks.useRoster(value => value.edition)
+  const editionSource = useMemo(() => ({ edition, ready: rosterReady }), [edition, rosterReady])
   // The open chat's own background, over the team's.
   const chat = hooks.useRoster(value => (shown ? value.byId?.[shown] ?? value.roomsById?.[shown] : undefined))
   const shownAgent = hooks.useRoster((value) => {
@@ -954,7 +956,7 @@ export function App({ initialTeam } = {}) {
     if (!row || row.blank === true) return ''
     return row.displayTitle || row.title || ''
   })
-  useWindowTitle(conversationTitleOf({ shown, chat, shownAgent, sessionTitle: shownSessionTitle }))
+  useWindowTitle(conversationTitleOf({ shown, chat, shownAgent, sessionTitle: shownSessionTitle }), editionSource)
   useTheme(prefs, chat, actions, registryVersion)
   useMentions(bots, registryVersion)
   const closeOverlays = (error) => {
@@ -986,8 +988,8 @@ export function App({ initialTeam } = {}) {
     return () => { active = false; dispose?.() }
   }, [rightPluginEntries])
   const workspaceTabs = useMemo(
-    () => buildWorkspaceTabs(rightPanel, rightPluginEntries, { hasSubjectDetails: Boolean(chat) }),
-    [rightPanel, rightPluginEntries, localeVersion, chat],
+    () => buildWorkspaceTabs(rightPanel, rightPluginEntries, { hasSubjectDetails: Boolean(chat), edition: editionSource }),
+    [rightPanel, rightPluginEntries, localeVersion, chat, editionSource],
   )
   const workspacePluginMenuItems = useMemo(
     () => buildWorkspacePluginMenuItems(rightPluginEntries, tabId => actions.setRightPanelTab(tabId), { hasSubjectDetails: Boolean(chat) }),

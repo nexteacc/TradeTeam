@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 
+import { brandName } from '../shared/edition.js'
+
 const asset = name => readFileSync(new URL(`../../assets/pwa/${name}`, import.meta.url))
 
-const MANIFEST = JSON.stringify({
-  name: 'DS Bot',
-  short_name: 'DS Bot',
+const manifestFor = (name = brandName()) => JSON.stringify({
+  name,
+  short_name: name,
   start_url: '../',
   scope: '../',
   display: 'standalone',
@@ -19,10 +21,11 @@ const MANIFEST = JSON.stringify({
 
 // Keep every URL relative to the index or manifest. A reverse proxy that mounts
 // DSH below a path prefix then resolves the same routes without configuration.
-export function brandHtml(html) {
+export function brandHtml(html, source) {
+  const title = brandName(source)
   return html
-    .replace('<title>DeepSeek Harness</title>', '<title>DS Bot</title>')
-    .replace('content="DSH"', 'content="DS Bot"')
+    .replace(/<title>(?:DeepSeek Harness|DS Bot)<\/title>/, `<title>${title}</title>`)
+    .replace('content="DSH"', `content="${title}"`)
     .replace('href="./manifest.webmanifest"', 'href="./ds-bot/manifest.webmanifest"')
     .replace('href="./apple-touch-icon.png"', 'href="./ds-bot/apple-touch-icon.png"')
     .replaceAll(/href="\.\/favicon(?:-dark)?\.svg"/g, 'href="./ds-bot/icon.svg"')
@@ -34,8 +37,9 @@ function reply(response, type, body) {
 }
 
 export function install(rt) {
+  const title = brandName(rt.config)
   const routes = [
-    ['manifest.webmanifest', 'application/manifest+json; charset=utf-8', MANIFEST],
+    ['manifest.webmanifest', 'application/manifest+json; charset=utf-8', manifestFor(title)],
     ['icon.svg', 'image/svg+xml', asset('icon.svg')],
     ['apple-touch-icon.png', 'image/png', asset('apple-touch-icon.png')],
     ['icon-192.png', 'image/png', asset('icon-192.png')],
@@ -45,7 +49,7 @@ export function install(rt) {
   const attach = (sub) => {
     const web = sub.webServer ?? sub.get?.('webServer')
     if (!web) return
-    sub.effect(() => web.tapIndex(brandHtml), 'ds-bot: PWA name and icons')
+    sub.effect(() => web.tapIndex(html => brandHtml(html, rt.config)), 'ds-bot: PWA name and icons')
     for (const [name, type, body] of routes) {
       sub.effect(() => web.register({
         kind: 'exact',

@@ -33,6 +33,9 @@ const findHarness = () => {
 const harness = findHarness()
 // Tests that load other harness packages (jsdom) read the same checkout.
 process.env.DSH_HARNESS = harness
+// Keep upstream DS-Bot unit tests on the full DS-Bot edition by default; TradeTeam
+// edition tests explicitly pass `{ edition: 'trade-team' }` or `TRADETEAM_EDITION=1`.
+process.env.TRADETEAM_EDITION ??= '0'
 // An npm install links the packages at its root; a pnpm checkout keeps each workspace
 // package in its own folder, where Node's self-reference rule resolves its exports.
 const base = resolve(harness, 'packages/bundle/base/package.json')

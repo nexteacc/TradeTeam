@@ -10,6 +10,7 @@ import { watchBotCompletions } from '../../../ds-bot/src/client/bot-completions.
 import { workPhrase } from '../../../ds-bot/src/client/cells.js'
 import { frameLayout } from '../../../ds-bot/src/client/frame-layout.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
+import { isTradeTeamEdition } from '../../../ds-bot/src/shared/edition.js'
 import { messageJumpTarget } from '../../../ds-bot/src/client/message-jump.js'
 import { requestPreparation } from '../../../ds-bot/src/client/speech.js'
 import {
@@ -781,8 +782,15 @@ export function createTeam({ onPluginsChange } = {}) {
       },
       canOpenFiles: () => true,
       openFiles: () => openWorkspaceTab('files'),
-      canOpenTerminal: () => !roster.getSnapshot().readOnly,
-      newTerminal: () => openWorkspaceTab('terminal', prev => ({ ...prev, terminalNonce: ++terminalNonceSeq })),
+      canOpenTerminal: () => {
+        const snap = roster.getSnapshot()
+        return !(snap.ready && isTradeTeamEdition(snap)) && !snap.readOnly
+      },
+      newTerminal: () => {
+        const snap = roster.getSnapshot()
+        if (snap.ready && isTradeTeamEdition(snap)) return
+        openWorkspaceTab('terminal', prev => ({ ...prev, terminalNonce: ++terminalNonceSeq }))
+      },
       watchAgentTerminals: (sessionId, a) => watchAgentTerminals(slots, sessionId, error => a.reportError?.(error, 'right-sidebar')),
       canReferenceChat: () => true,
       referenceChat: (sessionId, insertion) => chat.emit('reference-chat', { sessionId, insertion }),

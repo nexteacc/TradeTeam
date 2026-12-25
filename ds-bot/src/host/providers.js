@@ -5,6 +5,7 @@
 
 import { isIP } from 'node:net'
 import { serviceOf } from './services.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 import { CHATGPT_PROVIDER } from './chatgpt.js'
 import { XAI_PLAN_PROVIDER, fallbackXaiReasoningEfforts } from './xai-plan.js'
 import {
@@ -862,7 +863,8 @@ export function install(rt, { fetchImpl = globalThis.fetch } = {}) {
     }
     // The ones that come with the setup first, then the added ones as DSH lists them.
     providers.sort((a, b) => Number(a.removable) - Number(b.removable))
-    if (typeof rt.chatgpt === 'function' && map.has(PI_AI)
+    const tradeTeam = isTradeTeamEdition(rt.config)
+    if (!tradeTeam && typeof rt.chatgpt === 'function' && map.has(PI_AI)
       && !configuredIds.has(CHATGPT_PROVIDER)
       && !addable.some(item => item.id === CHATGPT_PROVIDER)) {
       const meta = providerMeta(CHATGPT_PROVIDER)
@@ -873,7 +875,7 @@ export function install(rt, { fetchImpl = globalThis.fetch } = {}) {
         ...addableMetaFields(meta),
       })
     }
-    if (typeof rt.xaiPlanEndpoint === 'function' && map.has(PI_AI)
+    if (!tradeTeam && typeof rt.xaiPlanEndpoint === 'function' && map.has(PI_AI)
       && !configuredIds.has(XAI_PLAN_PROVIDER)
       && !addable.some(item => item.id === XAI_PLAN_PROVIDER)) {
       const meta = providerMeta(XAI_PLAN_PROVIDER)
@@ -884,7 +886,13 @@ export function install(rt, { fetchImpl = globalThis.fetch } = {}) {
         ...addableMetaFields(meta),
       })
     }
-    return { available: true, providers, addable, protocols: protocolsOf(map.get(PI_AI)), revision: map.get(PI_AI)?.revision }
+    const visibleProviders = tradeTeam
+      ? providers.filter(entry => entry.id !== CHATGPT_PROVIDER && entry.id !== XAI_PLAN_PROVIDER)
+      : providers
+    const visibleAddable = tradeTeam
+      ? addable.filter(entry => entry.id !== CHATGPT_PROVIDER && entry.id !== XAI_PLAN_PROVIDER)
+      : addable
+    return { available: true, providers: visibleProviders, addable: visibleAddable, protocols: protocolsOf(map.get(PI_AI)), revision: map.get(PI_AI)?.revision }
   }
 
   async function writableRef(provider) {

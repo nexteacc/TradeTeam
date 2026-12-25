@@ -10,6 +10,7 @@ import { platformOf } from './im-page.js'
 import { RANGES, compact, summarize } from './usage-data.js'
 import { effectsOf, layoutOf, themesOf } from './themes.js'
 import { isLocalRoute } from './agent-routes.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 import { t } from './i18n.js'
 
 // Settings → Overview: what needs the user first, the team, and one card per area.
@@ -149,6 +150,7 @@ function Tile({ icon: Icon, title, onOpen, value, unit, children, extra = null }
 const uniq = list => [...new Set(list.filter(Boolean))]
 
 function Tiles({ roster, actions, icons, view, hasProviders, narrow, onNavigate }) {
+  const tradeTeam = isTradeTeamEdition(roster)
   const navigate = onNavigate ?? actions.openSettings
   const week = useWeek(actions, !narrow)
   const schedules = useSchedules(actions)
@@ -157,13 +159,13 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow, onNavigate 
   const usable = models.filter(entry => entry.needsKey !== true && !isLocalRoute(entry.ref))
   const keyless = uniq((view?.providers ?? []).filter(provider => provider.key && !provider.key.configured && usersOf(provider, roster).length > 0).map(provider => provider.name))
   const providers = uniq(usable.map(entry => entry.providerName ?? entry.ref.split('/')[0])).filter(name => !keyless.includes(name))
-  const local = (roster.bots ?? []).filter(bot => isLocalRoute(modelRefOf(bot))).length
+  const local = tradeTeam ? 0 : (roster.bots ?? []).filter(bot => isLocalRoute(modelRefOf(bot))).length
 
   const connectors = roster.connectors ?? {}
   const mail = connectors.mail?.accounts ?? []
   const apps = (connectors.connectors ?? []).filter(app => app.id !== 'mail' && app.state !== 'off')
   const im = roster.im?.connections ?? []
-  const phone = roster.phone ?? {}
+  const phone = tradeTeam ? {} : (roster.phone ?? {})
   const phoneOnline = Boolean(phone.on && phone.status === 'online' && (phone.phones ?? []).some(entry => entry.connected))
   const connected = mail.length + apps.length + im.length + (phoneOnline ? 1 : 0)
 
@@ -187,9 +189,9 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow, onNavigate 
       uniq(im.map(conn => t(platformOf(conn.platform).name))).slice(0, 2).map(name => h(Chip, { key: `im:${name}` }, name)),
       apps.slice(0, 2).map(app => h(Chip, { key: app.id }, app.name)),
       mail.length > 0 ? h(Chip, null, t('Mailbox')) : null),
-    h(Tile, { icon: icons.capabilities, title: t('Tools'), onOpen: () => navigate('computer'), value: capabilities.length, unit: t('capabilities') },
-      roster.browser ? h(Chip, null, t('Browser')) : null,
-      roster.computer?.enabled ? h(Chip, null, t('Computer use')) : null,
+    h(Tile, { icon: icons.capabilities, title: tradeTeam ? t('Plugins') : t('Tools'), onOpen: () => navigate(tradeTeam ? 'plugins' : 'computer'), value: capabilities.length, unit: t('capabilities') },
+      !tradeTeam && roster.browser ? h(Chip, null, t('Browser')) : null,
+      !tradeTeam && roster.computer?.enabled ? h(Chip, null, t('Computer use')) : null,
       (roster.plugins?.installedCount ?? 0) > 0
         ? h(Chip, { tone: roster.plugins?.pendingRestart ? 'warn' : null }, t('Plugins'))
         : null,

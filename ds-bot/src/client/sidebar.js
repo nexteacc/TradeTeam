@@ -4,6 +4,7 @@ import { memo } from './memo.js'
 import { FishLogo } from './dsh-primitives.js'
 import { inkFill } from './inks.js'
 import { isMainOf, sectionCollapsed } from './sources.js'
+import { brandName, isTradeTeamEdition } from '../shared/edition.js'
 import { currentPart, previewOf, relativeShort } from './text.js'
 import { activityTime, reorderIdList } from '../shared/conversation-order.js'
 import { orderedTeamEntries } from './sidebar-order.js'
@@ -1924,6 +1925,7 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings: seatO
     setBusy(false)
   }, [open])
   const openModels = actions.openModels
+  const tradeTeam = isTradeTeamEdition(activeRoster)
   const groups = [
     [
       [t('Usage'), GaugeIcon, () => actions.openSettings('usage')],
@@ -1932,14 +1934,14 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings: seatO
       [t('Scheduled tasks'), ClockIcon, () => (typeof actions.selectPanel === 'function' ? actions.selectPanel('schedules') : actions.openSettings('schedules'))],
       [t('Settings'), GearIcon, () => actions.openSettings('overview')],
     ].filter(Boolean),
-    typeof actions.setSurface === 'function' ? [[t('Classic Agent mode'), SwitchIcon, () => actions.setSurface('agent')]] : null,
+    !tradeTeam && typeof actions.setSurface === 'function' ? [[t('Classic Agent mode'), SwitchIcon, () => actions.setSurface('agent')]] : null,
   ].filter(Boolean)
-  if (hasCloudAuth) {
+  if (!tradeTeam && hasCloudAuth) {
     if (cloudSignedIn) groups.push([[t('Sign out'), SignOutIcon, askCloudSignOut, cloudLabel || undefined, true]])
     else if (typeof actions.openSettings === 'function') groups.push([[t('Sign in to DS Bot'), SignInIcon, () => actions.openSettings('account')]])
-  } else if (signedIn) {
+  } else if (!tradeTeam && signedIn) {
     groups.push([[accountT('signOut'), SignOutIcon, askSignOut, undefined, true]])
-  } else if (signedOut) {
+  } else if (!tradeTeam && signedOut) {
     groups.push([[t('Sign in to DeepSeek'), SignInIcon, () => actions.signIn()]])
   }
   const confirmLabel = confirm === 'cloud' ? t('Sign out') : accountT('signOut')
@@ -2192,8 +2194,8 @@ export const RETURN_CSS = `
 export function BrandMark({ size = 24 }) {
   return h('span', { className: 'bt-brand-whale' }, h(BotMark, { look: MAIN_LOOK, size }))
 }
-export function BrandName() {
-  return h('span', { style: { fontWeight: 600, fontSize: 14 } }, 'DS Bot')
+export function BrandName({ roster } = {}) {
+  return h('span', { style: { fontWeight: 600, fontSize: 14 } }, brandName(roster))
 }
 
 // With the whale holding the settings seat, the Bot row is just the account menu;
