@@ -1926,6 +1926,14 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings: seatO
   }, [open])
   const openModels = actions.openModels
   const tradeTeam = isTradeTeamEdition(activeRoster)
+  const currentActor = tradeTeam ? (activeRoster?.currentActor ?? null) : null
+  const actorRoleLabel = currentActor?.role === 'admin'
+    ? t('Administrator')
+    : currentActor?.role === 'lead'
+      ? t('Project lead')
+      : currentActor?.role === 'member'
+        ? t('Member')
+        : ''
   const groups = [
     [
       [t('Usage'), GaugeIcon, () => actions.openSettings('usage')],
@@ -1936,7 +1944,9 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings: seatO
     ].filter(Boolean),
     !tradeTeam && typeof actions.setSurface === 'function' ? [[t('Classic Agent mode'), SwitchIcon, () => actions.setSurface('agent')]] : null,
   ].filter(Boolean)
-  if (!tradeTeam && hasCloudAuth) {
+  if (currentActor && typeof actions.logoutTeam === 'function') {
+    groups.push([[t('Sign out'), SignOutIcon, () => void actions.logoutTeam(), `${currentActor.name}${actorRoleLabel ? ` · ${actorRoleLabel}` : ''}`]])
+  } else if (!tradeTeam && hasCloudAuth) {
     if (cloudSignedIn) groups.push([[t('Sign out'), SignOutIcon, askCloudSignOut, cloudLabel || undefined, true]])
     else if (typeof actions.openSettings === 'function') groups.push([[t('Sign in to DS Bot'), SignInIcon, () => actions.openSettings('account')]])
   } else if (!tradeTeam && signedIn) {

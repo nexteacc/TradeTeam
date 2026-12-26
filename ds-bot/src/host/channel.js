@@ -30,6 +30,7 @@ import { scheduleScriptRoutes } from './script-schedules.js'
 import { REMOTE_CORRUPT_SESSION_MESSAGE } from '../shared/session-corruption.js'
 import { sessionRecoveryRoutes } from './session-recovery.js'
 import { inboxRoutes } from './inbox.js'
+import { teamAuthRoutes } from './team-auth.js'
 import { isChannelEndpointDisabled, isTradeTeamEdition, resolveEdition } from '../shared/edition.js'
 
 // Remaining inline `switch (endpoint)` cases in `handle()` below. Kept in exact parity with
@@ -561,7 +562,7 @@ export function install(rt) {
     const cleanParts = segments.filter(segment => segment.cleanPart === true).map(segment => segment.sessionId)
     return cleanParts.length > 0 ? { cleanParts } : {}
   }
-  const view = () => ({
+  const view = (actor = null) => ({
     revision: state.revision,
     workspaceId: state.workspaceId ?? null,
     // `mainBotId` is the first Main Bot, which the sidebar shows as its tile.
@@ -593,7 +594,13 @@ export function install(rt) {
       const raw = (log ?? []).filter(line => line.kind === undefined).at(-1)
       const last = raw === undefined ? undefined : rt.projectRoomLine(room, raw)
       const lastBody = last ? (last.text || (Array.isArray(last.presented) ? last.presented.map(file => presentedFileName(file.path)).join(', ') : '')) : ''
-      return { ...room, sessionId: rt.sessionOfRoom(room), ownParts: (ownParts ?? []).map(segment => segment.sessionId), parts, memberSessions, ...cleanPartsView(archived), ...(last ? { lastAt: last.time, preview: last.who === 'User' ? lastBody : `${last.who}：${lastBody}` } : {}) }
+      const lastSender = last && last.who === 'User' && typeof last.rpcId === 'string' && last.rpcId.startsWith('tt:')
+        ? (rt.teamAuth?.getMember?.(last.rpcId.split(':')[1])?.name ?? null)
+        : null
+      const previewText = last
+        ? (lastSender ? `${lastSender}：${lastBody}` : (last.who === 'User' ? lastBody : `${last.who}：${lastBody}`))
+        : undefined
+      return { ...room, sessionId: rt.sessionOfRoom(room), ownParts: (ownParts ?? []).map(segment => segment.sessionId), parts, memberSessions, ...cleanPartsView(archived), ...(last ? { lastAt: last.time, preview: previewText } : {}) }
     }),
     // Deleted private Bots whose folder, memory and chats stay closed to the others.
     privateArchives: rt.archivesView(),
@@ -676,6 +683,9 @@ export function install(rt) {
     computer: isTradeTeamEdition(rt.config) ? { enabled: false } : (rt.computerView?.() ?? { enabled: false }),
     // Active edition so the frontend stays synced with host boundaries.
     edition: resolveEdition(rt.config),
+    // Authenticated human employee & public team directory in TradeTeam edition.
+    currentActor: actor ?? null,
+    teamMembers: rt.teamAuth?.listPublicMembers?.() ?? [],
   })
   // What changes without a new revision, sent with every state answer. `learning`:
   // each Bot's pending skill proposals; `learningSettled`: the answered ones of its
@@ -819,6 +829,7 @@ export function install(rt) {
   registerChannelRoutes('parts', partsRoutes(rt))
   registerChannelRoutes('script-schedules', scheduleScriptRoutes(rt))
   registerChannelRoutes('inbox', inboxRoutes(rt))
+  registerChannelRoutes('team-auth', teamAuthRoutes(rt))
   registerChannelRoutes('session-recovery', sessionRecoveryRoutes(rt))
 
   const modelRequests = { approvalModel: 0, defaultBotModel: 0, memoryReviewModel: 0 }
@@ -1117,7 +1128,7 @@ export function install(rt) {
             return ok({ revision: state.revision, unchanged: true, liveKey: answer.key, ...liveValue })
           }
           // A phone asks for photos by reference and fetches each once (`avatar`).
-          const out = { ...view(), liveKey: answer.key, ...liveValue }
+          const out = { ...view(meta?.actor ?? null), liveKey: answer.key, ...liveValue }
           return ok(body.avatars === 'ref' ? rt.slimAvatars(out) : out)
         }
         case 'models':
@@ -1727,7 +1738,11 @@ export function install(rt) {
           if ((text === '' && ids.length === 0 && fileIds.length === 0) || typeof body.sessionId !== 'string') return fail('Nothing to send', 'bot/invalid')
           if (new Set(ids).size !== ids.length || new Set(fileIds).size !== fileIds.length) return fail('Duplicate attachment reference', 'bot/invalid')
           const callerRequestId = typeof body.requestId === 'string' && body.requestId.trim() !== '' ? body.requestId.trim() : undefined
-          const requestId = callerRequestId ?? randomUUID()
+          const rawRequestId = callerRequestId ?? randomUUID()
+          const actorId = typeof meta?.actor?.id === 'string' && meta.actor.id !== '' ? meta.actor.id : ''
+          const requestId = actorId !== '' && !rawRequestId.startsWith('im:') && !rawRequestId.startsWith('api:') && !rawRequestId.startsWith('tt:')
+            ? `tt:${actorId}:${rawRequestId}`
+            : rawRequestId
           const freshAttempt = body.fresh === true
             && callerRequestId !== undefined
             && !callerRequestId.startsWith('im:')
@@ -3573,16 +3588,25 @@ export function install(rt) {
       methods: ['POST'],
       requestBody: 'buffered',
       fetch: async (request) => {
+        const actor = rt.teamAuth?.resolveRequest?.(request) ?? null
+        if (rt.teamAuth?.enforceHttpAuth === true && actor === null) {
+          return new Response(
+            JSON.stringify(fail('Please sign in to TradeTeam', 'bot/unauthorized')),
+            { status: 401, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } },
+          )
+        }
         let body
         try { body = await request.json() } catch { body = {} }
         const requestHost = request.headers?.get?.('host') ?? undefined
         let requestOrigin
         try { requestOrigin = new URL(request.url).origin } catch { requestOrigin = undefined }
         const endpoint = String(body?.endpoint ?? '')
-        const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin, requestHost })
+        const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin, requestHost, actor })
         const headers = { 'content-type': 'application/json' }
         if (endpoint === 'session-trace' || endpoint === 'session-subagents') headers['cache-control'] = 'no-store'
-        const status = result?.ok === false && result?.error?.code === 'bot/forbidden' ? 403 : 200
+        const status = result?.ok === false && result?.error?.code === 'bot/unauthorized'
+          ? 401
+          : (result?.ok === false && result?.error?.code === 'bot/forbidden' ? 403 : 200)
         return new Response(JSON.stringify(result), { status, headers })
       },
     })

@@ -212,6 +212,11 @@ export const ShortcutsPage = lazyPage(
   'ShortcutsPage',
   { chunkPattern: /\/shortcuts-page(?:-[^/?#]+)?\.js(?:$|[?#])/i, styles: [['shortcuts', 'SHORTCUTS_PAGE_CSS']] },
 )
+export const TeamMembersPage = lazyPage(
+  () => import('../../../ds-bot/src/client/team-members-page.js'),
+  'TeamMembersPage',
+  { chunkPattern: /\/team-members-page(?:-[^/?#]+)?\.js(?:$|[?#])/i },
+)
 export const UsagePage = lazyPage(
   () => import('../../../ds-bot/src/client/usage-page.js'),
   'UsagePage',

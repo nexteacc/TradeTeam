@@ -1840,6 +1840,8 @@ export interface HostRuntime {
   taskStatusOf: any
   /** @owner src/host/bot-tasks.js */
   taskViewOf: any
+  /** @owner src/host/team-auth.js */
+  teamAuth: any
   /** @owner src/host/folders.js */
   teamFolder: any
   /** @owner index.js */

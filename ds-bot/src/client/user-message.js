@@ -395,6 +395,11 @@ const clock = time => (typeof time === 'number' ? clockTime(time) : undefined)
 export const viaOf = (source, roster) => {
   const rpcId = source?.rpcId
   if (typeof rpcId !== 'string') return undefined
+  if (rpcId.startsWith('tt:')) {
+    const memberId = rpcId.split(':')[1]
+    const member = roster?.teamMembers?.find(item => item.id === memberId)
+    return member?.name ? `member:${member.name}` : undefined
+  }
   if (rpcId.startsWith('im:')) return rpcId.split(':')[1]
   if (rpcId.startsWith('api:')) {
     const keyId = rpcId.split(':')[1]
@@ -404,6 +409,9 @@ export const viaOf = (source, roster) => {
   return undefined
 }
 export const ViaTag = ({ via }) => {
+  if (typeof via === 'string' && via.startsWith('member:')) {
+    return h('span', { className: 'bt-uvia' }, via.slice(7))
+  }
   if (via === 'api') return h('span', { className: 'bt-uvia' }, t('via {platform}', { platform: 'API' }))
   if (typeof via === 'string' && via.startsWith('api:')) {
     return h('span', { className: 'bt-uvia' }, t('via API · {name}', { name: via.slice(4) }))

@@ -612,6 +612,14 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     cloudAuthComplete: callbackUrl => after(call('cloud-auth-complete', { callbackUrl })),
     cloudAuthCancel: () => after(call('cloud-auth-cancel')),
     cloudAuthSignOut: () => after(call('cloud-auth-signout')),
+    teamMembers: () => call('team-members'),
+    createTeamInvite: body => call('team-invite-create', body),
+    revokeTeamInvite: id => call('team-invite-revoke', { id }),
+    updateTeamMember: body => after(call('team-member-update', body)),
+    logoutTeam: async () => {
+      await fetch('api/tradeteam/auth/logout', { method: 'POST', credentials: 'same-origin' })
+      if (typeof window !== 'undefined') window.location.reload()
+    },
     apiSet: settings => after(call('api-set', settings)),
     apiTokenCreate: payload => after(call('api-token-create', payload)),
     apiTokenUpdate: (keyId, patch) => after(call('api-token-update', { keyId, ...patch })),

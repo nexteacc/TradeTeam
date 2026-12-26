@@ -45,7 +45,8 @@ export const TRADE_TEAM_NAV_GROUPS = Object.freeze([
     id: 'team',
     label: 'Team',
     icon: 'bots',
-    pages: [['bots', 'Bots'], ['groups', 'Group chats'], ['schedules', 'Scheduled tasks']],
+    pages: [['bots', 'Bots'], ['groups', 'Group chats'], ['members', 'Members'], ['schedules', 'Scheduled tasks']],
+    tabbed: true,
     section: 'main',
   },
   {

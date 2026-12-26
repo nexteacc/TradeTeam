@@ -1,0 +1,96 @@
+.tt-auth-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--bt-bg);
+  color: var(--bt-ink);
+}
+
+.tt-auth-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 28px 24px 24px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px solid var(--bt-line);
+  background: var(--bt-card);
+  box-shadow: var(--bt-card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tt-auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.tt-auth-mark {
+  display: inline-flex;
+  margin-bottom: 2px;
+}
+
+.tt-auth-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--bt-ink);
+}
+
+.tt-auth-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--bt-ink-2);
+}
+
+.tt-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tt-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tt-auth-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--bt-ink-2);
+}
+
+.tt-auth-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 12px;
+}
+
+.tt-auth-error {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--bt-danger);
+}
+
+.tt-auth-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.tt-auth-submit {
+  width: 100%;
+  height: 36px;
+  border-radius: 10px;
+  font-weight: 500;
+}

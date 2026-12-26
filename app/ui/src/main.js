@@ -16,6 +16,7 @@ import { loadEngineSettingsBridgeChunk } from './settings-entry-lazy.js'
 import { installShortInputSpellcheck } from './desktop-native.js'
 import { slots } from './slots.js'
 import { createTeam } from './team.js'
+import { TradeTeamAuthGate, fetchTradeTeamAuthSession } from './trade-team-auth.js'
 import './app.css'
 import './composer-classic.css'
 import './message-parity.css'
@@ -51,7 +52,8 @@ installLocale(appLocale, {
 // opening DM session stream) immediately at T=0 so network/chunk I/O overlaps with IPC,
 // plugin setup, and initial React mount.
 const guessedLang = appLocale.getLocale().active
-startInitialStatePrefetch(guessedLang, openSessionFollow)
+const inviteCode = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('invite') ?? '').trim() : ''
+const authCheck = fetchTradeTeamAuthSession(inviteCode).catch(() => ({ enabled: false }))
 const guessedLocaleLoad = ensureLocale(guessedLang).catch((err) => {
   console.error(`ds-bot: failed to load initial locale "${guessedLang}"`, err)
   noteClientError('i18n-load', err)
@@ -126,21 +128,8 @@ const initialSystemLanguage = refreshSystemTag
   })()
   : Promise.resolve()
 
-void initialSystemLanguage.then(async () => {
-  const initialLang = appLocale.getLocale().active
-  let localeTimer = null
-  const initialLoad = initialLang === guessedLang
-    ? guessedLocaleLoad
-    : ensureLocale(initialLang).catch((err) => {
-      console.error(`ds-bot: failed to load initial locale "${initialLang}"`, err)
-      noteClientError('i18n-load', err)
-    })
-  await Promise.race([
-    initialLoad,
-    new Promise((resolve) => { localeTimer = setTimeout(resolve, INITIAL_LOCALE_WAIT_MS) }),
-  ]).finally(() => { if (localeTimer !== null) clearTimeout(localeTimer) })
-  // Start the team store immediately before first render (without blocking FCP) so
-  // already-prefetched state and session streams connect without waiting for post-paint useEffect.
+const mountAuthenticatedApp = (lang) => {
+  startInitialStatePrefetch(lang, openSessionFollow)
   const team = createTeam({ onPluginsChange })
   let prestartedStop = team.start()
   const safetyTimer = setTimeout(() => {
@@ -150,7 +139,7 @@ void initialSystemLanguage.then(async () => {
       stop()
     }
   }, 5_000)
-  return {
+  const initialTeam = {
     team,
     takeStop() {
       clearTimeout(safetyTimer)
@@ -159,12 +148,6 @@ void initialSystemLanguage.then(async () => {
       return stop
     },
   }
-}).catch((err) => {
-  console.error('ds-bot: boot setup failed', err)
-  noteClientError('boot-setup', err)
-  return null
-}).then((initialTeam) => {
-  initialTeam ??= { team: createTeam({ onPluginsChange }) }
   const targetTeam = initialTeam.team
   let dshServicesReady = null
   setExternalServicePreparer(pluginRuntime, () => {
@@ -179,7 +162,7 @@ void initialSystemLanguage.then(async () => {
     })
     return dshServicesReady
   })
-  document.documentElement.lang = appLocale.getLocale().active
+  document.documentElement.lang = lang
   root.render(h(ChatErrorBoundary, { name: 'app', variant: 'pane' }, h(App, { initialTeam })))
   // Defer post-paint helpers past first render so their chunks stay out of eager JS.
   // Fall back to setTimeout when hidden because requestAnimationFrame pauses in background windows.
@@ -199,4 +182,36 @@ void initialSystemLanguage.then(async () => {
   }
   if (!document.hidden && typeof requestAnimationFrame === 'function') requestAnimationFrame(runDeferredBoot)
   else setTimeout(runDeferredBoot, 0)
+}
+
+void initialSystemLanguage.then(async () => {
+  const initialLang = appLocale.getLocale().active
+  let localeTimer = null
+  const initialLoad = initialLang === guessedLang
+    ? guessedLocaleLoad
+    : ensureLocale(initialLang).catch((err) => {
+      console.error(`ds-bot: failed to load initial locale "${initialLang}"`, err)
+      noteClientError('i18n-load', err)
+    })
+  const [auth] = await Promise.all([
+    authCheck,
+    Promise.race([
+      initialLoad,
+      new Promise((resolve) => { localeTimer = setTimeout(resolve, INITIAL_LOCALE_WAIT_MS) }),
+    ]).finally(() => { if (localeTimer !== null) clearTimeout(localeTimer) }),
+  ])
+  if (auth?.enabled === true && auth.authenticated !== true) {
+    document.documentElement.lang = initialLang
+    root.render(h(TradeTeamAuthGate, {
+      initial: auth,
+      inviteCode,
+      onAuthenticated: () => mountAuthenticatedApp(initialLang),
+    }))
+    return
+  }
+  mountAuthenticatedApp(initialLang)
+}).catch((err) => {
+  console.error('ds-bot: boot setup failed', err)
+  noteClientError('boot-setup', err)
+  mountAuthenticatedApp(appLocale.getLocale().active)
 })

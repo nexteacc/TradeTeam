@@ -147,6 +147,7 @@ const ALLOWED_CROSS_PACKAGE_TARGETS = [
   'ds-bot/src/client/team-core/drafts.js',
   'ds-bot/src/client/team-core/index.js',
   'ds-bot/src/client/team-core/store.js',
+  'ds-bot/src/client/team-members-page.js',
   'ds-bot/src/client/text-annotation.js',
   'ds-bot/src/client/text.js',
   'ds-bot/src/client/theme-css.js',

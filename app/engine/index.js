@@ -299,6 +299,10 @@ export function apply(ctx, config) {
   ctx.plugin(shouldUseNativeDirectoryPicker() ? NativeDirectoryPicker : BrowseDirectoryPicker)
 
   const distDir = resolveDistDir(config)
+  const tradeTeamPublicIndex = (() => {
+    const raw = String(process.env.TRADETEAM_EDITION ?? '').trim().toLowerCase()
+    return raw !== '0' && raw !== 'false' && raw !== 'off' && raw !== 'ds-bot'
+  })()
   const authorizeIndex = (request) => {
     let status = 401
     let headers = new Headers()
@@ -312,7 +316,15 @@ export function apply(ctx, config) {
         body = text
       },
     })
-    return allowed ? undefined : new Response(body, { status, headers })
+    if (allowed) return undefined
+    // In TradeTeam Web mode, allow unauthenticated browsers opening `/` or `/?invite=...`
+    // to load the SPA login/setup/invite gate; all `/api/bot` routes remain auth-protected.
+    if (tradeTeamPublicIndex && status === 401) {
+      let hasToken = false
+      try { hasToken = new URL(request.url).searchParams.has('token') } catch { /* ignore */ }
+      if (!hasToken) return undefined
+    }
+    return new Response(body, { status, headers })
   }
   let cachedUiSnapshot = null
   let appBootPromise = null
