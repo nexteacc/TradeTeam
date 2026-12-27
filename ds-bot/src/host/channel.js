@@ -89,7 +89,7 @@ export const PREFIX_CHANNEL_ROUTES = Object.freeze([
   Object.freeze({
     domain: 'workspace',
     prefix: 'workspace-',
-    names: Object.freeze(['changes', 'unwatch', 'search', 'read', 'open', 'list', 'watch']),
+    names: Object.freeze(['changes', 'unwatch', 'search', 'read', 'open', 'list', 'watch', 'mkdir', 'upload', 'delete', 'trash-list', 'trash-restore', 'trash-purge']),
   }),
   Object.freeze({
     domain: 'terminal',
@@ -841,7 +841,7 @@ export function install(rt) {
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
   // Explicitly registered domain routes declare `readOnly: true` on their own entries.
-  const READS = new Set(['secret-store', 'secret-unlock', 'secret-refresh-external', 'state', 'models', 'presets', 'efforts', 'providers', 'provider-detail', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'speech-catalog', 'api-audit', 'background-picture', 'session-page', 'session-mentions', 'job-list', 'job-read', 'session-controls', 'session-commands', 'session-skills', 'session-files', 'workspace-list', 'workspace-search', 'workspace-read', 'workspace-changes', 'workspace-watch', 'workspace-unwatch', 'workspace-open', 'terminal-shells', 'engine-settings-list', 'engine-account-state', 'engine-account-running-tasks', 'engine-plugins-list', 'engine-plugins-inventory', 'engine-presets-list', 'engine-presets-read', 'engine-archived-list', 'engine-classic-sessions', 'engine-feedback-list', 'engine-web-providers', 'engine-credentials-describe', 'engine-model-catalog', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'secret-refresh-external', 'state', 'models', 'presets', 'efforts', 'providers', 'provider-detail', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'speech-catalog', 'api-audit', 'background-picture', 'session-page', 'session-mentions', 'job-list', 'job-read', 'session-controls', 'session-commands', 'session-skills', 'session-files', 'workspace-list', 'workspace-search', 'workspace-read', 'workspace-changes', 'workspace-watch', 'workspace-unwatch', 'workspace-open', 'workspace-trash-list', 'terminal-shells', 'engine-settings-list', 'engine-account-state', 'engine-account-running-tasks', 'engine-plugins-list', 'engine-plugins-inventory', 'engine-presets-list', 'engine-presets-read', 'engine-archived-list', 'engine-classic-sessions', 'engine-feedback-list', 'engine-web-providers', 'engine-credentials-describe', 'engine-model-catalog', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail'])
   READS.add('engine-inactive-sessions')
   READS.add('chatgpt')
   READS.add('local-agent-quota')
@@ -1398,7 +1398,10 @@ export function install(rt) {
           const forcedPersonal = Boolean(auth && actor && !auth.isAdmin(actor))
           const scope = forcedPersonal ? 'personal' : (body.scope === 'personal' ? 'personal' : 'company')
           const ownerId = scope === 'personal' ? (actor?.id ?? null) : null
-          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: body.workDir, extraDirs: body.extraDirs, agentPreset: body.agentPreset, section: body.section, sectionId: body.sectionId, scope, ownerId })
+          const defaultWorkDir = !body.workDir && scope === 'personal' && ownerId && rt.workspaceGuard
+            ? rt.workspaceGuard.userDirFor(ownerId)
+            : body.workDir
+          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: defaultWorkDir, extraDirs: body.extraDirs, agentPreset: body.agentPreset, section: body.section, sectionId: body.sectionId, scope, ownerId })
           return ok(bot)
         }
         case 'update-bot': {
@@ -1522,6 +1525,11 @@ export function install(rt) {
             sectionId: body.sectionId,
             ...(typeof body.admin === 'string' ? { admin: body.admin } : {}),
           })
+          if (rt.workspaceGuard && !room.workDir) {
+            const projectDir = rt.workspaceGuard.projectDirFor(room)
+            room.workDir = projectDir
+            await rt.save()
+          }
           if (body.greet === true) await rt.greetRoom(room.id).catch(error => rt.warn('ds-bot: greeting in %s failed: %s', room.name, error))
           return ok(room)
         }

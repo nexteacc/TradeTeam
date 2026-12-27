@@ -1972,6 +1972,8 @@ export interface HostRuntime {
   workRoomTurn: any
   /** @owner src/host/workspace-panel.js */
   workspaceEndpoint: any
+  /** @owner src/host/workspace-guard.js */
+  workspaceGuard: any
   /** @owner src/host/workspace-panel.js */
   workspaceMediaRequest: any
   /** @owner src/host/models.js */

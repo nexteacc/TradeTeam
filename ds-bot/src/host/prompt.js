@@ -60,7 +60,9 @@ export function install(rt) {
   const rulesFor = (id) => {
     const self = rt.selfOf(id)
     const bot = rt.botOf(self)
-    return bot === undefined ? '' : TEAM_RULES
+    if (bot === undefined) return ''
+    if (rt.teamAuth?.enforceHttpAuth !== true) return TEAM_RULES
+    return `${TEAM_RULES}\n- TradeTeam workspace iron rules: project folders use four standard stage directories (01-原始资料, 02-在制初稿, 03-待审核, 04-正式成果). NEVER delete or overwrite existing files in 01-原始资料 (immutable source evidence), NEVER edit or delete files in 04-正式成果 (read-only locked deliverables), and NEVER run destructive rm -rf on workspace files; write working drafts into 02-在制初稿 and review candidates into 03-待审核.`
   }
 
   // Per-Bot identity (and Main Bot authority rules) sits after DSH static sections (>10200)

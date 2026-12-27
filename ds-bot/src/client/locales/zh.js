@@ -4147,5 +4147,17 @@ const HOST_ZH = {
   'Set coordinator': '设为群协调',
   'Add Agent': '添加 Agent',
   'Hide advanced settings': '收起高级设置',
+  Trash: '回收站',
+  'Move to trash': '移入回收站',
+  'Upload here': '上传到此目录',
+  'New folder here': '在此新建文件夹',
+  'Folder name…': '输入文件夹名称…',
+  'Delete permanently': '彻底删除',
+  'Confirm permanent delete': '确认彻底删除',
+  'Trash is empty': '回收站为空',
+  'Items stay in trash for {days} days before automatic removal.': '文件在回收站保留 {days} 天，到期前可随时还原。',
+  'Moved to trash (recoverable for 30 days).': '已移入回收站（30 天内可还原）。',
+  'Restored to {path}': '已还原至 {path}',
+  'Original path: {path}': '原路径：{path}',
 }
 Object.assign(ZH, HOST_ZH)

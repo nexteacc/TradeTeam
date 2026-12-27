@@ -43,6 +43,21 @@ const MentionFileIcon = () => h('svg', {
   strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
 }, h('circle', { cx: 10, cy: 10, r: 2.75 }), h('path', { d: 'M12.75 10v1.25a1.75 1.75 0 0 0 3.5 0V10a6.25 6.25 0 1 0-2.4 4.95' }))
 
+const UploadIcon = () => h('svg', {
+  width: 14, height: 14, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor',
+  strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+}, h('path', { d: 'M10 13V4' }), h('path', { d: 'M6.5 7.5L10 4l3.5 3.5' }), h('path', { d: 'M4 13.5V15a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 15v-1.5' }))
+
+const TrashIcon = () => h('svg', {
+  width: 14, height: 14, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor',
+  strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+}, h('path', { d: 'M4.5 6h11' }), h('path', { d: 'M8 6V4.5A1.5 1.5 0 0 1 9.5 3h1A1.5 1.5 0 0 1 12 4.5V6' }), h('path', { d: 'M6 6l.7 9.6A1.5 1.5 0 0 0 8.2 17h3.6a1.5 1.5 0 0 0 1.5-1.4L14 6' }))
+
+const NewFolderIcon = () => h('svg', {
+  width: 14, height: 14, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor',
+  strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+}, h('path', { d: 'M3.5 6.5A1.5 1.5 0 0 1 5 5h3.2l1.6 1.6H15A1.5 1.5 0 0 1 16.5 8v6.5A1.5 1.5 0 0 1 15 16H5a1.5 1.5 0 0 1-1.5-1.5v-8Z' }), h('path', { d: 'M10 9.5v4M8 11.5h4' }))
+
 const CodeFileIcon = () => h('svg', {
   width: 15, height: 15, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor',
   strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
@@ -494,7 +509,7 @@ export function normalizeRevealPath(raw, rootPath) {
 
 const sideAppIconOf = app => (typeof app?.icon === 'function' ? app.icon : app?.id === 'canvas' ? CanvasIcon : app?.id === 'reader' ? ReaderIcon : FileIcon)
 
-function FileTreeContextMenu({ menu, expanded, isSearchMode = false, openApps = [], defaultAppId = null, onOpen, onOpenInSideApp = null, onToggleDir, onOpenSearchDir = null, onReveal, onOpenDefault, onOpenInApp, onMentionFile = null, onCopyPath, onCopyRelativePath, onClose }) {
+function FileTreeContextMenu({ menu, expanded, isSearchMode = false, openApps = [], defaultAppId = null, onOpen, onOpenInSideApp = null, onToggleDir, onOpenSearchDir = null, onReveal, onOpenDefault, onOpenInApp, onMentionFile = null, onUploadToDir = null, onMkdirInDir = null, onDeleteEntry = null, onCopyPath, onCopyRelativePath, onClose }) {
   const open = Boolean(menu)
   const [shown, leaving] = useLinger(open, 120)
   const lastMenuRef = useRef(menu)
@@ -579,17 +594,30 @@ function FileTreeContextMenu({ menu, expanded, isSearchMode = false, openApps = 
     ? [{ key: `side-app:${sideApp.id}`, icon: sideAppIconOf(sideApp), label: t('Open in {app}', { app: sideApp.title ?? sideApp.id }), onClick: run(() => onOpenInSideApp(sideApp.id, entry.path, activeMenu.root)) }]
     : []
 
+  const tierDirItems = isDir && (typeof onUploadToDir === 'function' || typeof onMkdirInDir === 'function')
+    ? [
+        ...(typeof onUploadToDir === 'function' ? [{ key: 'upload-dir', icon: UploadIcon, label: t('Upload here'), onClick: run(() => onUploadToDir(entry.path)) }] : []),
+        ...(typeof onMkdirInDir === 'function' ? [{ key: 'mkdir-dir', icon: NewFolderIcon, label: t('New folder here'), onClick: run(() => onMkdirInDir(entry.path)) }] : []),
+      ]
+    : []
+
+  const deleteItems = typeof onDeleteEntry === 'function'
+    ? [{ sep: true }, { key: 'delete', icon: TrashIcon, label: t('Move to trash'), danger: true, onClick: run(() => onDeleteEntry(entry)) }]
+    : []
+
   const items = isDir
     ? [
         isSearchMode && onOpenSearchDir
           ? { key: 'open-in-tree', icon: FolderIcon, label: t('Open'), onClick: run(() => onOpenSearchDir(entry.path)) }
           : { key: 'toggle', icon: ChevronRightIcon, label: isOpen ? t('Collapse') : t('Expand'), onClick: run(() => onToggleDir(entry.path)) },
+        ...tierDirItems,
         ...mentionItem,
         { key: 'reveal', icon: FolderIcon, label: t('Show in folder'), onClick: run(() => onReveal(entry.path, activeMenu.root)) },
         ...appItems,
         { sep: true },
         { key: 'copy-path', icon: CopyIcon, label: t('Copy path'), onClick: run(() => onCopyPath(entry.path, activeMenu.root)) },
         { key: 'copy-rel', icon: CopyIcon, label: t('Copy relative path'), onClick: run(() => onCopyRelativePath(entry.path)) },
+        ...deleteItems,
       ]
     : [
         { key: 'open', icon: FileIcon, label: t('Open'), onClick: run(() => onOpen(entry.path)) },
@@ -601,6 +629,7 @@ function FileTreeContextMenu({ menu, expanded, isSearchMode = false, openApps = 
         { sep: true },
         { key: 'copy-path', icon: CopyIcon, label: t('Copy path'), onClick: run(() => onCopyPath(entry.path, activeMenu.root)) },
         { key: 'copy-rel', icon: CopyIcon, label: t('Copy relative path'), onClick: run(() => onCopyRelativePath(entry.path)) },
+        ...deleteItems,
       ]
 
   const node = h('div', {
@@ -820,6 +849,15 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
   const [dirDefaults, setDirDefaults] = useState(() => ({}))
   const [appMenuOpen, setAppMenuOpen] = useState(false)
   const [rootMenuOpen, setRootMenuOpen] = useState(false)
+  const [trashOpen, setTrashOpen] = useState(false)
+  const [trashItems, setTrashItems] = useState([])
+  const [trashLoading, setTrashLoading] = useState(false)
+  const [confirmPurgeId, setConfirmPurgeId] = useState(null)
+  const [mkdirTargetDir, setMkdirTargetDir] = useState(null)
+  const [mkdirName, setMkdirName] = useState('')
+  const [uploadTargetDir, setUploadTargetDir] = useState('')
+  const [mutating, setMutating] = useState(false)
+  const uploadInputRef = useRef(null)
   const appMenuRef = useRef(null)
   const rootMenuRef = useRef(null)
   const genRef = useRef(0)
@@ -1685,7 +1723,10 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
   const closeRootMenu = useCallback(() => setRootMenuOpen(false), [])
   const selectRoot = useCallback((nextRoot) => {
     setRootMenuOpen(false)
+    setTrashOpen(false)
+    setMkdirTargetDir(null)
     setRevealNotice('')
+    setError('')
     setFilter('')
     const primaryPath = rootInfo.roots.find(entry => entry.primary)?.path ?? ''
     const nextValue = nextRoot === primaryPath ? '' : nextRoot
@@ -1693,9 +1734,219 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
     onActiveRootChangeRef.current?.(nextValue)
   }, [rootInfo.roots])
   const multiRoots = rootInfo.roots.length > 1
+  const tierRoots = useMemo(() => rootInfo.roots.filter(entry => typeof entry?.tier === 'string' && entry.tier !== ''), [rootInfo.roots])
+  const isTierMode = tierRoots.length > 0
+  const activeTierRoot = useMemo(
+    () => tierRoots.find(entry => entry.path === rootInfo.root) ?? tierRoots[0] ?? null,
+    [tierRoots, rootInfo.root],
+  )
+  const tierWritable = !isTierMode || activeTierRoot?.writable !== false
+
+  const loadTrash = useCallback(async ({ silent = false } = {}) => {
+    if (!isTierMode) return
+    if (!silent) setTrashLoading(true)
+    try {
+      const res = await call('workspace-trash-list', {
+        tier: activeTierRoot?.tier ?? '',
+        ...(activeTierRoot?.projectId ? { projectId: activeTierRoot.projectId } : {}),
+      })
+      setTrashItems(Array.isArray(res?.items) ? res.items : [])
+    } catch (failure) {
+      if (!silent) setError(failure?.message ?? String(failure))
+    } finally {
+      if (!silent) setTrashLoading(false)
+    }
+  }, [isTierMode, activeTierRoot?.tier, activeTierRoot?.projectId])
+
+  useEffect(() => {
+    if (!isTierMode || !active) return
+    void loadTrash({ silent: !trashOpen })
+  }, [isTierMode, active, trashOpen, loadTrash])
+
+  const triggerUpload = useCallback((targetDir = '') => {
+    if (!tierWritable || mutating) return
+    setUploadTargetDir(targetDir)
+    setError('')
+    if (uploadInputRef.current) {
+      uploadInputRef.current.value = ''
+      uploadInputRef.current.click()
+    }
+  }, [tierWritable, mutating])
+
+  const handleUploadFile = useCallback(async (event) => {
+    const file = event?.target?.files?.[0]
+    if (!file) return
+    setMutating(true)
+    setError('')
+    setRevealNotice('')
+    try {
+      const buf = await file.arrayBuffer()
+      const bytes = new Uint8Array(buf)
+      let binary = ''
+      const chunkSize = 0x8000
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+      }
+      const data = btoa(binary)
+      await call('workspace-upload', {
+        sessionId,
+        root: rootPathRef.current,
+        path: uploadTargetDir,
+        name: file.name,
+        data,
+      })
+      if (uploadTargetDir) setExpanded(prev => new Set(prev).add(uploadTargetDir))
+      await refreshTree({ silent: false, reset: false })
+    } catch (failure) {
+      setError(failure?.message ?? String(failure))
+    } finally {
+      setMutating(false)
+    }
+  }, [sessionId, uploadTargetDir, refreshTree])
+
+  const submitMkdir = useCallback(async () => {
+    const name = mkdirName.trim()
+    if (name === '' || mutating) return
+    setMutating(true)
+    setError('')
+    setRevealNotice('')
+    try {
+      await call('workspace-mkdir', {
+        sessionId,
+        root: rootPathRef.current,
+        path: mkdirTargetDir ?? '',
+        name,
+      })
+      if (mkdirTargetDir) setExpanded(prev => new Set(prev).add(mkdirTargetDir))
+      setMkdirTargetDir(null)
+      setMkdirName('')
+      await refreshTree({ silent: false, reset: false })
+    } catch (failure) {
+      setError(failure?.message ?? String(failure))
+    } finally {
+      setMutating(false)
+    }
+  }, [sessionId, mkdirName, mkdirTargetDir, mutating, refreshTree])
+
+  const handleDeleteEntry = useCallback(async (entry) => {
+    if (!entry?.path || mutating) return
+    setMutating(true)
+    setError('')
+    setRevealNotice('')
+    try {
+      await call('workspace-delete', {
+        sessionId,
+        root: rootPathRef.current,
+        path: entry.path,
+      })
+      setRevealNotice(t('Moved to trash (recoverable for 30 days).'))
+      await refreshTree({ silent: false, reset: false })
+      await loadTrash({ silent: true })
+    } catch (failure) {
+      setError(failure?.message ?? String(failure))
+    } finally {
+      setMutating(false)
+    }
+  }, [sessionId, mutating, refreshTree, loadTrash])
+
+  const handleRestoreTrash = useCallback(async (item) => {
+    if (!item?.id || mutating) return
+    setMutating(true)
+    setError('')
+    setRevealNotice('')
+    try {
+      const res = await call('workspace-trash-restore', { trashId: item.id })
+      setRevealNotice(t('Restored to {path}', { path: res?.restored?.restoredPath ?? item.originalRelPath }))
+      await loadTrash({ silent: false })
+      await refreshTree({ silent: true, reset: false })
+    } catch (failure) {
+      setError(failure?.message ?? String(failure))
+    } finally {
+      setMutating(false)
+    }
+  }, [mutating, loadTrash, refreshTree])
+
+  const handlePurgeTrash = useCallback(async (item) => {
+    if (!item?.id || mutating) return
+    if (confirmPurgeId !== item.id) {
+      setConfirmPurgeId(item.id)
+      return
+    }
+    setMutating(true)
+    setError('')
+    setConfirmPurgeId(null)
+    try {
+      await call('workspace-trash-purge', { trashId: item.id })
+      await loadTrash({ silent: false })
+    } catch (failure) {
+      setError(failure?.message ?? String(failure))
+    } finally {
+      setMutating(false)
+    }
+  }, [confirmPurgeId, mutating, loadTrash])
 
   return h('div', { className: 'dsb-ft' },
-    h('div', { className: 'dsb-ft-bar' },
+    isTierMode ? h('div', { className: 'dsb-tt-tiers', role: 'tablist', 'aria-label': t('Workspace') },
+      tierRoots.map((entry) => {
+        const isActive = !trashOpen && entry.path === rootInfo.root
+        return h('button', {
+          key: entry.tier,
+          type: 'button',
+          role: 'tab',
+          className: 'dsb-tt-tier-btn',
+          'aria-selected': isActive,
+          'data-tier': entry.tier,
+          onClick: () => selectRoot(entry.path),
+        },
+        h('span', null, entry.name),
+        entry.writable === false ? h('span', { className: 'dsb-tt-ro-tag' }, t('Read-only')) : null)
+      })) : null,
+    isTierMode ? h('div', { className: 'dsb-tt-bar' },
+      h('input', {
+        ref: uploadInputRef,
+        type: 'file',
+        hidden: true,
+        onChange: handleUploadFile,
+      }),
+      h('button', {
+        type: 'button',
+        className: 'bt-soft bt-soft-sm dsb-tt-act',
+        disabled: !tierWritable || mutating || trashOpen,
+        title: tierWritable ? t('Upload') : t('Read-only'),
+        onClick: () => triggerUpload(''),
+      }, h(UploadIcon), h('span', null, t('Upload'))),
+      h('button', {
+        type: 'button',
+        className: 'bt-soft bt-soft-sm dsb-tt-act',
+        disabled: !tierWritable || mutating || trashOpen,
+        title: tierWritable ? t('New folder') : t('Read-only'),
+        onClick: () => { setMkdirTargetDir(''); setMkdirName(''); setError('') },
+      }, h(NewFolderIcon), h('span', null, t('New folder'))),
+      h('button', {
+        type: 'button',
+        className: 'bt-soft bt-soft-sm dsb-tt-act dsb-tt-trash-btn',
+        'aria-pressed': trashOpen,
+        onClick: () => { setTrashOpen(v => !v); setConfirmPurgeId(null); setError(''); setRevealNotice('') },
+      },
+      h(TrashIcon),
+      h('span', null, t('Trash')),
+      trashItems.length > 0 ? h('span', { className: 'dsb-tt-badge' }, String(trashItems.length)) : null)) : null,
+    isTierMode && mkdirTargetDir !== null && !trashOpen ? h('div', { className: 'dsb-tt-mkdir' },
+      h('input', {
+        type: 'text',
+        className: 'bt-input dsb-tt-mkdir-input',
+        autoFocus: true,
+        value: mkdirName,
+        placeholder: mkdirTargetDir ? `${mkdirTargetDir} / ${t('Folder name…')}` : t('Folder name…'),
+        onChange: e => setMkdirName(e.target.value),
+        onKeyDown: (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); void submitMkdir() }
+          else if (e.key === 'Escape') { e.preventDefault(); setMkdirTargetDir(null) }
+        },
+      }),
+      h('button', { type: 'button', className: 'bt-primary bt-soft-sm', disabled: mutating || mkdirName.trim() === '', onClick: () => void submitMkdir() }, t('Create')),
+      h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setMkdirTargetDir(null) }, t('Cancel'))) : null,
+    !isTierMode ? h('div', { className: 'dsb-ft-bar' },
       multiRoots
         ? h('div', { className: 'dsb-ft-root-wrap' },
           h('button', {
@@ -1775,8 +2026,8 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
             void refreshTree({ silent: false, reset: false })
             if (isSearchingMode) setSearchRefreshNonce(n => n + 1)
           },
-        }, h(RefreshIcon)))),
-    h('div', { className: 'dsb-ft-search' },
+        }, h(RefreshIcon)))) : null,
+    !trashOpen ? h('div', { className: 'dsb-ft-search' },
       h('span', { className: 'dsb-ft-search-ico', 'aria-hidden': true }, h(SearchIcon)),
       h('input', {
         type: 'search',
@@ -1789,22 +2040,34 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
           setFilter(event.target.value)
         },
       }),
-      h('button', {
+      !isTierMode ? h('button', {
         type: 'button',
         className: 'dsb-ft-gitignore-btn',
         'aria-pressed': respectGitignore,
         'aria-label': t('Use .gitignore'),
         title: respectGitignore ? t('Hiding ignored files — click to show') : t('Showing ignored files — click to hide'),
         onClick: () => setRespectGitignore(v => !v),
-      }, '.gitignore'),
+      }, '.gitignore') : null,
+      isTierMode ? h('button', {
+        type: 'button',
+        className: 'bt-icon-btn',
+        'aria-label': t('Refresh'),
+        title: t('Refresh'),
+        onClick: () => {
+          setRevealNotice('')
+          setError('')
+          void refreshTree({ silent: false, reset: false })
+          void loadTrash({ silent: true })
+        },
+      }, h(RefreshIcon)) : null,
       isSearchingMode && searchState.searching
         ? h('button', {
           type: 'button',
           className: 'dsb-ft-search-cancel',
           onClick: () => cancelActiveSearch(true),
         }, t('Cancel'))
-        : null),
-    isSearchingMode && (searchState.searching || searchState.incomplete || searchState.entries.length > 0)
+        : null) : null,
+    isSearchingMode && !trashOpen && (searchState.searching || searchState.incomplete || searchState.entries.length > 0)
       ? h('div', { className: 'dsb-ft-search-status', role: 'status' },
         searchState.searching
           ? h('span', null, t('Searching…'))
@@ -1813,8 +2076,29 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
           ? h('span', { className: 'dsb-ft-search-incomplete' }, searchIncompleteMessage(searchState))
           : null)
       : null,
-    revealNotice ? h('div', { className: 'dsb-rp-error dsb-ft-notice', role: 'alert' }, h('p', null, revealNotice)) : null,
-    (isSearchingMode ? searchState.error : error) ? h('div', { className: 'dsb-rp-error', role: 'alert' }, h('p', null, isSearchingMode ? searchState.error : error))
+    revealNotice ? h('div', { className: 'dsb-rp-error dsb-ft-notice', role: 'status' }, h('p', null, revealNotice)) : null,
+    (isSearchingMode ? searchState.error : error) ? h('div', { className: 'dsb-rp-error', role: 'alert' }, h('p', null, isSearchingMode ? searchState.error : error)) : null,
+    trashOpen
+      ? h('div', { className: 'dsb-tt-trash-list' },
+        h('div', { className: 'dsb-tt-trash-hint' }, t('Items stay in trash for {days} days before automatic removal.', { days: 30 })),
+        trashLoading
+          ? h('div', { className: 'dsb-rp-empty' }, t('Loading…'))
+          : trashItems.length === 0
+            ? h('div', { className: 'dsb-rp-empty' }, t('Trash is empty'))
+            : trashItems.map(item => h('div', { key: item.id, className: 'dsb-tt-trash-row' },
+              h('div', { className: 'dsb-tt-trash-meta' },
+                h('div', { className: 'dsb-tt-trash-name' }, item.name),
+                h('div', { className: 'dsb-tt-trash-sub' }, t('Original path: {path}', { path: item.originalRelPath })),
+                item.deletedByName ? h('div', { className: 'dsb-tt-trash-sub' }, `${item.deletedByName}`) : null),
+              h('div', { className: 'dsb-tt-trash-acts' },
+                h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: mutating, onClick: () => void handleRestoreTrash(item) }, t('Restore')),
+                item.canPurge ? h('button', {
+                  type: 'button',
+                  className: 'bt-soft bt-soft-sm dsb-tt-danger-btn',
+                  disabled: mutating,
+                  onClick: () => void handlePurgeTrash(item),
+                }, confirmPurgeId === item.id ? t('Confirm permanent delete') : t('Delete permanently')) : null))))
+      : (isSearchingMode ? searchState.error : error) ? null
       : rootInfo.missing ? h('div', { className: 'dsb-rp-empty' }, t('Workspace folder is empty'))
         : (isSearchingMode ? (searchState.searching && rows.length === 0) : (loadingDirs.has('') && rootEntries.length === 0))
           ? h('div', { className: 'dsb-rp-empty' }, isSearchingMode ? t('Searching…') : t('Loading…'))
@@ -1847,6 +2131,9 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       onOpenDefault: (path, root) => runOpenAction(path, 'open', root),
       onOpenInApp: openInAppTarget,
       onMentionFile: mentionFile,
+      onUploadToDir: isTierMode && tierWritable ? dirPath => triggerUpload(dirPath) : null,
+      onMkdirInDir: isTierMode && tierWritable ? (dirPath) => { setMkdirTargetDir(dirPath); setMkdirName(''); setError('') } : null,
+      onDeleteEntry: isTierMode && tierWritable ? handleDeleteEntry : null,
       onCopyPath: (path, root) => copyPath(path, false, root),
       onCopyRelativePath: path => copyPath(path, true),
       onClose: () => setMenu(null),
