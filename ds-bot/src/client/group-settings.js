@@ -64,7 +64,7 @@ function GroupPermission({ room, catalog, update, disabled = false }) {
 // A group's shared to-do list, shown in its details: every member sees the same items,
 // open ones first. The user ticks, deletes, or clears the completed ones here. Adding
 // is a Bot tool (`group_todo`), so this panel keeps no input of its own.
-export function GroupTodos({ room, actions, canManage = true }) {
+export function GroupTodos({ room, actions, canManage = true, tradeTeam = false }) {
   const todos = [...(room.todos ?? [])].sort((a, b) => Number(a.done === true) - Number(b.done === true) || (a.createdAt ?? 0) - (b.createdAt ?? 0))
   const open = todos.filter(item => item.done !== true).length
   const done = todos.length - open
@@ -73,7 +73,7 @@ export function GroupTodos({ room, actions, canManage = true }) {
       h('div', { className: 'bt-section-title' }, t('Shared to-do'), open > 0 ? h('span', { className: 'bt-note' }, ` ${t('{count} open', { count: open })}`) : null),
       canManage && done > 0 ? h('button', { type: 'button', className: 'bt-mini', onClick: () => { void actions.roomTodoClear?.(room.id).catch(() => {}) } }, t('Clear completed')) : null),
     todos.length === 0
-      ? h('div', { className: 'bt-gt-empty' }, t('No shared to-dos yet. Ask a Bot in this group to add one.'))
+      ? h('div', { className: 'bt-gt-empty' }, tradeTeam ? t('No shared to-dos yet. Ask an Agent in this project to add one.') : t('No shared to-dos yet. Ask a Bot in this group to add one.'))
       : todos.map(item => h('div', { key: item.id, className: `bt-gt-row${item.done === true ? ' is-done' : ''}` },
         h('label', { className: 'bt-gt-main' },
           h('input', {
@@ -151,7 +151,7 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   const dangerCard = isAdminActor ? h(Card, { title: t('Manage') },
     h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-bs-danger', disabled: readOnly, 'data-confirm': confirming || undefined, onClick: remove },
       h('span', { className: 'bt-set-copy' },
-        h('span', { className: 'bt-bs-label' }, confirming ? t('Delete {name}?', { name: room.name }) : t('Delete group')),
+        h('span', { className: 'bt-bs-label' }, confirming ? t('Delete {name}?', { name: room.name }) : (tradeTeam ? t('Delete project') : t('Delete group'))),
         h('span', { className: 'bt-set-hint' }, confirming ? t('Click again to delete. Its history is archived.') : t('Removes the group chat. Its members stay on the team.'))),
       h('span', { className: 'bt-chevron' }, h(ChevronRightIcon)))) : null
 
@@ -219,9 +219,11 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
           : null,
       h('div', { className: 'bt-set-row bt-gs-note' }, h('span', { className: 'bt-set-hint' },
         // The host checks for two members on every change, even a rename.
-        members.length < 2 ? t('Add a Bot first: a group chat needs at least two.')
-          : admin ? t('As admin, {name} can assign work to members, change group settings, and post here.', { name: admin.name })
-            : t('No admin yet. An admin can assign work to members, change group settings, and post here.')))),
+        members.length < 2
+          ? (tradeTeam ? t('Add an Agent first: a project group needs at least two.') : t('Add a Bot first: a group chat needs at least two.'))
+          : admin
+            ? (tradeTeam ? t('As coordinator, {name} can assign work to Agents, update project settings, and post here.', { name: admin.name }) : t('As admin, {name} can assign work to members, change group settings, and post here.', { name: admin.name }))
+            : (tradeTeam ? t('No coordinator yet. A coordinator can assign work to Agents and coordinate this project.') : t('No admin yet. An admin can assign work to members, change group settings, and post here.'))))),
     tradeTeam ? h('button', {
       type: 'button',
       className: 'bt-more',
@@ -243,17 +245,29 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
 // A new group chat from Settings: its admin first, then the other members, then a name
 // if the member names will not do.
 export function NewGroupForm({ roster, actions, run, onCreated, onCancel }) {
+  const tradeTeam = isTradeTeamEdition(roster)
+  const actor = roster?.currentActor ?? null
+  const teamMembers = tradeTeam && Array.isArray(roster?.teamMembers)
+    ? roster.teamMembers.filter(member => member.status !== 'disabled')
+    : []
   const [admin, setAdmin] = useState(null)
   const [members, setMembers] = useState([])
+  const [humanMembers, setHumanMembers] = useState([])
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const toggle = id => setMembers(list => (list.includes(id) ? list.filter(item => item !== id) : [...list, id]))
+  const toggleHuman = id => setHumanMembers(list => (list.includes(id) ? list.filter(item => item !== id) : [...list, id]))
   const pickAdmin = (id) => { setAdmin(id); setMembers(list => list.filter(item => item !== id)) }
   const create = async () => {
     if (busy || admin === null || members.length === 0) return
     setBusy(true)
     let room
-    const done = await run(actions.createRoom([admin, ...members], { admin, greet: true, ...(name.trim() ? { name: name.trim() } : {}) }).then((value) => { room = value }))
+    const done = await run(actions.createRoom([admin, ...members], {
+      admin,
+      greet: true,
+      ...(tradeTeam && humanMembers.length > 0 ? { humanMembers } : {}),
+      ...(name.trim() ? { name: name.trim() } : {}),
+    }).then((value) => { room = value }))
     if (done && room) onCreated(room)
     else setBusy(false)
   }
@@ -262,19 +276,38 @@ export function NewGroupForm({ roster, actions, run, onCreated, onCancel }) {
   }, h(BotAvatar, { bot, size: 22, badge: false, live: false }), h('span', { className: 'bt-ng-name' }, bot.name), on && role === 'radio' ? h(AdminStar) : null)
   return h('div', { className: 'bt-set-card bt-ng' },
     h('div', { className: 'bt-set-row bt-bs-row bt-bs-stack' },
-      h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label bt-ng-label' }, h(AdminStar), t('Choose the group admin'))),
-      h('div', { className: 'bt-ng-picks', role: 'radiogroup', 'aria-label': t('Group admin') },
+      h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label bt-ng-label' }, h(AdminStar), tradeTeam ? t('Choose the coordinator Agent') : t('Choose the group admin'))),
+      h('div', { className: 'bt-ng-picks', role: 'radiogroup', 'aria-label': tradeTeam ? t('Coordinator') : t('Group admin') },
         roster.bots.map(bot => chip(bot, admin === bot.id, () => pickAdmin(bot.id), 'radio')))),
     admin === null ? null : h('div', { className: 'bt-set-row bt-bs-row bt-bs-stack bt-ng-step' },
-      h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('Who to chat with…'))),
+      h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, tradeTeam ? t('Add Agent members…') : t('Who to chat with…'))),
       h('div', { className: 'bt-ng-picks', role: 'group', 'aria-label': t('Members') },
         roster.bots.filter(bot => bot.id !== admin).map(bot => chip(bot, members.includes(bot.id), () => toggle(bot.id), 'checkbox')))),
+    tradeTeam && teamMembers.length > 0 && admin !== null ? h('div', { className: 'bt-set-row bt-bs-row bt-bs-stack bt-ng-step' },
+      h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('Project teammates'))),
+      h('div', { className: 'bt-ng-picks', role: 'group', 'aria-label': t('Project teammates') },
+        teamMembers.map((member) => {
+          const locked = member.role === 'admin' || (actor && member.id === actor.id)
+          const checked = locked || humanMembers.includes(member.id)
+          return h('button', {
+            key: member.id,
+            type: 'button',
+            role: 'checkbox',
+            className: 'bt-ng-chip',
+            'aria-checked': checked,
+            disabled: locked,
+            onClick: () => { if (!locked) toggleHuman(member.id) },
+          },
+          h('span', { className: 'bt-upeer-avatar', 'aria-hidden': true }, (member.name || '?').slice(0, 1).toUpperCase()),
+          h('span', { className: 'bt-ng-name' }, member.name),
+          h('span', { className: 'bt-to-human-role' }, member.role === 'admin' ? t('Admin') : (actor && member.id === actor.id ? t('Creator') : roleTagOf(member.role))))
+        }))) : null,
     admin === null || members.length === 0 ? null : h('label', { className: 'bt-set-row bt-bs-row bt-ng-step' },
       h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('Name'))),
       h('input', { className: 'bt-bs-input', value: name, maxLength: 60, placeholder: t('Name after members'), onChange: event => setName(event.target.value) })),
     h('div', { className: 'bt-set-row bt-task-foot' },
       h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: onCancel }, t('Cancel')),
-      h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: busy || admin === null || members.length === 0, onClick: () => void create() }, t('Create group chat'))))
+      h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: busy || admin === null || members.length === 0, onClick: () => void create() }, tradeTeam ? t('Create project group') : t('Create group chat'))))
 }
 
 export const GROUP_SETTINGS_CSS = `

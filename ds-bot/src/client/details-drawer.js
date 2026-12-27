@@ -225,7 +225,7 @@ function GroupOverview({ room, roster, actions, usage, useWork, useComputer, ope
       h('div', { className: 'bt-members', role: 'list' }, members.map(member => h(MemberRow, {
         key: member.id, member, entry: entries.find(item => item.id === member.id), room, roster, actions, tradeTeam, canManage,
       })))),
-    h(GroupTodos, { key: 'todos', room, actions, canManage }),
+    h(GroupTodos, { key: 'todos', room, actions, canManage, tradeTeam }),
     (!tradeTeam || isAdminActor) ? h(GroupDelegations, { key: 'delegations', room, roster, actions, useWork }) : null,
     (!tradeTeam || isAdminActor) ? h('div', { key: 'tasks' }, h(TaskBoard, { room, roster, actions })) : null,
     (room.goal || canManage) ? h('div', { key: 'goal' }, h('div', { className: 'bt-section-title' }, t('Goal')),

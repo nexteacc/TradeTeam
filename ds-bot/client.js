@@ -4206,7 +4206,47 @@ var init_zh = __esm({
       "Items stay in trash for {days} days before automatic removal.": "文件在回收站保留 {days} 天，到期前可随时还原。",
       "Moved to trash (recoverable for 30 days).": "已移入回收站（30 天内可还原）。",
       "Restored to {path}": "已还原至 {path}",
-      "Original path: {path}": "原路径：{path}"
+      "Original path: {path}": "原路径：{path}",
+      "Business projects": "业务项目",
+      "Company Agents": "公司 Agent",
+      "Personal Agents": "个人 Agent",
+      "No business projects yet.": "暂无业务项目",
+      "No personal Agents yet.": "暂无个人 Agent",
+      "Project teammates": "项目成员",
+      "Creator": "创建者",
+      "Agents": "Agent",
+      "Projects": "项目",
+      "Agent models": "Agent 模型",
+      "Create new Agent": "新建 Agent",
+      "Create project group": "新建业务项目",
+      "Create new Agent “{name}”": "新建 Agent「{name}」",
+      "Add to project": "加入项目",
+      "Message Agent": "给 Agent 发消息",
+      "Search Agents…": "搜索 Agent…",
+      "Choose the coordinator Agent": "选择群协调 Agent",
+      "Add Agent members…": "添加参与的 Agent…",
+      "Add at least one more Agent": "请再添加至少一位 Agent",
+      "No Agents match": "没有匹配的 Agent",
+      "Type a name to create an Agent": "输入名称以创建 Agent",
+      "New Agent": "新建 Agent",
+      "Create Agent": "创建 Agent",
+      "An Agent named {name} already exists": "已存在名为 {name} 的 Agent",
+      "What this Agent is responsible for…": "这个 Agent 负责什么工作…",
+      "Pick a model here, or the Agent asks for one in its chat.": "可在这里选择模型，或在对话中由 Agent 提示选择。",
+      "No shared to-dos yet. Ask an Agent in this project to add one.": "暂无共享待办。可在项目群里让 Agent 添加。",
+      "Add an Agent first: a project group needs at least two.": "请先添加 Agent：项目群至少需要两位 Agent。",
+      "As coordinator, {name} can assign work to Agents, update project settings, and post here.": "作为群协调，{name} 可以给其他 Agent 分配任务、更新项目设置并在群里发言。",
+      "No coordinator yet. A coordinator can assign work to Agents and coordinate this project.": "暂未指定群协调。群协调可以分配任务并统筹整个项目。",
+      "Delete project": "删除项目",
+      "All Agents · {count}": "全部 Agent · {count}",
+      "Chief Agent": "幕僚长",
+      "A project group needs at least two Agents": "业务项目至少需要两位 Agent",
+      "Projects · {count}": "业务项目 · {count}",
+      "No projects yet.": "暂无业务项目。",
+      "Back to Agents": "返回 Agent 列表",
+      "Back to projects": "返回项目列表",
+      "Workspace list": "工作台列表",
+      "Setting up Chief Agent…": "正在初始化幕僚长…"
     };
     Object.assign(ZH, HOST_ZH);
   }
@@ -8093,6 +8133,46 @@ var init_ja = __esm({
       "Moved to trash (recoverable for 30 days).": "ゴミ箱へ移動しました（30 日間復元可能）。",
       "Restored to {path}": "{path} に復元しました",
       "Original path: {path}": "元のパス: {path}",
+      "Business projects": "業務プロジェクト",
+      "Company Agents": "会社 Agent",
+      "Personal Agents": "個人 Agent",
+      "No business projects yet.": "業務プロジェクトはまだありません。",
+      "No personal Agents yet.": "個人 Agent はまだありません。",
+      "Project teammates": "プロジェクトメンバー",
+      "Creator": "作成者",
+      "Agents": "Agent",
+      "Projects": "プロジェクト",
+      "Agent models": "Agent モデル",
+      "Create new Agent": "新しい Agent を作成",
+      "Create project group": "プロジェクトグループを作成",
+      "Create new Agent “{name}”": "新しい Agent「{name}」を作成",
+      "Add to project": "プロジェクトに追加",
+      "Message Agent": "Agent にメッセージを送る",
+      "Search Agents…": "Agent を検索…",
+      "Choose the coordinator Agent": "調整役 Agent を選択",
+      "Add Agent members…": "参加する Agent を追加…",
+      "Add at least one more Agent": "もう 1 体以上 Agent を追加してください",
+      "No Agents match": "一致する Agent がありません",
+      "Type a name to create an Agent": "名前を入力して Agent を作成",
+      "New Agent": "新規 Agent",
+      "Create Agent": "Agent を作成",
+      "An Agent named {name} already exists": "{name} という名前の Agent はすでに存在します",
+      "What this Agent is responsible for…": "この Agent の担当業務…",
+      "Pick a model here, or the Agent asks for one in its chat.": "ここでモデルを選ぶか、チャットで Agent から選択を案内されます。",
+      "No shared to-dos yet. Ask an Agent in this project to add one.": "共有 ToDo はまだありません。プロジェクト内の Agent に追加を依頼してください。",
+      "Add an Agent first: a project group needs at least two.": "先に Agent を追加してください。プロジェクトグループには最低 2 体必要です。",
+      "As coordinator, {name} can assign work to Agents, update project settings, and post here.": "調整役として {name} は Agent に作業を割り当て、プロジェクト設定を更新して投稿できます。",
+      "No coordinator yet. A coordinator can assign work to Agents and coordinate this project.": "調整役はまだいません。調整役は Agent への作業割り当てと進行管理を行えます。",
+      "Delete project": "プロジェクトを削除",
+      "All Agents · {count}": "すべての Agent · {count}",
+      "Chief Agent": "Chief Agent",
+      "A project group needs at least two Agents": "プロジェクトグループには最低 2 体の Agent が必要です",
+      "Projects · {count}": "プロジェクト · {count}",
+      "No projects yet.": "プロジェクトはまだありません。",
+      "Back to Agents": "Agent 一覧へ戻る",
+      "Back to projects": "プロジェクト一覧へ戻る",
+      "Workspace list": "ワークスペース一覧",
+      "Setting up Chief Agent…": "Chief Agent を準備中…",
       "OpenSSH not found": "OpenSSH が見つかりません",
       "Exposes port on all interfaces; use a wss:// proxy": "すべてのインターフェースにポートを公開します。wss:// プロキシと併用してください",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "公式リレー、カスタムリレーサーバー、Tailscale、または SSH トンネルを選択します。",
@@ -12846,6 +12926,46 @@ var init_ko = __esm({
       "Moved to trash (recoverable for 30 days).": "휴지통으로 이동했습니다(30일 내 복원 가능).",
       "Restored to {path}": "{path}(으)로 복원되었습니다",
       "Original path: {path}": "원래 경로: {path}",
+      "Business projects": "업무 프로젝트",
+      "Company Agents": "회사 Agent",
+      "Personal Agents": "개인 Agent",
+      "No business projects yet.": "아직 업무 프로젝트가 없습니다.",
+      "No personal Agents yet.": "아직 개인 Agent가 없습니다.",
+      "Project teammates": "프로젝트 팀원",
+      "Creator": "생성자",
+      "Agents": "Agent",
+      "Projects": "프로젝트",
+      "Agent models": "Agent 모델",
+      "Create new Agent": "새 Agent 만들기",
+      "Create project group": "프로젝트 그룹 만들기",
+      "Create new Agent “{name}”": "새 Agent “{name}” 만들기",
+      "Add to project": "프로젝트에 추가",
+      "Message Agent": "Agent에게 메시지 보내기",
+      "Search Agents…": "Agent 검색…",
+      "Choose the coordinator Agent": "조율 Agent 선택",
+      "Add Agent members…": "참여할 Agent 추가…",
+      "Add at least one more Agent": "Agent를 한 명 이상 더 추가하세요",
+      "No Agents match": "일치하는 Agent가 없습니다",
+      "Type a name to create an Agent": "이름을 입력해 Agent를 만드세요",
+      "New Agent": "새 Agent",
+      "Create Agent": "Agent 만들기",
+      "An Agent named {name} already exists": "{name} 이름의 Agent가 이미 있습니다",
+      "What this Agent is responsible for…": "이 Agent가 담당할 업무…",
+      "Pick a model here, or the Agent asks for one in its chat.": "여기서 모델을 선택하거나 대화에서 Agent가 선택을 요청합니다.",
+      "No shared to-dos yet. Ask an Agent in this project to add one.": "공유 할 일이 없습니다. 프로젝트의 Agent에게 추가를 요청하세요.",
+      "Add an Agent first: a project group needs at least two.": "먼저 Agent를 추가하세요. 프로젝트 그룹에는 최소 두 명의 Agent가 필요합니다.",
+      "As coordinator, {name} can assign work to Agents, update project settings, and post here.": "조율자로서 {name}은(는) Agent에게 작업을 배정하고 프로젝트 설정을 변경하며 여기에 글을 올릴 수 있습니다.",
+      "No coordinator yet. A coordinator can assign work to Agents and coordinate this project.": "아직 조율자가 없습니다. 조율자는 Agent에게 작업을 배정하고 프로젝트를 조율할 수 있습니다.",
+      "Delete project": "프로젝트 삭제",
+      "All Agents · {count}": "전체 Agent · {count}",
+      "Chief Agent": "Chief Agent",
+      "A project group needs at least two Agents": "프로젝트 그룹에는 최소 두 명의 Agent가 필요합니다",
+      "Projects · {count}": "프로젝트 · {count}",
+      "No projects yet.": "아직 프로젝트가 없습니다.",
+      "Back to Agents": "Agent 목록으로 돌아가기",
+      "Back to projects": "프로젝트 목록으로 돌아가기",
+      "Workspace list": "워크스페이스 목록",
+      "Setting up Chief Agent…": "Chief Agent 준비 중…",
       "OpenSSH not found": "OpenSSH를 찾을 수 없습니다",
       "Exposes port on all interfaces; use a wss:// proxy": "모든 인터페이스에 포트가 노출됩니다. wss:// 프록시와 함께 사용하세요",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "공식 릴레이, 사용자 지정 릴레이 서버, Tailscale 또는 SSH 터널을 선택하세요.",
@@ -17600,6 +17720,46 @@ var init_es = __esm({
       "Moved to trash (recoverable for 30 days).": "Movido a la papelera (recuperable durante 30 días).",
       "Restored to {path}": "Restaurado en {path}",
       "Original path: {path}": "Ruta original: {path}",
+      "Business projects": "Proyectos de negocio",
+      "Company Agents": "Agentes de empresa",
+      "Personal Agents": "Agentes personales",
+      "No business projects yet.": "Aún no hay proyectos de negocio.",
+      "No personal Agents yet.": "Aún no hay agentes personales.",
+      "Project teammates": "Miembros del proyecto",
+      "Creator": "Creador",
+      "Agents": "Agentes",
+      "Projects": "Proyectos",
+      "Agent models": "Modelos de agentes",
+      "Create new Agent": "Crear nuevo agente",
+      "Create project group": "Crear grupo de proyecto",
+      "Create new Agent “{name}”": "Crear nuevo agente «{name}»",
+      "Add to project": "Añadir al proyecto",
+      "Message Agent": "Enviar mensaje al agente",
+      "Search Agents…": "Buscar agentes…",
+      "Choose the coordinator Agent": "Elegir el agente coordinador",
+      "Add Agent members…": "Añadir agentes participantes…",
+      "Add at least one more Agent": "Añade al menos un agente más",
+      "No Agents match": "Ningún agente coincide",
+      "Type a name to create an Agent": "Escribe un nombre para crear un agente",
+      "New Agent": "Nuevo agente",
+      "Create Agent": "Crear agente",
+      "An Agent named {name} already exists": "Ya existe un agente llamado {name}",
+      "What this Agent is responsible for…": "De qué es responsable este agente…",
+      "Pick a model here, or the Agent asks for one in its chat.": "Elige un modelo aquí o el agente pedirá uno en su chat.",
+      "No shared to-dos yet. Ask an Agent in this project to add one.": "Aún no hay tareas compartidas. Pide a un agente del proyecto que añada una.",
+      "Add an Agent first: a project group needs at least two.": "Añade un agente primero: un grupo de proyecto necesita al menos dos.",
+      "As coordinator, {name} can assign work to Agents, update project settings, and post here.": "Como coordinador, {name} puede asignar tareas a los agentes, actualizar los ajustes del proyecto y publicar aquí.",
+      "No coordinator yet. A coordinator can assign work to Agents and coordinate this project.": "Aún no hay coordinador. Un coordinador puede asignar tareas a los agentes y coordinar este proyecto.",
+      "Delete project": "Eliminar proyecto",
+      "All Agents · {count}": "Todos los agentes · {count}",
+      "Chief Agent": "Agente jefe",
+      "A project group needs at least two Agents": "Un grupo de proyecto necesita al menos dos agentes",
+      "Projects · {count}": "Proyectos · {count}",
+      "No projects yet.": "Aún no hay proyectos.",
+      "Back to Agents": "Volver a Agentes",
+      "Back to projects": "Volver a proyectos",
+      "Workspace list": "Lista del espacio de trabajo",
+      "Setting up Chief Agent…": "Configurando al agente jefe…",
       "OpenSSH not found": "No se encontró OpenSSH",
       "Exposes port on all interfaces; use a wss:// proxy": "Expone el puerto en todas las interfaces; usa un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Elige el relé oficial, un servidor de relé personalizado, Tailscale o un túnel SSH.",
@@ -22310,6 +22470,46 @@ var init_fr = __esm({
       "Moved to trash (recoverable for 30 days).": "Déplacé dans la corbeille (récupérable pendant 30 jours).",
       "Restored to {path}": "Restauré dans {path}",
       "Original path: {path}": "Chemin d’origine : {path}",
+      "Business projects": "Projets métier",
+      "Company Agents": "Agents d’entreprise",
+      "Personal Agents": "Agents personnels",
+      "No business projects yet.": "Aucun projet métier pour le moment.",
+      "No personal Agents yet.": "Aucun agent personnel pour le moment.",
+      "Project teammates": "Membres du projet",
+      "Creator": "Créateur",
+      "Agents": "Agents",
+      "Projects": "Projets",
+      "Agent models": "Modèles des agents",
+      "Create new Agent": "Créer un nouvel agent",
+      "Create project group": "Créer un groupe de projet",
+      "Create new Agent “{name}”": "Créer le nouvel agent « {name} »",
+      "Add to project": "Ajouter au projet",
+      "Message Agent": "Écrire à l’agent",
+      "Search Agents…": "Rechercher des agents…",
+      "Choose the coordinator Agent": "Choisir l’agent coordinateur",
+      "Add Agent members…": "Ajouter des agents membres…",
+      "Add at least one more Agent": "Ajoutez au moins un autre agent",
+      "No Agents match": "Aucun agent ne correspond",
+      "Type a name to create an Agent": "Saisissez un nom pour créer un agent",
+      "New Agent": "Nouvel agent",
+      "Create Agent": "Créer un agent",
+      "An Agent named {name} already exists": "Un agent nommé {name} existe déjà",
+      "What this Agent is responsible for…": "Ce dont cet agent est responsable…",
+      "Pick a model here, or the Agent asks for one in its chat.": "Choisissez un modèle ici, ou l’agent en demandera un dans sa discussion.",
+      "No shared to-dos yet. Ask an Agent in this project to add one.": "Aucune tâche partagée. Demandez à un agent du projet d’en ajouter une.",
+      "Add an Agent first: a project group needs at least two.": "Ajoutez d’abord un agent : un groupe de projet en nécessite au moins deux.",
+      "As coordinator, {name} can assign work to Agents, update project settings, and post here.": "En tant que coordinateur, {name} peut assigner des tâches aux agents, modifier les paramètres du projet et publier ici.",
+      "No coordinator yet. A coordinator can assign work to Agents and coordinate this project.": "Aucun coordinateur pour l’instant. Un coordinateur peut assigner des tâches aux agents et coordonner ce projet.",
+      "Delete project": "Supprimer le projet",
+      "All Agents · {count}": "Tous les agents · {count}",
+      "Chief Agent": "Agent chef",
+      "A project group needs at least two Agents": "Un groupe de projet nécessite au moins deux agents",
+      "Projects · {count}": "Projets · {count}",
+      "No projects yet.": "Aucun projet pour le moment.",
+      "Back to Agents": "Retour aux agents",
+      "Back to projects": "Retour aux projets",
+      "Workspace list": "Liste de l’espace de travail",
+      "Setting up Chief Agent…": "Configuration de l’agent chef…",
       "OpenSSH not found": "OpenSSH introuvable",
       "Exposes port on all interfaces; use a wss:// proxy": "Expose le port sur toutes les interfaces ; utilisez un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Choisissez le relais officiel, un serveur relais personnalisé, Tailscale ou un tunnel SSH.",
@@ -27063,6 +27263,46 @@ var init_de = __esm({
       "Moved to trash (recoverable for 30 days).": "In den Papierkorb verschoben (30 Tage wiederherstellbar).",
       "Restored to {path}": "Wiederhergestellt nach {path}",
       "Original path: {path}": "Ursprünglicher Pfad: {path}",
+      "Business projects": "Geschäftsprojekte",
+      "Company Agents": "Unternehmens-Agents",
+      "Personal Agents": "Persönliche Agents",
+      "No business projects yet.": "Noch keine Geschäftsprojekte.",
+      "No personal Agents yet.": "Noch keine persönlichen Agents.",
+      "Project teammates": "Projektmitglieder",
+      "Creator": "Ersteller",
+      "Agents": "Agents",
+      "Projects": "Projekte",
+      "Agent models": "Agent-Modelle",
+      "Create new Agent": "Neuen Agent erstellen",
+      "Create project group": "Projektgruppe erstellen",
+      "Create new Agent “{name}”": "Neuen Agent „{name}“ erstellen",
+      "Add to project": "Zum Projekt hinzufügen",
+      "Message Agent": "Nachricht an Agent",
+      "Search Agents…": "Agents durchsuchen…",
+      "Choose the coordinator Agent": "Koordinator-Agent auswählen",
+      "Add Agent members…": "Agent-Mitglieder hinzufügen…",
+      "Add at least one more Agent": "Mindestens einen weiteren Agent hinzufügen",
+      "No Agents match": "Keine passenden Agents",
+      "Type a name to create an Agent": "Namen eingeben, um einen Agent zu erstellen",
+      "New Agent": "Neuer Agent",
+      "Create Agent": "Agent erstellen",
+      "An Agent named {name} already exists": "Ein Agent namens {name} existiert bereits",
+      "What this Agent is responsible for…": "Wofür dieser Agent zuständig ist…",
+      "Pick a model here, or the Agent asks for one in its chat.": "Wähle hier ein Modell oder der Agent fragt im Chat danach.",
+      "No shared to-dos yet. Ask an Agent in this project to add one.": "Noch keine gemeinsamen Aufgaben. Bitte einen Agent in diesem Projekt, eine hinzuzufügen.",
+      "Add an Agent first: a project group needs at least two.": "Füge zuerst einen Agent hinzu: Eine Projektgruppe braucht mindestens zwei.",
+      "As coordinator, {name} can assign work to Agents, update project settings, and post here.": "Als Koordinator kann {name} Aufgaben an Agents vergeben, Projekteinstellungen ändern und hier schreiben.",
+      "No coordinator yet. A coordinator can assign work to Agents and coordinate this project.": "Noch kein Koordinator. Ein Koordinator kann Aufgaben an Agents vergeben und dieses Projekt koordinieren.",
+      "Delete project": "Projekt löschen",
+      "All Agents · {count}": "Alle Agents · {count}",
+      "Chief Agent": "Chief Agent",
+      "A project group needs at least two Agents": "Eine Projektgruppe braucht mindestens zwei Agents",
+      "Projects · {count}": "Projekte · {count}",
+      "No projects yet.": "Noch keine Projekte.",
+      "Back to Agents": "Zurück zu Agents",
+      "Back to projects": "Zurück zu Projekten",
+      "Workspace list": "Arbeitsbereichsliste",
+      "Setting up Chief Agent…": "Chief Agent wird eingerichtet…",
       "OpenSSH not found": "OpenSSH nicht gefunden",
       "Exposes port on all interfaces; use a wss:// proxy": "Gibt den Port auf allen Schnittstellen frei; nutze einen wss://-Proxy",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Wähle das offizielle Relay, einen eigenen Relay-Server, Tailscale oder einen SSH-Tunnel.",
@@ -40692,7 +40932,7 @@ var TRADE_TEAM_NAV_GROUPS = Object.freeze([
     id: "team",
     label: "Team",
     icon: "bots",
-    pages: [["bots", "Bots"], ["groups", "Group chats"], ["members", "Members"], ["schedules", "Scheduled tasks"]],
+    pages: [["bots", "Agents"], ["groups", "Projects"], ["members", "Members"], ["schedules", "Scheduled tasks"]],
     tabbed: true,
     section: "main"
   },
@@ -40708,7 +40948,7 @@ var TRADE_TEAM_NAV_GROUPS = Object.freeze([
     id: "models",
     label: "Models",
     icon: "models",
-    pages: [["models", "Providers"], ["bot-models", "Bot models"], ["usage", "Usage"]],
+    pages: [["models", "Providers"], ["bot-models", "Agent models"], ["usage", "Usage"]],
     tabbed: true,
     section: "main"
   },
@@ -44992,6 +45232,15 @@ body[data-bt-motion=lively] :is(.bt-row,.bt-tile)>.bt-mark:hover .bt-badge-alert
 .bt-row-preview-wait{color:var(--bt-warn);font-weight:500}
 .bt-unread{width:8px;height:8px;border-radius:50%;background:var(--bt-accent);flex:none;margin-right:2px;animation:bt-fade .13s cubic-bezier(.22,1,.36,1)}
 .bt-unread-wait{background:var(--bt-star)}
+.bt-tt-group{display:flex;flex-direction:column;gap:2px}
+.bt-tt-group+.bt-tt-group{margin-top:8px;padding-top:8px;border-top:.5px solid var(--bt-line)}
+.bt-tt-group-head{display:flex;align-items:center;gap:6px;padding:2px 8px 4px;min-height:24px;box-sizing:border-box}
+.bt-tt-group-title{font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-tt-group-count{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;margin-right:auto}
+.bt-tt-group-act{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-3);cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tt-group-act:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tt-group-act svg{width:13px;height:13px}
+.bt-tt-group-empty{padding:4px 8px 6px;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
 /* Our own left column, portalled over the shell's collapsed sidebar. It reaches
    the window's top edge so the title band and the column share one fill (under
    Mica the app styles DSH's sidebar the same way, via --bt-leftcol-fill there);
@@ -45125,6 +45374,13 @@ body[data-bt-layout=flat] .bt-claim{margin-left:0}
 .bt-to-wrap{position:relative;flex:none}
 .bt-to{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:48px;padding:6px calc(100% - 32px - min(550px,100% - 64px)) 6px 12px;border-bottom:1px solid var(--bt-line);font-size:14px;box-sizing:border-box}
 .bt-to-label{color:var(--bt-ink-2)}
+.bt-to-humans{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--bt-line);background:var(--bt-sidebar)}
+.bt-to-humans-label{font-size:12px;line-height:18px;color:var(--bt-ink-2);margin-right:2px;flex:none}
+.bt-to-human-chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 4px;border-radius:999px;border:.5px solid var(--bt-line);background:var(--bt-card);color:var(--bt-ink-2);font:inherit;font-size:12px;cursor:pointer;transition:background-color .12s ease,color .12s ease,border-color .12s ease}
+.bt-to-human-chip:hover:not(:disabled){background:var(--bt-hover);color:var(--bt-ink)}
+.bt-to-human-chip[aria-checked=true]{background:var(--bt-active);border-color:var(--bt-line-2);color:var(--bt-ink)}
+.bt-to-human-chip:disabled{opacity:.78;cursor:default}
+.bt-to-human-role{font-size:11px;color:var(--bt-ink-3)}
 .bt-to input{flex:1;min-width:120px;border:0;outline:none;background:none;color:var(--bt-ink);font-size:14px;height:26px}
 .bt-token{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 6px 0 4px;border-radius:999px;background:var(--bt-hover);font-size:13px;animation:bt-check-pop ${SPRING_POP.duration}ms ${SPRING_POP.easing}}
 .bt-token button{border:0;background:none;color:var(--bt-ink-2);cursor:pointer;padding:0 2px}
@@ -84298,7 +84554,8 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
     actions.openMenu({ kind: "bot", id, x: event.clientX, y: event.clientY });
   };
   const pinned = bot.pinned === true && !tile;
-  const label = [bot.name, bot.role ?? "", main ? t("Main Bot") : "", pinned ? t("Pinned") : "", activeRun || away ? t("Working") : "", waitsFor, waitLine || deferredWaitLine || "", unread ? t("Unread activity") : ""].filter(Boolean).join(", ");
+  const tradeTeam = isTradeTeamEdition(roster);
+  const label = [bot.name, bot.role ?? "", main ? tradeTeam ? t("Chief Agent") : t("Main Bot") : "", pinned ? t("Pinned") : "", activeRun || away ? t("Working") : "", waitsFor, waitLine || deferredWaitLine || "", unread ? t("Unread activity") : ""].filter(Boolean).join(", ");
   if (tile && wide) {
     return (0, import_react69.createElement)("div", { className: "bt-tile-wrap" }, (0, import_react69.createElement)(
       "button",
@@ -85736,6 +85993,11 @@ function TeamSidebar(props) {
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, []);
+  const tradeTeam = isTradeTeamEdition(roster);
+  const actor = roster?.currentActor ?? null;
+  const isAdminActor = !tradeTeam || !actor || actor.role === "admin";
+  const canCreateGroup = !tradeTeam || !actor || actor.role === "admin" || actor.role === "lead";
+  const setupMainHint = tradeTeam ? t("Setting up Chief Agent…") : t("Setting up your Main Bot…");
   const top = wideContent ? (0, import_react69.createElement)(
     "div",
     { className: "bt-side-top" },
@@ -85750,7 +86012,7 @@ function TeamSidebar(props) {
     { className: "bt-rail-top" },
     (0, import_react69.createElement)(UpdateButton, { useUpdate: props.useUpdate, actions }),
     (0, import_react69.createElement)("button", { type: "button", className: "bt-round bt-side-collapse", "aria-label": t("Collapse sidebar"), title: t("Collapse sidebar"), onClick: onToggle }, (0, import_react69.createElement)(SidebarIcon)),
-    main ? (0, import_react69.createElement)(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? (0, import_react69.createElement)(BootFailed, { actions }) : (0, import_react69.createElement)("div", { className: "bt-hint" }, t("Setting up your Main Bot…")),
+    main ? (0, import_react69.createElement)(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? (0, import_react69.createElement)(BootFailed, { actions }) : (0, import_react69.createElement)("div", { className: "bt-hint" }, setupMainHint),
     (0, import_react69.createElement)("span", { className: "bt-rail-sep", "aria-hidden": true })
   );
   const foot = wideContent ? (0, import_react69.createElement)("div", { className: "bt-leftcol-foot" }, (0, import_react69.createElement)(AccountLauncher, { seat: false, roster, actions }), (0, import_react69.createElement)(PluginsButton, { actions }), props.renderFooterActions?.(wideContent)) : (0, import_react69.createElement)(
@@ -85779,6 +86041,66 @@ function TeamSidebar(props) {
     onKeyDownRow
   } : null, [wideContent, roster.readOnly, hasSections, ungroupedPinnedCount, entryDragId, rowDropTarget, onDragStart, onDragOverRow, onDropRow, onKeyDownRow]);
   const canDragSection = wideContent && !roster.readOnly && sections.length > 1;
+  const renderTradeTeamGroup = ({ key, title, entries: entries3, emptyText, onAdd, addLabel }) => {
+    const visibleCount = entries3.filter((entry) => !entry.item.hidden).length;
+    return (0, import_react69.createElement)(
+      "div",
+      { key, className: "bt-tt-group", "data-tt-group": key },
+      (0, import_react69.createElement)(
+        "div",
+        { className: "bt-tt-group-head" },
+        (0, import_react69.createElement)("span", { className: "bt-tt-group-title" }, title),
+        (0, import_react69.createElement)("span", { className: "bt-tt-group-count" }, visibleCount),
+        onAdd ? (0, import_react69.createElement)("button", {
+          type: "button",
+          className: "bt-tt-group-act",
+          "aria-label": addLabel,
+          title: addLabel,
+          onClick: onAdd
+        }, (0, import_react69.createElement)(PlusIcon)) : null
+      ),
+      entries3.length > 0 ? entries3.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)) : emptyText ? (0, import_react69.createElement)("div", { className: "bt-tt-group-empty" }, emptyText) : null
+    );
+  };
+  const renderTradeTeamGroups = () => {
+    const projects2 = ungrouped.filter((entry) => entry.kind === "room");
+    const companyAgents = ungrouped.filter((entry) => entry.kind === "bot" && entry.item.scope !== "personal");
+    const personalAgents = ungrouped.filter((entry) => entry.kind === "bot" && entry.item.scope === "personal");
+    const others = ungrouped.filter((entry) => entry.kind !== "room" && entry.kind !== "bot");
+    const groupsOut = [];
+    if (roster.ready || projects2.length > 0) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: "projects",
+        title: t("Business projects"),
+        entries: projects2,
+        emptyText: t("No business projects yet."),
+        onAdd: canCreateGroup && !roster.readOnly ? () => actions.openNewChat("group") : null,
+        addLabel: t("Create project group")
+      }));
+    }
+    if (isAdminActor && (companyAgents.length > 0 || roster.ready)) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: "company-agents",
+        title: t("Company Agents"),
+        entries: companyAgents,
+        emptyText: null,
+        onAdd: !roster.readOnly ? () => actions.openNewChat("create") : null,
+        addLabel: t("Create new Agent")
+      }));
+    }
+    if (personalAgents.length > 0 || !isAdminActor) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: "personal-agents",
+        title: t("Personal Agents"),
+        entries: personalAgents,
+        emptyText: t("No personal Agents yet."),
+        onAdd: !roster.readOnly ? () => actions.openNewChat("create") : null,
+        addLabel: t("Create new Agent")
+      }));
+    }
+    for (const entry of others) groupsOut.push(renderSidebarEntry(entry, rowProps, markedUnread, rowDrag));
+    return groupsOut;
+  };
   const content = (0, import_react69.createElement)(
     "div",
     { className: wideContent ? "bt-side" : "bt-side bt-rail", onKeyDown: typeToSearch },
@@ -85790,7 +86112,7 @@ function TeamSidebar(props) {
         ref: listRef,
         className: "bt-list",
         role: "region",
-        "aria-label": t("Bot list"),
+        "aria-label": tradeTeam ? t("Workspace list") : t("Bot list"),
         onScroll: onListScroll,
         onDragOver: () => {
           if (dragItemRef.current) updateDrop(null);
@@ -85804,14 +86126,14 @@ function TeamSidebar(props) {
         }
       },
       props.renderPluginRows?.(wideContent),
-      wideContent ? main ? (0, import_react69.createElement)(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? (0, import_react69.createElement)(BootFailed, { actions }) : (0, import_react69.createElement)("div", { className: "bt-hint" }, t("Setting up your Main Bot…")) : null,
+      wideContent ? main ? (0, import_react69.createElement)(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? (0, import_react69.createElement)(BootFailed, { actions }) : (0, import_react69.createElement)("div", { className: "bt-hint" }, setupMainHint) : null,
       sections.length > 0 && wideContent ? (0, import_react69.createElement)("div", {
         className: "bt-sec-ungrouped",
         "data-dragging": dragItem?.kind === "entry" ? "true" : void 0,
         "data-drop": dropTarget?.kind === "section-box" && dropTarget.id === "__none__" ? "true" : void 0,
         onDragOver: (event) => onDragOverSec(event, "__none__"),
         onDrop: (event) => onDropSec(event, null)
-      }, ungrouped.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))) : ungrouped.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)),
+      }, ungrouped.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))) : tradeTeam && wideContent ? renderTradeTeamGroups() : ungrouped.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)),
       sections.map((section) => (0, import_react69.createElement)(SectionBlock, {
         key: section.id,
         section,
@@ -86234,22 +86556,22 @@ function landingPlan({ mainView, roster, isAgentSession: isAgentSession2, last }
   const fallbackId = roster.mainBotId ?? roster.rooms?.[0]?.id ?? roster.bots?.find((bot2) => bot2.dmBlocked !== true)?.id ?? null;
   if (!roster.ready || !fallbackId) return { kind: "wait", key: "wait", nextLast: last };
   const [id, blank3] = mainView.split("|");
-  const bot = id === "" ? void 0 : roster.byId[id];
+  const bot = id === "" ? void 0 : roster.byId?.[id];
   if (bot !== void 0 && bot.dmBlocked !== true) {
     const target = currentPart(bot);
     const nextLast = { kind: "bot", id: bot.id, botId: bot.id, sessionId: id };
     return target !== id ? { kind: "follow-bot", id: bot.id, key: `follow-bot:${bot.id}:${id}:${target}`, nextLast } : { kind: "stay", key: `stay-bot:${bot.id}:${id}`, nextLast };
   }
-  const room2 = id === "" ? void 0 : roster.roomsById[id];
+  const room2 = id === "" ? void 0 : roster.roomsById?.[id];
   if (room2 !== void 0) {
     const target = room2.sessionId ?? room2.id;
     const nextLast = { kind: "room", id: room2.id, roomId: room2.id, sessionId: id };
     return target !== id ? { kind: "follow-room", id: room2.id, key: `follow-room:${room2.id}:${id}:${target}`, nextLast } : { kind: "stay", key: `stay-room:${room2.id}:${id}`, nextLast };
   }
-  if (id !== "" && bot?.dmBlocked !== true && ((isAgentSession2?.(id) ?? roster.agentOf[id] !== void 0) || blank3 !== "1")) {
+  if (id !== "" && bot?.dmBlocked !== true && ((isAgentSession2?.(id) ?? roster.agentOf?.[id] !== void 0) || blank3 !== "1")) {
     return { kind: "stay", key: `stay-other:${id}`, nextLast: null };
   }
-  const lastOwner = last?.kind === "room" ? roster.roomsById[last.id] : last ? roster.byId[last.botId ?? last.id] : void 0;
+  const lastOwner = last?.kind === "room" ? roster.roomsById?.[last.id] : last ? roster.byId?.[last.botId ?? last.id] : void 0;
   const lastTarget = lastOwner === void 0 ? "" : last.kind === "room" ? lastOwner.sessionId ?? lastOwner.id : currentPart(lastOwner);
   return {
     kind: "home",
@@ -92417,7 +92739,7 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
   const chosenEffort = local ? agentEffort : effort;
   useEscape(onBack);
   useCloseLayer(onBack);
-  const fallbackName = freshBotName(roster, t("New Bot"));
+  const fallbackName = freshBotName(roster, tradeTeam ? t("New Agent") : t("New Bot"));
   const finalName = name.trim() || fallbackName;
   const clash = roster.bots.some((bot) => bot.name.toLowerCase() === finalName.toLowerCase());
   const problem2 = nameProblem(finalName);
@@ -92536,7 +92858,7 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
             onChange: (event) => setName(event.target.value),
             onKeyDown: createOnEnter
           }),
-          problem2 ? (0, import_react83.createElement)("span", { className: "bt-note bt-danger" }, hostText(problem2)) : clash ? (0, import_react83.createElement)("span", { className: "bt-note bt-danger" }, t("A Bot named {name} already exists", { name: finalName })) : null
+          problem2 ? (0, import_react83.createElement)("span", { className: "bt-note bt-danger" }, hostText(problem2)) : clash ? (0, import_react83.createElement)("span", { className: "bt-note bt-danger" }, tradeTeam ? t("An Agent named {name} already exists", { name: finalName }) : t("A Bot named {name} already exists", { name: finalName })) : null
         ),
         (0, import_react83.createElement)(
           "label",
@@ -92549,7 +92871,7 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
         "label",
         { className: "bt-field" },
         (0, import_react83.createElement)("span", { className: "bt-field-label" }, t("Instructions")),
-        (0, import_react83.createElement)("textarea", { className: "bt-input bt-input-area bt-create-instructions", value: instructions, placeholder: t("What this Bot is responsible for…"), "aria-label": t("Instructions"), onChange: (event) => setInstructions(event.target.value) })
+        (0, import_react83.createElement)("textarea", { className: "bt-input bt-input-area bt-create-instructions", value: instructions, placeholder: tradeTeam ? t("What this Agent is responsible for…") : t("What this Bot is responsible for…"), "aria-label": t("Instructions"), onChange: (event) => setInstructions(event.target.value) })
       ),
       (0, import_react83.createElement)(
         "div",
@@ -92597,7 +92919,7 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
             setEffort(void 0);
           }
         }, onPickEffort: (picked) => local ? setAgentEffort(picked ?? null) : setEffort(picked ?? null) }),
-        !chosen ? (0, import_react83.createElement)("span", { className: "bt-note" }, modelsFor(roster.models).length > 0 ? t("Pick a model here, or the Bot asks for one in its chat.") : t("Add a provider and a model in DeepSeek Harness first, or pick one in the Bot's chat later.")) : null
+        !chosen ? (0, import_react83.createElement)("span", { className: "bt-note" }, modelsFor(roster.models).length > 0 ? tradeTeam ? t("Pick a model here, or the Agent asks for one in its chat.") : t("Pick a model here, or the Bot asks for one in its chat.") : t("Add a provider and a model in DeepSeek Harness first, or pick one in the Bot's chat later.")) : null
       ) : null,
       !local ? (0, import_react83.createElement)(
         "div",
@@ -92615,15 +92937,16 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
       (0, import_react83.createElement)("button", { type: "button", className: "bt-send bt-create-go", disabled: blocked, onClick: () => void create() }, busy ? t("Creating…") : t("Create"))
     )
   );
-  if (inline) return (0, import_react83.createElement)("div", { className: "bt-create-inline", role: "group", "aria-label": t("Create Bot") }, card);
+  const createLabel = tradeTeam ? t("Create Agent") : t("Create Bot");
+  if (inline) return (0, import_react83.createElement)("div", { className: "bt-create-inline", role: "group", "aria-label": createLabel }, card);
   return (0, import_react83.createElement)(
     Dialog,
-    { variant: "sheet", ariaModal: true, dismiss: "none", dialogRef, label: t("Create Bot"), className: "bt-create" },
+    { variant: "sheet", ariaModal: true, dismiss: "none", dialogRef, label: createLabel, className: "bt-create" },
     (0, import_react83.createElement)(
       "div",
       { className: "bt-create-head" },
       canGoBack ? (0, import_react83.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Back to new chat"), onClick: onBack }, (0, import_react83.createElement)(ChevronLeftIcon)) : (0, import_react83.createElement)("span", { className: "bt-create-gap" }),
-      (0, import_react83.createElement)("span", { className: "bt-create-title" }, t("Create Bot")),
+      (0, import_react83.createElement)("span", { className: "bt-create-title" }, createLabel),
       (0, import_react83.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Close"), onClick: () => actions.closeOverlay() }, (0, import_react83.createElement)(CloseIcon))
     ),
     (0, import_react83.createElement)("div", { className: "bt-create-body" }, card)
@@ -92863,7 +93186,7 @@ function GroupPermission({ room: room2, catalog, update, disabled = false }) {
     ) : null
   );
 }
-function GroupTodos({ room: room2, actions, canManage = true }) {
+function GroupTodos({ room: room2, actions, canManage = true, tradeTeam = false }) {
   const todos = [...room2.todos ?? []].sort((a, b2) => Number(a.done === true) - Number(b2.done === true) || (a.createdAt ?? 0) - (b2.createdAt ?? 0));
   const open = todos.filter((item) => item.done !== true).length;
   const done = todos.length - open;
@@ -92879,7 +93202,7 @@ function GroupTodos({ room: room2, actions, canManage = true }) {
         });
       } }, t("Clear completed")) : null
     ),
-    todos.length === 0 ? (0, import_react85.createElement)("div", { className: "bt-gt-empty" }, t("No shared to-dos yet. Ask a Bot in this group to add one.")) : todos.map((item) => (0, import_react85.createElement)(
+    todos.length === 0 ? (0, import_react85.createElement)("div", { className: "bt-gt-empty" }, tradeTeam ? t("No shared to-dos yet. Ask an Agent in this project to add one.") : t("No shared to-dos yet. Ask a Bot in this group to add one.")) : todos.map((item) => (0, import_react85.createElement)(
       "div",
       { key: item.id, className: `bt-gt-row${item.done === true ? " is-done" : ""}` },
       (0, import_react85.createElement)(
@@ -92993,7 +93316,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
       (0, import_react85.createElement)(
         "span",
         { className: "bt-set-copy" },
-        (0, import_react85.createElement)("span", { className: "bt-bs-label" }, confirming ? t("Delete {name}?", { name: room2.name }) : t("Delete group")),
+        (0, import_react85.createElement)("span", { className: "bt-bs-label" }, confirming ? t("Delete {name}?", { name: room2.name }) : tradeTeam ? t("Delete project") : t("Delete group")),
         (0, import_react85.createElement)("span", { className: "bt-set-hint" }, confirming ? t("Click again to delete. Its history is archived.") : t("Removes the group chat. Its members stay on the team."))
       ),
       (0, import_react85.createElement)("span", { className: "bt-chevron" }, (0, import_react85.createElement)(ChevronRightIcon))
@@ -93111,7 +93434,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
         "span",
         { className: "bt-set-hint" },
         // The host checks for two members on every change, even a rename.
-        members.length < 2 ? t("Add a Bot first: a group chat needs at least two.") : admin ? t("As admin, {name} can assign work to members, change group settings, and post here.", { name: admin.name }) : t("No admin yet. An admin can assign work to members, change group settings, and post here.")
+        members.length < 2 ? tradeTeam ? t("Add an Agent first: a project group needs at least two.") : t("Add a Bot first: a group chat needs at least two.") : admin ? tradeTeam ? t("As coordinator, {name} can assign work to Agents, update project settings, and post here.", { name: admin.name }) : t("As admin, {name} can assign work to members, change group settings, and post here.", { name: admin.name }) : tradeTeam ? t("No coordinator yet. A coordinator can assign work to Agents and coordinate this project.") : t("No admin yet. An admin can assign work to members, change group settings, and post here.")
       ))
     ),
     tradeTeam ? (0, import_react85.createElement)("button", {
@@ -93136,11 +93459,16 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   );
 }
 function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
+  const tradeTeam = isTradeTeamEdition(roster);
+  const actor = roster?.currentActor ?? null;
+  const teamMembers = tradeTeam && Array.isArray(roster?.teamMembers) ? roster.teamMembers.filter((member) => member.status !== "disabled") : [];
   const [admin, setAdmin] = (0, import_react85.useState)(null);
   const [members, setMembers] = (0, import_react85.useState)([]);
+  const [humanMembers, setHumanMembers] = (0, import_react85.useState)([]);
   const [name, setName] = (0, import_react85.useState)("");
   const [busy, setBusy] = (0, import_react85.useState)(false);
   const toggle = (id) => setMembers((list) => list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
+  const toggleHuman = (id) => setHumanMembers((list) => list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
   const pickAdmin = (id) => {
     setAdmin(id);
     setMembers((list) => list.filter((item) => item !== id));
@@ -93149,7 +93477,12 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
     if (busy || admin === null || members.length === 0) return;
     setBusy(true);
     let room2;
-    const done = await run2(actions.createRoom([admin, ...members], { admin, greet: true, ...name.trim() ? { name: name.trim() } : {} }).then((value) => {
+    const done = await run2(actions.createRoom([admin, ...members], {
+      admin,
+      greet: true,
+      ...tradeTeam && humanMembers.length > 0 ? { humanMembers } : {},
+      ...name.trim() ? { name: name.trim() } : {}
+    }).then((value) => {
       room2 = value;
     }));
     if (done && room2) onCreated(room2);
@@ -93169,23 +93502,53 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
     (0, import_react85.createElement)(
       "div",
       { className: "bt-set-row bt-bs-row bt-bs-stack" },
-      (0, import_react85.createElement)("span", { className: "bt-set-copy" }, (0, import_react85.createElement)("span", { className: "bt-bs-label bt-ng-label" }, (0, import_react85.createElement)(AdminStar), t("Choose the group admin"))),
+      (0, import_react85.createElement)("span", { className: "bt-set-copy" }, (0, import_react85.createElement)("span", { className: "bt-bs-label bt-ng-label" }, (0, import_react85.createElement)(AdminStar), tradeTeam ? t("Choose the coordinator Agent") : t("Choose the group admin"))),
       (0, import_react85.createElement)(
         "div",
-        { className: "bt-ng-picks", role: "radiogroup", "aria-label": t("Group admin") },
+        { className: "bt-ng-picks", role: "radiogroup", "aria-label": tradeTeam ? t("Coordinator") : t("Group admin") },
         roster.bots.map((bot) => chip(bot, admin === bot.id, () => pickAdmin(bot.id), "radio"))
       )
     ),
     admin === null ? null : (0, import_react85.createElement)(
       "div",
       { className: "bt-set-row bt-bs-row bt-bs-stack bt-ng-step" },
-      (0, import_react85.createElement)("span", { className: "bt-set-copy" }, (0, import_react85.createElement)("span", { className: "bt-bs-label" }, t("Who to chat with…"))),
+      (0, import_react85.createElement)("span", { className: "bt-set-copy" }, (0, import_react85.createElement)("span", { className: "bt-bs-label" }, tradeTeam ? t("Add Agent members…") : t("Who to chat with…"))),
       (0, import_react85.createElement)(
         "div",
         { className: "bt-ng-picks", role: "group", "aria-label": t("Members") },
         roster.bots.filter((bot) => bot.id !== admin).map((bot) => chip(bot, members.includes(bot.id), () => toggle(bot.id), "checkbox"))
       )
     ),
+    tradeTeam && teamMembers.length > 0 && admin !== null ? (0, import_react85.createElement)(
+      "div",
+      { className: "bt-set-row bt-bs-row bt-bs-stack bt-ng-step" },
+      (0, import_react85.createElement)("span", { className: "bt-set-copy" }, (0, import_react85.createElement)("span", { className: "bt-bs-label" }, t("Project teammates"))),
+      (0, import_react85.createElement)(
+        "div",
+        { className: "bt-ng-picks", role: "group", "aria-label": t("Project teammates") },
+        teamMembers.map((member) => {
+          const locked = member.role === "admin" || actor && member.id === actor.id;
+          const checked = locked || humanMembers.includes(member.id);
+          return (0, import_react85.createElement)(
+            "button",
+            {
+              key: member.id,
+              type: "button",
+              role: "checkbox",
+              className: "bt-ng-chip",
+              "aria-checked": checked,
+              disabled: locked,
+              onClick: () => {
+                if (!locked) toggleHuman(member.id);
+              }
+            },
+            (0, import_react85.createElement)("span", { className: "bt-upeer-avatar", "aria-hidden": true }, (member.name || "?").slice(0, 1).toUpperCase()),
+            (0, import_react85.createElement)("span", { className: "bt-ng-name" }, member.name),
+            (0, import_react85.createElement)("span", { className: "bt-to-human-role" }, member.role === "admin" ? t("Admin") : actor && member.id === actor.id ? t("Creator") : roleTagOf(member.role))
+          );
+        })
+      )
+    ) : null,
     admin === null || members.length === 0 ? null : (0, import_react85.createElement)(
       "label",
       { className: "bt-set-row bt-bs-row bt-ng-step" },
@@ -93196,7 +93559,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
       "div",
       { className: "bt-set-row bt-task-foot" },
       (0, import_react85.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onCancel }, t("Cancel")),
-      (0, import_react85.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: busy || admin === null || members.length === 0, onClick: () => void create() }, t("Create group chat"))
+      (0, import_react85.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: busy || admin === null || members.length === 0, onClick: () => void create() }, tradeTeam ? t("Create project group") : t("Create group chat"))
     )
   );
 }
@@ -107685,12 +108048,12 @@ function BotsPage({ roster, actions, run: run2 }) {
   const actor = roster?.currentActor ?? null;
   const isAdminActor = !tradeTeam || !actor || actor.role === "admin";
   const visibleBots = isAdminActor ? roster.bots : roster.bots.filter((bot) => bot.dmBlocked !== true);
-  const newBotBtn = (0, import_react107.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "new-bot", disabled: readOnly, onClick: () => actions.openSettings("bots", "new") }, (0, import_react107.createElement)(PlusIcon), t("New Bot"));
+  const newBotBtn = (0, import_react107.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "new-bot", disabled: readOnly, onClick: () => actions.openSettings("bots", "new") }, (0, import_react107.createElement)(PlusIcon), tradeTeam ? t("New Agent") : t("New Bot"));
   return [
     isAdminActor ? (0, import_react107.createElement)(MainBotsSection, { key: "main", roster, actions, run: run2 }) : null,
     (0, import_react107.createElement)(
       SettingSection,
-      { key: "bots", title: t("All Bots · {count}", { count: visibleBots.length }), action: newBotBtn, tour: "bot-list" },
+      { key: "bots", title: tradeTeam ? t("All Agents · {count}", { count: visibleBots.length }) : t("All Bots · {count}", { count: visibleBots.length }), action: newBotBtn, tour: "bot-list" },
       visibleBots.map((bot) => (0, import_react107.createElement)(
         "button",
         { key: bot.id, type: "button", className: "bt-set-row", onClick: () => actions.openSettings("bots", bot.id) },
@@ -107701,7 +108064,7 @@ function BotsPage({ roster, actions, run: run2 }) {
           (0, import_react107.createElement)("span", { className: "bt-row-title" }, bot.name),
           bot.engine ? (0, import_react107.createElement)(AgentBadge, { engine: bot.engine }) : null,
           bot.role ? (0, import_react107.createElement)("span", { className: "bt-tag" }, bot.role) : null,
-          isMainOf(roster, bot.id) ? (0, import_react107.createElement)("span", { className: "bt-tag" }, t("Main Bot")) : null,
+          isMainOf(roster, bot.id) ? (0, import_react107.createElement)("span", { className: "bt-tag" }, tradeTeam ? t("Chief Agent") : t("Main Bot")) : null,
           bot.hidden && !isMainOf(roster, bot.id) ? (0, import_react107.createElement)("span", { className: "bt-tag" }, t("Hidden")) : null,
           bot.private === true ? (0, import_react107.createElement)("span", { className: "bt-tag" }, t("Private")) : null,
           bot.blocked !== void 0 ? (0, import_react107.createElement)("span", { className: "bt-tag", "data-tone": "warn" }, t("Needs fix")) : null
@@ -107715,14 +108078,15 @@ function BotsPage({ roster, actions, run: run2 }) {
 }
 function GroupsPage({ roster, actions, run: run2 }) {
   const readOnly = Boolean(roster?.readOnly);
+  const tradeTeam = isTradeTeamEdition(roster);
   const [creating, setCreating] = (0, import_react107.useState)(false);
-  const newGroupBtn = creating ? null : (0, import_react107.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "new-group", disabled: readOnly || roster.bots.length < 2, title: roster.bots.length < 2 ? t("A group chat needs at least two Bots") : void 0, onClick: () => setCreating(true) }, (0, import_react107.createElement)(PlusIcon), t("Create group chat"));
+  const newGroupBtn = creating ? null : (0, import_react107.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "new-group", disabled: readOnly || roster.bots.length < 2, title: roster.bots.length < 2 ? tradeTeam ? t("A project group needs at least two Agents") : t("A group chat needs at least two Bots") : void 0, onClick: () => setCreating(true) }, (0, import_react107.createElement)(PlusIcon), tradeTeam ? t("Create project group") : t("Create group chat"));
   return [
     creating ? (0, import_react107.createElement)(NewGroupForm, { key: "create", roster, actions, run: run2, onCancel: () => setCreating(false), onCreated: (room2) => actions.openSettings("groups", room2.id) }) : null,
     (0, import_react107.createElement)(
       SettingSection,
-      { key: "groups", title: t("Group chats · {count}", { count: roster.rooms.length }), action: newGroupBtn, tour: "group-list" },
-      roster.rooms.length === 0 ? (0, import_react107.createElement)("div", { className: "bt-set-row" }, (0, import_react107.createElement)("span", { className: "bt-set-hint" }, t("No group chats yet."))) : roster.rooms.map((room2) => {
+      { key: "groups", title: tradeTeam ? t("Projects · {count}", { count: roster.rooms.length }) : t("Group chats · {count}", { count: roster.rooms.length }), action: newGroupBtn, tour: "group-list" },
+      roster.rooms.length === 0 ? (0, import_react107.createElement)("div", { className: "bt-set-row" }, (0, import_react107.createElement)("span", { className: "bt-set-hint" }, tradeTeam ? t("No projects yet.") : t("No group chats yet."))) : roster.rooms.map((room2) => {
         const admin = roster.byId[room2.admin];
         return (0, import_react107.createElement)(
           "button",
@@ -107732,7 +108096,7 @@ function GroupsPage({ roster, actions, run: run2 }) {
             { className: "bt-set-bot" },
             (0, import_react107.createElement)(RoomAvatar, { room: room2, roster, size: 28 }),
             (0, import_react107.createElement)("span", { className: "bt-row-title" }, room2.name),
-            (0, import_react107.createElement)("span", { className: "bt-tag" }, t("{count} members", { count: room2.members.length })),
+            (0, import_react107.createElement)("span", { className: "bt-tag" }, tradeTeam ? t("{count} Agents", { count: room2.members.length }) : t("{count} members", { count: room2.members.length })),
             admin ? (0, import_react107.createElement)("span", { className: "bt-tag bt-tag-admin" }, (0, import_react107.createElement)(AdminStar), admin.name) : null,
             room2.hidden ? (0, import_react107.createElement)("span", { className: "bt-tag" }, t("Hidden")) : null
           ),
@@ -107958,8 +108322,8 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
   const usageFocus = shown === "usage" && id ? id : null;
   const depth = bot || creatingBot || room2 || enginePlugins || providerRoute ? 1 : 0;
   const atHome = shown === "overview";
-  const label = section ? section.label : creatingBot ? t("New Bot") : enginePlugins ? t("Engine plugins") : atHome && narrowNav ? t("Settings") : t(activeGroup.label);
-  const back = bot || creatingBot ? t("Back to Bots") : room2 ? t("Back to group chats") : usageFocus ? t("All usage") : providerRoute ? t("Back to models") : enginePlugins ? t("Back to Plugins") : narrowNav && !atHome ? t("Settings") : null;
+  const label = section ? section.label : creatingBot ? tradeTeam ? t("New Agent") : t("New Bot") : enginePlugins ? t("Engine plugins") : atHome && narrowNav ? t("Settings") : t(activeGroup.label);
+  const back = bot || creatingBot ? tradeTeam ? t("Back to Agents") : t("Back to Bots") : room2 ? tradeTeam ? t("Back to projects") : t("Back to group chats") : usageFocus ? t("All usage") : providerRoute ? t("Back to models") : enginePlugins ? t("Back to Plugins") : narrowNav && !atHome ? t("Settings") : null;
   const goBack = () => {
     pendingSettingRef.current = null;
     clearSearchHighlight();
@@ -117480,9 +117844,13 @@ init_i18n();
 function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const [query, setQuery] = (0, import_react130.useState)("");
   const [picked, setPicked] = (0, import_react130.useState)([]);
+  const [pickedHumans, setPickedHumans] = (0, import_react130.useState)([]);
   const tradeTeam = isTradeTeamEdition(roster);
   const actor = roster?.currentActor ?? null;
   const canCreateGroup = !tradeTeam || !actor || actor.role === "admin" || actor.role === "lead";
+  const teamMembers = tradeTeam && Array.isArray(roster?.teamMembers) ? roster.teamMembers.filter((member) => member.status !== "disabled") : [];
+  const toggleHuman = (id) => setPickedHumans((list) => list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
+  const humanRoleLabel = (role) => role === "admin" ? t("Admin") : role === "lead" ? t("Project lead") : t("Member");
   const [group, setGroup] = (0, import_react130.useState)(mode === "group" && canCreateGroup);
   const [admin, setAdmin] = (0, import_react130.useState)(null);
   const [message, setMessage] = (0, import_react130.useState)("");
@@ -117569,7 +117937,12 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
     if (admin === null || picked.length === 0) return;
     const draftSend = pendingSend.current;
     const text = draftText().trim();
-    const room2 = await roomFor([admin, ...picked], { admin, ...sectionId ? { sectionId } : {}, ...text ? {} : { greet: true } });
+    const room2 = await roomFor([admin, ...picked], {
+      admin,
+      ...tradeTeam && pickedHumans.length > 0 ? { humanMembers: pickedHumans } : {},
+      ...sectionId ? { sectionId } : {},
+      ...text ? {} : { greet: true }
+    });
     if (text && !await send(room2.id, text, draftSend)) return;
     actions.openSession(room2.id);
     close();
@@ -117590,16 +117963,19 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
       close();
       return;
     }
-    const room2 = await roomFor(picked, sectionId ? { sectionId } : {});
+    const room2 = await roomFor(picked, {
+      ...tradeTeam && pickedHumans.length > 0 ? { humanMembers: pickedHumans } : {},
+      ...sectionId ? { sectionId } : {}
+    });
     if (!await send(room2.id, text, draftSend)) return;
     actions.openSession(room2.id);
     close();
   });
   const options = [];
   if (!group && picked.length === 0 && mode !== "search" && wanted === "") {
-    options.push({ key: "new", icon: (0, import_react130.createElement)(PlusIcon), label: t("Create new Bot"), run: createBot });
+    options.push({ key: "new", icon: (0, import_react130.createElement)(PlusIcon), label: tradeTeam ? t("Create new Agent") : t("Create new Bot"), run: createBot });
     if (canCreateGroup) {
-      options.push({ key: "group", icon: (0, import_react130.createElement)(PeopleIcon), label: t("Create group chat"), run: () => {
+      options.push({ key: "group", icon: (0, import_react130.createElement)(PeopleIcon), label: tradeTeam ? t("Create project group") : t("Create group chat"), run: () => {
         setGroup(true);
         setCursor(0);
         inputRef.current?.focus();
@@ -117613,9 +117989,22 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
     }
   }
   for (const bot of matches2) {
-    options.push({ key: bot.id, bot, label: bot.name, hint: choosingAdmin ? t("Make admin") : group || picked.length > 0 ? t("Add to group chat") : void 0, run: () => openBot(bot) });
+    options.push({
+      key: bot.id,
+      bot,
+      label: bot.name,
+      hint: choosingAdmin ? tradeTeam ? t("Set coordinator") : t("Make admin") : group || picked.length > 0 ? tradeTeam ? t("Add to project") : t("Add to group chat") : void 0,
+      run: () => openBot(bot)
+    });
   }
-  if (wanted !== "" && !exact && mode !== "search") options.push({ key: "create", icon: (0, import_react130.createElement)(PlusIcon), label: t("Create new Bot “{name}”", { name: query.trim() }), run: createBot });
+  if (wanted !== "" && !exact && mode !== "search") {
+    options.push({
+      key: "create",
+      icon: (0, import_react130.createElement)(PlusIcon),
+      label: tradeTeam ? t("Create new Agent “{name}”", { name: query.trim() }) : t("Create new Bot “{name}”", { name: query.trim() }),
+      run: createBot
+    });
+  }
   const active = Math.min(cursor, Math.max(options.length - 1, 0));
   const listed = options.map((option) => option.key).join("\n");
   const glide2 = useGlide(`${active}
@@ -117650,7 +118039,7 @@ ${listed}`, { axis: "y", ...QUICK_EDGES });
   }
   const adminBot = admin === null ? void 0 : roster.byId[admin];
   const recipients = adminBot ? [adminBot, ...pickedBots] : pickedBots;
-  const placeholder = recipients.length > 0 ? t("Message {name}", { name: recipients.map((bot) => bot.name).join(t(" and ")) }) : t("Message Bot");
+  const placeholder = recipients.length > 0 ? t("Message {name}", { name: recipients.map((bot) => bot.name).join(t(" and ")) }) : tradeTeam ? t("Message Agent") : t("Message Bot");
   const unpick = () => {
     if (picked.length > 0) setPicked((current2) => current2.slice(0, -1));
     else if (admin !== null) setAdmin(null);
@@ -117689,7 +118078,7 @@ ${listed}`, { axis: "y", ...QUICK_EDGES });
             autoFocus: true,
             value: query,
             "aria-label": t("Recipient"),
-            placeholder: mode === "search" ? t("Search Bots…") : choosingAdmin ? t("Choose the group admin") : group ? t("Who to chat with…") : t("Start a chat with…"),
+            placeholder: mode === "search" ? tradeTeam ? t("Search Agents…") : t("Search Bots…") : choosingAdmin ? tradeTeam ? t("Choose the coordinator Agent") : t("Choose the group admin") : group ? tradeTeam ? t("Add Agent members…") : t("Who to chat with…") : t("Start a chat with…"),
             onChange: (event) => {
               setQuery(event.target.value);
               setCursor(0);
@@ -117714,16 +118103,42 @@ ${listed}`, { axis: "y", ...QUICK_EDGES });
             type: "button",
             className: "bt-send bt-to-create",
             disabled: busy || picked.length === 0,
-            title: picked.length === 0 ? t("Add at least one more Bot") : void 0,
+            title: picked.length === 0 ? tradeTeam ? t("Add at least one more Agent") : t("Add at least one more Bot") : void 0,
             onClick: createGroup
-          }, t("Create group chat")) : null,
+          }, tradeTeam ? t("Create project group") : t("Create group chat")) : null,
           (0, import_react130.createElement)("button", { type: "button", className: "bt-x", "aria-label": t("Close new chat"), onClick: close }, "×")
         ),
+        tradeTeam && group && teamMembers.length > 0 ? (0, import_react130.createElement)(
+          "div",
+          { className: "bt-to-humans", role: "group", "aria-label": t("Project teammates") },
+          (0, import_react130.createElement)("span", { className: "bt-to-humans-label" }, t("Project teammates")),
+          teamMembers.map((member) => {
+            const locked = member.role === "admin" || actor && member.id === actor.id;
+            const checked = locked || pickedHumans.includes(member.id);
+            return (0, import_react130.createElement)(
+              "button",
+              {
+                key: member.id,
+                type: "button",
+                role: "checkbox",
+                className: "bt-to-human-chip",
+                "aria-checked": checked,
+                disabled: locked,
+                onClick: () => {
+                  if (!locked) toggleHuman(member.id);
+                }
+              },
+              (0, import_react130.createElement)("span", { className: "bt-upeer-avatar", "aria-hidden": true }, (member.name || "?").slice(0, 1).toUpperCase()),
+              (0, import_react130.createElement)("span", { className: "bt-ng-name" }, member.name),
+              (0, import_react130.createElement)("span", { className: "bt-to-human-role" }, member.role === "admin" ? t("Admin") : actor && member.id === actor.id ? t("Creator") : humanRoleLabel(member.role))
+            );
+          })
+        ) : null,
         (0, import_react130.createElement)("div", { ref: drop, className: "bt-drop" }, (0, import_react130.createElement)(
           "div",
           { ref: glide2.box, role: "listbox", "aria-label": t("Recipients"), className: "bt-drop-list" },
           (0, import_react130.createElement)("span", { ref: glide2.thumb, className: "bt-thumb", "aria-hidden": true }),
-          options.length === 0 ? (0, import_react130.createElement)("div", { className: "bt-hint" }, mode === "search" ? t("No Bots match") : t("Type a name to create a Bot")) : options.map((option, index) => (0, import_react130.createElement)(
+          options.length === 0 ? (0, import_react130.createElement)("div", { className: "bt-hint" }, mode === "search" ? tradeTeam ? t("No Agents match") : t("No Bots match") : tradeTeam ? t("Type a name to create an Agent") : t("Type a name to create a Bot")) : options.map((option, index) => (0, import_react130.createElement)(
             "button",
             {
               key: option.key,
@@ -120801,7 +121216,7 @@ function GroupOverview({ room: room2, roster, actions, usage, useWork, useComput
         canManage
       })))
     ),
-    (0, import_react137.createElement)(GroupTodos, { key: "todos", room: room2, actions, canManage }),
+    (0, import_react137.createElement)(GroupTodos, { key: "todos", room: room2, actions, canManage, tradeTeam }),
     !tradeTeam || isAdminActor ? (0, import_react137.createElement)(GroupDelegations, { key: "delegations", room: room2, roster, actions, useWork }) : null,
     !tradeTeam || isAdminActor ? (0, import_react137.createElement)("div", { key: "tasks" }, (0, import_react137.createElement)(TaskBoard, { room: room2, roster, actions })) : null,
     room2.goal || canManage ? (0, import_react137.createElement)(

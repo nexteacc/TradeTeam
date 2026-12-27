@@ -59,7 +59,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const chosenEffort = local ? agentEffort : effort
   useEscape(onBack)
   useCloseLayer(onBack)
-  const fallbackName = freshBotName(roster, t('New Bot'))
+  const fallbackName = freshBotName(roster, tradeTeam ? t('New Agent') : t('New Bot'))
   const finalName = name.trim() || fallbackName
   const clash = roster.bots.some(bot => bot.name.toLowerCase() === finalName.toLowerCase())
   const problem = nameProblem(finalName)
@@ -135,13 +135,13 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
             onKeyDown: createOnEnter,
           }),
           problem ? h('span', { className: 'bt-note bt-danger' }, hostText(problem))
-            : clash ? h('span', { className: 'bt-note bt-danger' }, t('A Bot named {name} already exists', { name: finalName })) : null),
+            : clash ? h('span', { className: 'bt-note bt-danger' }, tradeTeam ? t('An Agent named {name} already exists', { name: finalName }) : t('A Bot named {name} already exists', { name: finalName })) : null),
         h('label', { className: 'bt-field' },
           h('span', { className: 'bt-field-label' }, t('Label')),
           h('input', { className: 'bt-input', value: role, placeholder: t('Research, admin…'), maxLength: 24, 'aria-label': t('Label'), onChange: event => setRole(event.target.value), onKeyDown: createOnEnter }))),
       h('label', { className: 'bt-field' },
         h('span', { className: 'bt-field-label' }, t('Instructions')),
-        h('textarea', { className: 'bt-input bt-input-area bt-create-instructions', value: instructions, placeholder: t('What this Bot is responsible for…'), 'aria-label': t('Instructions'), onChange: event => setInstructions(event.target.value) })),
+        h('textarea', { className: 'bt-input bt-input-area bt-create-instructions', value: instructions, placeholder: tradeTeam ? t('What this Agent is responsible for…') : t('What this Bot is responsible for…'), 'aria-label': t('Instructions'), onChange: event => setInstructions(event.target.value) })),
       h('div', { className: 'bt-field' },
         h('span', { className: 'bt-field-label' }, t('Working folder')),
         h(FolderMenu, {
@@ -163,7 +163,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
         h('span', { className: 'bt-field-label' }, t('Model'), local && reading ? h(ReadingModels) : null),
         h(ModelMenu, { bot: { id: 'new-bot', name: finalName, model: chosen || undefined, effort: chosenEffort }, roster, actions, wide: true, portalRef, onPick: (ref) => { if (local) { if (ref !== agentModel) { setAgentModel(ref); setAgentEffort(undefined) } return } if (ref !== model) { setModel(ref); setEffort(undefined) } }, onPickEffort: picked => (local ? setAgentEffort(picked ?? null) : setEffort(picked ?? null)) }),
         !chosen ? h('span', { className: 'bt-note' }, modelsFor(roster.models).length > 0
-          ? t('Pick a model here, or the Bot asks for one in its chat.')
+          ? (tradeTeam ? t('Pick a model here, or the Agent asks for one in its chat.') : t('Pick a model here, or the Bot asks for one in its chat.'))
           : t('Add a provider and a model in DeepSeek Harness first, or pick one in the Bot\'s chat later.')) : null) : null,
       !local ? h('div', { className: 'bt-field' },
         h('span', { className: 'bt-field-label' }, t('Agent preset')),
@@ -173,11 +173,12 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
     h('div', { className: 'bt-create-foot' },
       h('button', { type: 'button', className: 'bt-soft', onClick: onBack }, canGoBack ? t('Back') : t('Cancel')),
       h('button', { type: 'button', className: 'bt-send bt-create-go', disabled: blocked, onClick: () => void create() }, busy ? t('Creating…') : t('Create'))))
-  if (inline) return h('div', { className: 'bt-create-inline', role: 'group', 'aria-label': t('Create Bot') }, card)
-  return h(Dialog, { variant: 'sheet', ariaModal: true, dismiss: 'none', dialogRef, label: t('Create Bot'), className: 'bt-create' },
+  const createLabel = tradeTeam ? t('Create Agent') : t('Create Bot')
+  if (inline) return h('div', { className: 'bt-create-inline', role: 'group', 'aria-label': createLabel }, card)
+  return h(Dialog, { variant: 'sheet', ariaModal: true, dismiss: 'none', dialogRef, label: createLabel, className: 'bt-create' },
     h('div', { className: 'bt-create-head' },
       canGoBack ? h('button', { type: 'button', className: 'bt-icon-btn', 'aria-label': t('Back to new chat'), onClick: onBack }, h(ChevronLeftIcon)) : h('span', { className: 'bt-create-gap' }),
-      h('span', { className: 'bt-create-title' }, t('Create Bot')),
+      h('span', { className: 'bt-create-title' }, createLabel),
       h('button', { type: 'button', className: 'bt-icon-btn', 'aria-label': t('Close'), onClick: () => actions.closeOverlay() }, h(CloseIcon))),
     h('div', { className: 'bt-create-body' }, card))
 }

@@ -14,9 +14,15 @@ import { isTradeTeamEdition } from '../shared/edition.js'
 export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState([])
+  const [pickedHumans, setPickedHumans] = useState([])
   const tradeTeam = isTradeTeamEdition(roster)
   const actor = roster?.currentActor ?? null
   const canCreateGroup = !tradeTeam || !actor || actor.role === 'admin' || actor.role === 'lead'
+  const teamMembers = tradeTeam && Array.isArray(roster?.teamMembers)
+    ? roster.teamMembers.filter(member => member.status !== 'disabled')
+    : []
+  const toggleHuman = (id) => setPickedHumans(list => (list.includes(id) ? list.filter(item => item !== id) : [...list, id]))
+  const humanRoleLabel = (role) => (role === 'admin' ? t('Admin') : role === 'lead' ? t('Project lead') : t('Member'))
   const [group, setGroup] = useState(mode === 'group' && canCreateGroup)
   // A new group chat picks its admin first, then the other members.
   const [admin, setAdmin] = useState(null)
@@ -98,7 +104,12 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
     if (admin === null || picked.length === 0) return
     const draftSend = pendingSend.current
     const text = draftText().trim()
-    const room = await roomFor([admin, ...picked], { admin, ...(sectionId ? { sectionId } : {}), ...(text ? {} : { greet: true }) })
+    const room = await roomFor([admin, ...picked], {
+      admin,
+      ...(tradeTeam && pickedHumans.length > 0 ? { humanMembers: pickedHumans } : {}),
+      ...(sectionId ? { sectionId } : {}),
+      ...(text ? {} : { greet: true }),
+    })
     if (text && !await send(room.id, text, draftSend)) return
     actions.openSession(room.id)
     close()
@@ -116,16 +127,19 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
       close()
       return
     }
-    const room = await roomFor(picked, sectionId ? { sectionId } : {})
+    const room = await roomFor(picked, {
+      ...(tradeTeam && pickedHumans.length > 0 ? { humanMembers: pickedHumans } : {}),
+      ...(sectionId ? { sectionId } : {}),
+    })
     if (!await send(room.id, text, draftSend)) return
     actions.openSession(room.id)
     close()
   })
   const options = []
   if (!group && picked.length === 0 && mode !== 'search' && wanted === '') {
-    options.push({ key: 'new', icon: h(PlusIcon), label: t('Create new Bot'), run: createBot })
+    options.push({ key: 'new', icon: h(PlusIcon), label: tradeTeam ? t('Create new Agent') : t('Create new Bot'), run: createBot })
     if (canCreateGroup) {
-      options.push({ key: 'group', icon: h(PeopleIcon), label: t('Create group chat'), run: () => { setGroup(true); setCursor(0); inputRef.current?.focus() } })
+      options.push({ key: 'group', icon: h(PeopleIcon), label: tradeTeam ? t('Create project group') : t('Create group chat'), run: () => { setGroup(true); setCursor(0); inputRef.current?.focus() } })
     }
     // A team holds at most one DSH Agent; the entry exists only while there is none.
     if (!tradeTeam && (roster.agents ?? []).length === 0 && actions.addAgent) {
@@ -133,9 +147,22 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
     }
   }
   for (const bot of matches) {
-    options.push({ key: bot.id, bot, label: bot.name, hint: choosingAdmin ? t('Make admin') : group || picked.length > 0 ? t('Add to group chat') : undefined, run: () => openBot(bot) })
+    options.push({
+      key: bot.id,
+      bot,
+      label: bot.name,
+      hint: choosingAdmin ? (tradeTeam ? t('Set coordinator') : t('Make admin')) : group || picked.length > 0 ? (tradeTeam ? t('Add to project') : t('Add to group chat')) : undefined,
+      run: () => openBot(bot),
+    })
   }
-  if (wanted !== '' && !exact && mode !== 'search') options.push({ key: 'create', icon: h(PlusIcon), label: t('Create new Bot “{name}”', { name: query.trim() }), run: createBot })
+  if (wanted !== '' && !exact && mode !== 'search') {
+    options.push({
+      key: 'create',
+      icon: h(PlusIcon),
+      label: tradeTeam ? t('Create new Agent “{name}”', { name: query.trim() }) : t('Create new Bot “{name}”', { name: query.trim() }),
+      run: createBot,
+    })
+  }
   const active = Math.min(cursor, Math.max(options.length - 1, 0))
   const listed = options.map(option => option.key).join('\n')
   const glide = useGlide(`${active}\n${listed}`, { axis: 'y', ...QUICK_EDGES })
@@ -162,7 +189,9 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   }
   const adminBot = admin === null ? undefined : roster.byId[admin]
   const recipients = adminBot ? [adminBot, ...pickedBots] : pickedBots
-  const placeholder = recipients.length > 0 ? t('Message {name}', { name: recipients.map(bot => bot.name).join(t(' and ')) }) : t('Message Bot')
+  const placeholder = recipients.length > 0
+    ? t('Message {name}', { name: recipients.map(bot => bot.name).join(t(' and ')) })
+    : (tradeTeam ? t('Message Agent') : t('Message Bot'))
   const unpick = () => {
     if (picked.length > 0) setPicked(current => current.slice(0, -1))
     else if (admin !== null) setAdmin(null)
@@ -181,7 +210,13 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
             h('button', { type: 'button', 'aria-label': t('Remove {name}', { name: bot.name }), onClick: () => setPicked(current => current.filter(id => id !== bot.id)) }, '×'))),
           h('input', {
             ref: inputRef, autoFocus: true, value: query, 'aria-label': t('Recipient'),
-            placeholder: mode === 'search' ? t('Search Bots…') : choosingAdmin ? t('Choose the group admin') : group ? t('Who to chat with…') : t('Start a chat with…'),
+            placeholder: mode === 'search'
+              ? (tradeTeam ? t('Search Agents…') : t('Search Bots…'))
+              : choosingAdmin
+                ? (tradeTeam ? t('Choose the coordinator Agent') : t('Choose the group admin'))
+                : group
+                  ? (tradeTeam ? t('Add Agent members…') : t('Who to chat with…'))
+                  : t('Start a chat with…'),
             onChange: (event) => { setQuery(event.target.value); setCursor(0) },
             onKeyDown: (event) => {
               if (event.nativeEvent.isComposing || event.keyCode === 229) return
@@ -193,12 +228,31 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
           }),
           group && admin !== null ? h('button', {
             type: 'button', className: 'bt-send bt-to-create', disabled: busy || picked.length === 0,
-            title: picked.length === 0 ? t('Add at least one more Bot') : undefined, onClick: createGroup,
-          }, t('Create group chat')) : null,
+            title: picked.length === 0 ? (tradeTeam ? t('Add at least one more Agent') : t('Add at least one more Bot')) : undefined, onClick: createGroup,
+          }, tradeTeam ? t('Create project group') : t('Create group chat')) : null,
           h('button', { type: 'button', className: 'bt-x', 'aria-label': t('Close new chat'), onClick: close }, '×')),
+        tradeTeam && group && teamMembers.length > 0 ? h('div', { className: 'bt-to-humans', role: 'group', 'aria-label': t('Project teammates') },
+          h('span', { className: 'bt-to-humans-label' }, t('Project teammates')),
+          teamMembers.map((member) => {
+            const locked = member.role === 'admin' || (actor && member.id === actor.id)
+            const checked = locked || pickedHumans.includes(member.id)
+            return h('button', {
+              key: member.id,
+              type: 'button',
+              role: 'checkbox',
+              className: 'bt-to-human-chip',
+              'aria-checked': checked,
+              disabled: locked,
+              onClick: () => { if (!locked) toggleHuman(member.id) },
+            },
+            h('span', { className: 'bt-upeer-avatar', 'aria-hidden': true }, (member.name || '?').slice(0, 1).toUpperCase()),
+            h('span', { className: 'bt-ng-name' }, member.name),
+            h('span', { className: 'bt-to-human-role' }, member.role === 'admin' ? t('Admin') : (actor && member.id === actor.id ? t('Creator') : humanRoleLabel(member.role))))
+          })) : null,
         h('div', { ref: drop, className: 'bt-drop' }, h('div', { ref: glide.box, role: 'listbox', 'aria-label': t('Recipients'), className: 'bt-drop-list' },
         h('span', { ref: glide.thumb, className: 'bt-thumb', 'aria-hidden': true }),
-        options.length === 0 ? h('div', { className: 'bt-hint' }, mode === 'search' ? t('No Bots match') : t('Type a name to create a Bot'))
+        options.length === 0
+          ? h('div', { className: 'bt-hint' }, mode === 'search' ? (tradeTeam ? t('No Agents match') : t('No Bots match')) : (tradeTeam ? t('Type a name to create an Agent') : t('Type a name to create a Bot')))
           : options.map((option, index) => h('button', {
               key: option.key, type: 'button', role: 'option', className: 'bt-option', 'aria-selected': index === active, 'data-flip': option.key,
               onMouseMove: (event) => {

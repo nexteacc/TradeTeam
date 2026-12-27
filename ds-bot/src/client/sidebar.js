@@ -187,7 +187,8 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     actions.openMenu({ kind: 'bot', id, x: event.clientX, y: event.clientY })
   }
   const pinned = bot.pinned === true && !tile
-  const label = [bot.name, bot.role ?? '', main ? t('Main Bot') : '', pinned ? t('Pinned') : '', activeRun || away ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : ''].filter(Boolean).join(', ')
+  const tradeTeam = isTradeTeamEdition(roster)
+  const label = [bot.name, bot.role ?? '', main ? (tradeTeam ? t('Chief Agent') : t('Main Bot')) : '', pinned ? t('Pinned') : '', activeRun || away ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : ''].filter(Boolean).join(', ')
   if (tile && wide) {
     return h('div', { className: 'bt-tile-wrap' }, h('button', {
       type: 'button', className: 'bt-tile', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
@@ -1616,6 +1617,11 @@ export function TeamSidebar(props) {
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
   }, [])
+  const tradeTeam = isTradeTeamEdition(roster)
+  const actor = roster?.currentActor ?? null
+  const isAdminActor = !tradeTeam || !actor || actor.role === 'admin'
+  const canCreateGroup = !tradeTeam || !actor || actor.role === 'admin' || actor.role === 'lead'
+  const setupMainHint = tradeTeam ? t('Setting up Chief Agent…') : t('Setting up your Main Bot…')
   const top = wideContent
     ? h('div', { className: 'bt-side-top' },
         h('span', { className: 'bt-brand' }, h(BrandName)),
@@ -1627,7 +1633,7 @@ export function TeamSidebar(props) {
     : h('div', { className: 'bt-rail-top' },
         h(UpdateButton, { useUpdate: props.useUpdate, actions }),
         h('button', { type: 'button', className: 'bt-round bt-side-collapse', 'aria-label': t('Collapse sidebar'), title: t('Collapse sidebar'), onClick: onToggle }, h(SidebarIcon)),
-        main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…')),
+        main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, setupMainHint),
         h('span', { className: 'bt-rail-sep', 'aria-hidden': true }))
   // The foot stands in for the shell's hidden footer: the account avatar, and on
   // the rail the inbox and new-chat buttons above it.
@@ -1656,11 +1662,67 @@ export function TeamSidebar(props) {
     onKeyDownRow,
   } : null), [wideContent, roster.readOnly, hasSections, ungroupedPinnedCount, entryDragId, rowDropTarget, onDragStart, onDragOverRow, onDropRow, onKeyDownRow])
   const canDragSection = wideContent && !roster.readOnly && sections.length > 1
+  const renderTradeTeamGroup = ({ key, title, entries, emptyText, onAdd, addLabel }) => {
+    const visibleCount = entries.filter(entry => !entry.item.hidden).length
+    return h('div', { key, className: 'bt-tt-group', 'data-tt-group': key },
+      h('div', { className: 'bt-tt-group-head' },
+        h('span', { className: 'bt-tt-group-title' }, title),
+        h('span', { className: 'bt-tt-group-count' }, visibleCount),
+        onAdd ? h('button', {
+          type: 'button',
+          className: 'bt-tt-group-act',
+          'aria-label': addLabel,
+          title: addLabel,
+          onClick: onAdd,
+        }, h(PlusIcon)) : null),
+      entries.length > 0
+        ? entries.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))
+        : (emptyText ? h('div', { className: 'bt-tt-group-empty' }, emptyText) : null))
+  }
+  const renderTradeTeamGroups = () => {
+    const projects = ungrouped.filter(entry => entry.kind === 'room')
+    const companyAgents = ungrouped.filter(entry => entry.kind === 'bot' && entry.item.scope !== 'personal')
+    const personalAgents = ungrouped.filter(entry => entry.kind === 'bot' && entry.item.scope === 'personal')
+    const others = ungrouped.filter(entry => entry.kind !== 'room' && entry.kind !== 'bot')
+    const groupsOut = []
+    if (roster.ready || projects.length > 0) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: 'projects',
+        title: t('Business projects'),
+        entries: projects,
+        emptyText: t('No business projects yet.'),
+        onAdd: canCreateGroup && !roster.readOnly ? () => actions.openNewChat('group') : null,
+        addLabel: t('Create project group'),
+      }))
+    }
+    if (isAdminActor && (companyAgents.length > 0 || roster.ready)) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: 'company-agents',
+        title: t('Company Agents'),
+        entries: companyAgents,
+        emptyText: null,
+        onAdd: !roster.readOnly ? () => actions.openNewChat('create') : null,
+        addLabel: t('Create new Agent'),
+      }))
+    }
+    if (personalAgents.length > 0 || !isAdminActor) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: 'personal-agents',
+        title: t('Personal Agents'),
+        entries: personalAgents,
+        emptyText: t('No personal Agents yet.'),
+        onAdd: !roster.readOnly ? () => actions.openNewChat('create') : null,
+        addLabel: t('Create new Agent'),
+      }))
+    }
+    for (const entry of others) groupsOut.push(renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))
+    return groupsOut
+  }
   const content = h('div', { className: wideContent ? 'bt-side' : 'bt-side bt-rail', onKeyDown: typeToSearch },
     top,
     wideContent && roster.readOnly ? h('div', { className: 'bt-hint bt-read-only', role: 'status' }, hostText(roster.readOnly)) : null,
     h('div', {
-      ref: listRef, className: 'bt-list', role: 'region', 'aria-label': t('Bot list'),
+      ref: listRef, className: 'bt-list', role: 'region', 'aria-label': tradeTeam ? t('Workspace list') : t('Bot list'),
       onScroll: onListScroll,
       onDragOver: () => { if (dragItemRef.current) updateDrop(null) },
       onDragEnd: clearDrag,
@@ -1672,7 +1734,7 @@ export function TeamSidebar(props) {
       },
     },
       props.renderPluginRows?.(wideContent),
-      wideContent ? (main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))) : null,
+      wideContent ? (main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, setupMainHint)) : null,
       sections.length > 0 && wideContent
         ? h('div', {
             className: 'bt-sec-ungrouped',
@@ -1681,7 +1743,9 @@ export function TeamSidebar(props) {
             onDragOver: event => onDragOverSec(event, '__none__'),
             onDrop: event => onDropSec(event, null),
           }, ungrouped.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)))
-        : ungrouped.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)),
+        : (tradeTeam && wideContent
+            ? renderTradeTeamGroups()
+            : ungrouped.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))),
       sections.map(section => h(SectionBlock, {
         key: section.id,
         section,
@@ -2093,7 +2157,7 @@ export function landingPlan({ mainView, roster, isAgentSession, last }) {
     ?? null
   if (!roster.ready || !fallbackId) return { kind: 'wait', key: 'wait', nextLast: last }
   const [id, blank] = mainView.split('|')
-  const bot = id === '' ? undefined : roster.byId[id]
+  const bot = id === '' ? undefined : roster.byId?.[id]
   if (bot !== undefined && bot.dmBlocked !== true) {
     const target = currentPart(bot)
     const nextLast = { kind: 'bot', id: bot.id, botId: bot.id, sessionId: id }
@@ -2101,7 +2165,7 @@ export function landingPlan({ mainView, roster, isAgentSession, last }) {
       ? { kind: 'follow-bot', id: bot.id, key: `follow-bot:${bot.id}:${id}:${target}`, nextLast }
       : { kind: 'stay', key: `stay-bot:${bot.id}:${id}`, nextLast }
   }
-  const room = id === '' ? undefined : roster.roomsById[id]
+  const room = id === '' ? undefined : roster.roomsById?.[id]
   if (room !== undefined) {
     const target = room.sessionId ?? room.id
     const nextLast = { kind: 'room', id: room.id, roomId: room.id, sessionId: id }
@@ -2110,10 +2174,10 @@ export function landingPlan({ mainView, roster, isAgentSession, last }) {
       : { kind: 'stay', key: `stay-room:${room.id}:${id}`, nextLast }
   }
   // A DSH Agent Session, blank or not, is a real destination: it stays.
-  if (id !== '' && bot?.dmBlocked !== true && ((isAgentSession?.(id) ?? roster.agentOf[id] !== undefined) || blank !== '1')) {
+  if (id !== '' && bot?.dmBlocked !== true && ((isAgentSession?.(id) ?? roster.agentOf?.[id] !== undefined) || blank !== '1')) {
     return { kind: 'stay', key: `stay-other:${id}`, nextLast: null }
   }
-  const lastOwner = last?.kind === 'room' ? roster.roomsById[last.id] : last ? roster.byId[last.botId ?? last.id] : undefined
+  const lastOwner = last?.kind === 'room' ? roster.roomsById?.[last.id] : last ? roster.byId?.[last.botId ?? last.id] : undefined
   const lastTarget = lastOwner === undefined ? '' : (last.kind === 'room' ? (lastOwner.sessionId ?? lastOwner.id) : currentPart(lastOwner))
   return {
     kind: 'home',

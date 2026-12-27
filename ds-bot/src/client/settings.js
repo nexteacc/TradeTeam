@@ -480,17 +480,17 @@ function BotsPage({ roster, actions, run }) {
   const actor = roster?.currentActor ?? null
   const isAdminActor = !tradeTeam || !actor || actor.role === 'admin'
   const visibleBots = isAdminActor ? roster.bots : roster.bots.filter(bot => bot.dmBlocked !== true)
-  const newBotBtn = h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-with-icon', 'data-tour': 'new-bot', disabled: readOnly, onClick: () => actions.openSettings('bots', 'new') }, h(PlusIcon), t('New Bot'))
+  const newBotBtn = h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-with-icon', 'data-tour': 'new-bot', disabled: readOnly, onClick: () => actions.openSettings('bots', 'new') }, h(PlusIcon), tradeTeam ? t('New Agent') : t('New Bot'))
   return [
     isAdminActor ? h(MainBotsSection, { key: 'main', roster, actions, run }) : null,
-    h(SetSection, { key: 'bots', title: t('All Bots · {count}', { count: visibleBots.length }), action: newBotBtn, tour: 'bot-list' },
+    h(SetSection, { key: 'bots', title: tradeTeam ? t('All Agents · {count}', { count: visibleBots.length }) : t('All Bots · {count}', { count: visibleBots.length }), action: newBotBtn, tour: 'bot-list' },
       visibleBots.map(bot => h('button', { key: bot.id, type: 'button', className: 'bt-set-row', onClick: () => actions.openSettings('bots', bot.id) },
         h('span', { className: 'bt-set-bot' },
           h(BotAvatar, { bot, size: 28, badge: false, live: false }),
           h('span', { className: 'bt-row-title' }, bot.name),
           bot.engine ? h(AgentBadge, { engine: bot.engine }) : null,
           bot.role ? h('span', { className: 'bt-tag' }, bot.role) : null,
-          isMainOf(roster, bot.id) ? h('span', { className: 'bt-tag' }, t('Main Bot')) : null,
+          isMainOf(roster, bot.id) ? h('span', { className: 'bt-tag' }, tradeTeam ? t('Chief Agent') : t('Main Bot')) : null,
           bot.hidden && !isMainOf(roster, bot.id) ? h('span', { className: 'bt-tag' }, t('Hidden')) : null,
           bot.private === true ? h('span', { className: 'bt-tag' }, t('Private')) : null,
           bot.blocked !== undefined ? h('span', { className: 'bt-tag', 'data-tone': 'warn' }, t('Needs fix')) : null),
@@ -502,20 +502,21 @@ function BotsPage({ roster, actions, run }) {
 
 function GroupsPage({ roster, actions, run }) {
   const readOnly = Boolean(roster?.readOnly)
+  const tradeTeam = isTradeTeamEdition(roster)
   const [creating, setCreating] = useState(false)
-  const newGroupBtn = creating ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-with-icon', 'data-tour': 'new-group', disabled: readOnly || roster.bots.length < 2, title: roster.bots.length < 2 ? t('A group chat needs at least two Bots') : undefined, onClick: () => setCreating(true) }, h(PlusIcon), t('Create group chat'))
+  const newGroupBtn = creating ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-with-icon', 'data-tour': 'new-group', disabled: readOnly || roster.bots.length < 2, title: roster.bots.length < 2 ? (tradeTeam ? t('A project group needs at least two Agents') : t('A group chat needs at least two Bots')) : undefined, onClick: () => setCreating(true) }, h(PlusIcon), tradeTeam ? t('Create project group') : t('Create group chat'))
   return [
     creating ? h(NewGroupForm, { key: 'create', roster, actions, run, onCancel: () => setCreating(false), onCreated: room => actions.openSettings('groups', room.id) }) : null,
-    h(SetSection, { key: 'groups', title: t('Group chats · {count}', { count: roster.rooms.length }), action: newGroupBtn, tour: 'group-list' },
+    h(SetSection, { key: 'groups', title: tradeTeam ? t('Projects · {count}', { count: roster.rooms.length }) : t('Group chats · {count}', { count: roster.rooms.length }), action: newGroupBtn, tour: 'group-list' },
       roster.rooms.length === 0
-        ? h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-set-hint' }, t('No group chats yet.')))
+        ? h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-set-hint' }, tradeTeam ? t('No projects yet.') : t('No group chats yet.')))
         : roster.rooms.map((room) => {
             const admin = roster.byId[room.admin]
             return h('button', { key: room.id, type: 'button', className: 'bt-set-row', onClick: () => actions.openSettings('groups', room.id) },
               h('span', { className: 'bt-set-bot' },
                 h(RoomAvatar, { room, roster, size: 28 }),
                 h('span', { className: 'bt-row-title' }, room.name),
-                h('span', { className: 'bt-tag' }, t('{count} members', { count: room.members.length })),
+                h('span', { className: 'bt-tag' }, tradeTeam ? t('{count} Agents', { count: room.members.length }) : t('{count} members', { count: room.members.length })),
                 admin ? h('span', { className: 'bt-tag bt-tag-admin' }, h(AdminStar), admin.name) : null,
                 room.hidden ? h('span', { className: 'bt-tag' }, t('Hidden')) : null),
               h('span', { className: 'bt-chevron' }, h(ChevronRightIcon)))
@@ -783,9 +784,9 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
   const usageFocus = shown === 'usage' && id ? id : null
   const depth = bot || creatingBot || room || enginePlugins || providerRoute ? 1 : 0
   const atHome = shown === 'overview'
-  const label = section ? section.label : creatingBot ? t('New Bot') : enginePlugins ? t('Engine plugins') : atHome && narrowNav ? t('Settings') : t(activeGroup.label)
+  const label = section ? section.label : creatingBot ? (tradeTeam ? t('New Agent') : t('New Bot')) : enginePlugins ? t('Engine plugins') : atHome && narrowNav ? t('Settings') : t(activeGroup.label)
   // Phone width: the rail hides and Overview lists the pages, so each page leads back there.
-  const back = bot || creatingBot ? t('Back to Bots') : room ? t('Back to group chats') : usageFocus ? t('All usage') : providerRoute ? t('Back to models') : enginePlugins ? t('Back to Plugins') : narrowNav && !atHome ? t('Settings') : null
+  const back = bot || creatingBot ? (tradeTeam ? t('Back to Agents') : t('Back to Bots')) : room ? (tradeTeam ? t('Back to projects') : t('Back to group chats')) : usageFocus ? t('All usage') : providerRoute ? t('Back to models') : enginePlugins ? t('Back to Plugins') : narrowNav && !atHome ? t('Settings') : null
   const goBack = () => {
     pendingSettingRef.current = null
     clearSearchHighlight()
