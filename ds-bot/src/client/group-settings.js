@@ -9,6 +9,9 @@ import { PermissionPicker } from './permission-picker.js'
 import { ChatBackgroundSection } from './appearance-page.js'
 import { t } from './i18n.js'
 import { ApprovalSettings } from './approval-settings.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
+
+const roleTagOf = (role) => (role === 'admin' ? t('Admin') : role === 'lead' ? t('Project lead') : t('Member'))
 
 export const ROOM_MODES = [
   ['admin', 'Admin leads', 'The admin answers plain messages.'],
@@ -68,11 +71,15 @@ export function GroupTodos({ room, actions }) {
 // members and admin, its permissions, its sidebar place, and deleting it. The user may
 // change all of it; the host enforces what Bots may change.
 export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
-  const readOnly = Boolean(roster?.readOnly)
+  const tradeTeam = isTradeTeamEdition(roster)
+  const actor = roster?.currentActor ?? null
+  const canManage = !tradeTeam || !actor || actor.role === 'admin' || actor.role === 'lead'
+  const readOnly = Boolean(roster?.readOnly) || !canManage
   const [editing, setEditing] = useState(false)
   const [editorShown, editorLeaving] = useLinger(editing && !readOnly, 120)
   const closeEditor = useCallback(() => setEditing(false), [])
   const [adding, setAdding] = useState(false)
+  const [addingHuman, setAddingHuman] = useState(false)
   const [confirming, setConfirming] = useState(false)
   useEffect(() => {
     if (!confirming) return undefined
@@ -81,11 +88,19 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   }, [confirming])
   const members = room.members.map(id => roster.byId[id]).filter(Boolean)
   const outside = roster.bots.filter(bot => !room.members.includes(bot.id))
+  const teamMembers = Array.isArray(roster?.teamMembers) ? roster.teamMembers : []
+  const humanIds = new Set([...(Array.isArray(room.humanMembers) ? room.humanMembers : []), ...(room.ownerId ? [room.ownerId] : [])])
+  const humanMembers = teamMembers.filter(member => humanIds.has(member.id))
+  const outsideHumans = teamMembers.filter(member => !humanIds.has(member.id) && member.status !== 'disabled')
   const admin = roster.byId[room.admin]
   const mode = shownMode(room, roster)
   const modeHint = ROOM_MODES.find(([id]) => id === mode)?.[2] ?? ''
   const update = patch => (readOnly ? undefined : run(actions.updateRoom(room.id, patch)))
-  const openBot = (id) => { actions.closeSettings(); actions.openSession(id) }
+  const openBot = (id) => {
+    if (roster.byId[id]?.dmBlocked) return
+    actions.closeSettings()
+    actions.openSession(id)
+  }
   const remove = () => {
     if (readOnly) return
     if (!confirming) { setConfirming(true); return }
@@ -127,6 +142,27 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
       })),
     h(GroupPermission, { room, catalog: roster.permissions, update, disabled: readOnly }),
     h(ApprovalSettings, { target: room, group: true, roster, Card }),
+    tradeTeam && teamMembers.length > 0 ? h(Card, { title: t('Teammates · {count}', { count: humanMembers.length }) },
+      humanMembers.length === 0
+        ? h('div', { className: 'bt-set-row bt-gs-note' }, h('span', { className: 'bt-set-hint' }, t('Only workspace administrators can see this project until teammates are added.')))
+        : humanMembers.map((member) => h('div', { key: member.id, className: 'bt-set-row bt-bs-row bt-gs-member' },
+            h('div', { className: 'bt-gs-who' },
+              h('span', { className: 'bt-upeer-avatar', 'aria-hidden': true }, (member.name || '?').slice(0, 1).toUpperCase()),
+              h('span', { className: 'bt-row-title' }, member.name),
+              h('span', { className: 'bt-tag' }, roleTagOf(member.role))),
+            !readOnly && member.id !== room.ownerId
+              ? h('button', { type: 'button', className: 'bt-x', 'aria-label': t('Remove {name} from the group', { name: member.name }), title: t('Remove from group'), onClick: () => update({ removeHumans: [member.id] }) }, '×')
+              : null)),
+      addingHuman && !readOnly
+        ? [...outsideHumans.map(member => h('button', { key: member.id, type: 'button', className: 'bt-set-row bt-bs-row bt-gs-pick', onClick: () => { setAddingHuman(false); void update({ addHumans: [member.id] }) } },
+            h('span', { className: 'bt-upeer-avatar', 'aria-hidden': true }, (member.name || '?').slice(0, 1).toUpperCase()),
+            h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, `${member.name} · ${roleTagOf(member.role)}`)),
+            h('span', { className: 'bt-set-hint' }, t('Add')))),
+          h('button', { key: 'cancel', type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', onClick: () => setAddingHuman(false) }, t('Cancel'))]
+        : !readOnly && outsideHumans.length > 0
+          ? h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', onClick: () => setAddingHuman(true) }, h(PlusIcon), t('Add teammate'))
+          : null,
+      h('div', { className: 'bt-set-row bt-gs-note' }, h('span', { className: 'bt-set-hint' }, t('Only added teammates and administrators can view or chat in this project group.')))) : null,
     h(Card, { title: t('Members · {count}', { count: members.length }) },
       members.map((member) => {
         const leads = room.admin === member.id

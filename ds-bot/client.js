@@ -4179,7 +4179,14 @@ var init_zh = __esm({
       Password: "密码",
       "At least 6 characters": "至少 6 位字符",
       "Create administrator account": "创建管理员账号",
-      "Join workspace": "加入团队工作台"
+      "Join workspace": "加入团队工作台",
+      "Teammates · {count}": "项目成员 · {count}",
+      "Only workspace administrators can see this project until teammates are added.": "在添加项目成员前，只有管理员可见此项目群。",
+      "Add teammate": "添加成员",
+      "Only added teammates and administrators can view or chat in this project group.": "仅已加入的项目成员与管理员可查看和参与此项目群。",
+      "Welcome to TradeTeam, {name}": "欢迎加入 TradeTeam，{name}",
+      "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "你被邀请加入的项目群会显示在左侧边栏；你也可以先创建一个属于自己的个人 Agent。",
+      "Create personal Agent": "创建个人 Agent"
     };
     Object.assign(ZH, HOST_ZH);
   }
@@ -8039,6 +8046,13 @@ var init_ja = __esm({
       "At least 6 characters": "6文字以上",
       "Create administrator account": "管理者アカウントを作成",
       "Join workspace": "ワークスペースに参加",
+      "Teammates · {count}": "メンバー · {count}",
+      "Only workspace administrators can see this project until teammates are added.": "メンバーが追加されるまで、このプロジェクトは管理者のみ表示できます。",
+      "Add teammate": "メンバーを追加",
+      "Only added teammates and administrators can view or chat in this project group.": "追加されたメンバーと管理者のみ、このプロジェクトグループを閲覧・発言できます。",
+      "Welcome to TradeTeam, {name}": "TradeTeam へようこそ、{name}",
+      "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "招待されたプロジェクトグループはサイドバーに表示されます。自分専用の個人 Agent を作成することもできます。",
+      "Create personal Agent": "個人 Agent を作成",
       "OpenSSH not found": "OpenSSH が見つかりません",
       "Exposes port on all interfaces; use a wss:// proxy": "すべてのインターフェースにポートを公開します。wss:// プロキシと併用してください",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "公式リレー、カスタムリレーサーバー、Tailscale、または SSH トンネルを選択します。",
@@ -12765,6 +12779,13 @@ var init_ko = __esm({
       "At least 6 characters": "6자 이상",
       "Create administrator account": "관리자 계정 만들기",
       "Join workspace": "워크스페이스 참여",
+      "Teammates · {count}": "팀원 · {count}",
+      "Only workspace administrators can see this project until teammates are added.": "팀원을 추가하기 전에는 관리자만 이 프로젝트를 볼 수 있습니다.",
+      "Add teammate": "팀원 추가",
+      "Only added teammates and administrators can view or chat in this project group.": "추가된 팀원과 관리자만 이 프로젝트 그룹을 보거나 대화할 수 있습니다.",
+      "Welcome to TradeTeam, {name}": "TradeTeam에 오신 것을 환영합니다, {name}",
+      "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "초대된 프로젝트 그룹이 사이드바에 표시됩니다. 개인 업무용 Agent도 만들 수 있습니다.",
+      "Create personal Agent": "개인 Agent 만들기",
       "OpenSSH not found": "OpenSSH를 찾을 수 없습니다",
       "Exposes port on all interfaces; use a wss:// proxy": "모든 인터페이스에 포트가 노출됩니다. wss:// 프록시와 함께 사용하세요",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "공식 릴레이, 사용자 지정 릴레이 서버, Tailscale 또는 SSH 터널을 선택하세요.",
@@ -17492,6 +17513,13 @@ var init_es = __esm({
       "At least 6 characters": "Al menos 6 caracteres",
       "Create administrator account": "Crear cuenta de administrador",
       "Join workspace": "Unirse al espacio de trabajo",
+      "Teammates · {count}": "Compañeros · {count}",
+      "Only workspace administrators can see this project until teammates are added.": "Solo los administradores pueden ver este proyecto hasta que se agreguen compañeros.",
+      "Add teammate": "Agregar compañero",
+      "Only added teammates and administrators can view or chat in this project group.": "Solo los compañeros agregados y los administradores pueden ver o chatear en este grupo de proyecto.",
+      "Welcome to TradeTeam, {name}": "Te damos la bienvenida a TradeTeam, {name}",
+      "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "Los grupos de proyecto a los que te inviten aparecerán en la barra lateral. También puedes crear un Agent personal.",
+      "Create personal Agent": "Crear Agent personal",
       "OpenSSH not found": "No se encontró OpenSSH",
       "Exposes port on all interfaces; use a wss:// proxy": "Expone el puerto en todas las interfaces; usa un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Elige el relé oficial, un servidor de relé personalizado, Tailscale o un túnel SSH.",
@@ -22175,6 +22203,13 @@ var init_fr = __esm({
       "At least 6 characters": "Au moins 6 caractères",
       "Create administrator account": "Créer le compte administrateur",
       "Join workspace": "Rejoindre l’espace de travail",
+      "Teammates · {count}": "Coéquipiers · {count}",
+      "Only workspace administrators can see this project until teammates are added.": "Seuls les administrateurs peuvent voir ce projet tant qu’aucun coéquipier n’est ajouté.",
+      "Add teammate": "Ajouter un coéquipier",
+      "Only added teammates and administrators can view or chat in this project group.": "Seuls les coéquipiers ajoutés et les administrateurs peuvent voir ou discuter dans ce groupe de projet.",
+      "Welcome to TradeTeam, {name}": "Bienvenue dans TradeTeam, {name}",
+      "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "Les groupes de projet auxquels vous êtes invité apparaîtront dans la barre latérale. Vous pouvez aussi créer un Agent personnel.",
+      "Create personal Agent": "Créer un Agent personnel",
       "OpenSSH not found": "OpenSSH introuvable",
       "Exposes port on all interfaces; use a wss:// proxy": "Expose le port sur toutes les interfaces ; utilisez un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Choisissez le relais officiel, un serveur relais personnalisé, Tailscale ou un tunnel SSH.",
@@ -26901,6 +26936,13 @@ var init_de = __esm({
       "At least 6 characters": "Mindestens 6 Zeichen",
       "Create administrator account": "Administratorkonto erstellen",
       "Join workspace": "Arbeitsbereich beitreten",
+      "Teammates · {count}": "Teammitglieder · {count}",
+      "Only workspace administrators can see this project until teammates are added.": "Bis Teammitglieder hinzugefügt werden, sehen nur Administratoren dieses Projekt.",
+      "Add teammate": "Teammitglied hinzufügen",
+      "Only added teammates and administrators can view or chat in this project group.": "Nur hinzugefügte Teammitglieder und Administratoren können diese Projektgruppe sehen oder darin schreiben.",
+      "Welcome to TradeTeam, {name}": "Willkommen bei TradeTeam, {name}",
+      "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "Projektgruppen, zu denen du eingeladen wirst, erscheinen in der Seitenleiste. Du kannst auch einen persönlichen Agent erstellen.",
+      "Create personal Agent": "Persönlichen Agent erstellen",
       "OpenSSH not found": "OpenSSH nicht gefunden",
       "Exposes port on all interfaces; use a wss:// proxy": "Gibt den Port auf allen Schnittstellen frei; nutze einen wss://-Proxy",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Wähle das offizielle Relay, einen eigenen Relay-Server, Tailscale oder einen SSH-Tunnel.",
@@ -30718,7 +30760,8 @@ var SHARED_ROSTER_FIELDS = [
   "resolvedViews",
   "imageLimits",
   "currentActor",
-  "teamMembers"
+  "teamMembers",
+  "messageSenders"
 ];
 function indexRoster(value, prev = null) {
   const bots = shareByIdList(value.bots ?? [], prev?.bots, prev?.byId);
@@ -46757,6 +46800,8 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-earlier-top:empty{display:none}
 .bt-earlier-top .bt-soft{height:28px;font-size:12px;padding:0 12px}
 .bt-urow{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:6px 0}
+.bt-urow.is-colleague{align-items:flex-start}
+.bt-urow.is-colleague .bt-ububble{background:var(--bt-card);color:var(--bt-ink);border:.5px solid var(--bt-line-2)}
 .bt-ububble{max-width:calc(var(--bt-msg-w) * 100%);background:var(--bt-user);color:var(--bt-user-ink);border-radius:12px;padding:7px 12px;font-size:var(--bt-content-fs,14px);line-height:var(--bt-line-height,calc(var(--bt-content-fs,14px) + 10px));box-sizing:border-box;overflow-wrap:anywhere;text-wrap:pretty;text-autospace:normal}
 .bt-ububble .bt-md,.bt-ububble a{color:inherit!important}
 .bt-ububble p{margin:0;line-height:inherit}
@@ -51622,7 +51667,7 @@ var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primit
 init_text();
 function orderedTeamEntries(roster, updatedAtOf) {
   const entries3 = [
-    ...(roster.bots ?? []).filter((bot) => bot.id !== roster.mainBotId).map((item) => ({ kind: "bot", item })),
+    ...(roster.bots ?? []).filter((bot) => bot.id !== roster.mainBotId && bot.dmBlocked !== true).map((item) => ({ kind: "bot", item })),
     ...(roster.rooms ?? []).map((item) => ({ kind: "room", item })),
     ...(roster.agents ?? []).map((item) => ({ kind: "agent", item }))
   ];
@@ -81295,14 +81340,18 @@ function CopyButton({ text }) {
   );
 }
 var clock4 = (time) => typeof time === "number" ? clockTime(time) : void 0;
+var senderOf = (source, roster) => {
+  const rpcId = source?.rpcId;
+  if (typeof rpcId !== "string" || rpcId === "") return null;
+  const memberId = roster?.messageSenders?.[rpcId] ?? (rpcId.startsWith("tt:") ? rpcId.split(":")[1] : null);
+  if (!memberId) return null;
+  return roster?.teamMembers?.find((item) => item.id === memberId) ?? null;
+};
 var viaOf2 = (source, roster) => {
   const rpcId = source?.rpcId;
   if (typeof rpcId !== "string") return void 0;
-  if (rpcId.startsWith("tt:")) {
-    const memberId = rpcId.split(":")[1];
-    const member = roster?.teamMembers?.find((item) => item.id === memberId);
-    return member?.name ? `member:${member.name}` : void 0;
-  }
+  const member = senderOf(source, roster);
+  if (member?.name) return `member:${member.name}`;
   if (rpcId.startsWith("im:")) return rpcId.split(":")[1];
   if (rpcId.startsWith("api:")) {
     const keyId = rpcId.split(":")[1];
@@ -81446,6 +81495,13 @@ function UserMessageCell({ node, sessionId, useRoster, actions, renderMessageIma
 }
 var USER_MESSAGE_CSS = `
 .bt-umsg{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:4px}
+.bt-umsg.is-colleague{flex-direction:row}
+.bt-umsg.is-colleague .bt-ustack{align-items:flex-start}
+.bt-umsg.is-colleague .bt-ubody{background:var(--bt-card);color:var(--bt-ink);border:.5px solid var(--bt-line-2)}
+.bt-upeer-head{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--bt-ink-2);padding-left:2px}
+.bt-upeer-avatar{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:var(--bt-hover);color:var(--bt-ink);font-size:11px;font-weight:600;flex:none}
+.bt-upeer-name{font-weight:600;color:var(--bt-ink)}
+.bt-upeer-role{font-size:11px;padding:0 5px;border-radius:6px;background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-ustack{min-width:0;max-width:calc(var(--bt-msg-w) * 100%);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .bt-ubody{max-width:100%;box-sizing:border-box;background:var(--bt-user);color:var(--bt-user-ink);border-radius:12px;padding:7px 12px;font-size:var(--bt-content-fs,14px);line-height:calc(var(--bt-content-fs,14px) + 10px);white-space:pre-wrap;word-break:break-word;text-wrap:pretty;text-autospace:normal}
 .bt-ubody a{color:inherit}
@@ -82278,11 +82334,22 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
   const hasRich = typeof renderUserAttachments === "function" && ((row.imageRefs?.length ?? 0) > 0 || (row.fileRefs?.length ?? 0) > 0);
   const attachments = hasRich ? renderUserAttachments(row) : null;
   const fileNames = !hasRich && Array.isArray(row.fileRefs) && row.fileRefs.length > 0 ? row.fileRefs.map((file) => file.name).filter(Boolean).join(", ") : "";
+  const sender = row.sender ?? (row.requestId ? senderOf({ rpcId: row.requestId }, roster) : null);
+  const isColleague = Boolean(sender && roster?.currentActor?.id && sender.id !== roster.currentActor.id);
+  const colleagueRole = isColleague ? sender.role === "admin" ? t("Admin") : sender.role === "lead" ? t("Project lead") : t("Member") : "";
+  const shownVia = isColleague && typeof row.via === "string" && row.via.startsWith("member:") ? void 0 : row.via;
   const showBubble = Boolean(body || code !== void 0 || !hasRich && (row.images || fileNames));
-  const hasMeta = row.via !== void 0 || showTime && Number.isFinite(row.time);
+  const hasMeta = shownVia !== void 0 || showTime && Number.isFinite(row.time);
   return (0, import_react65.createElement)(
     "div",
-    { className: "bt-urow", ...messageAnchor(row.sessionId ?? sessionId, row.turn, "prompt", sessionEventMessageId(row.seq)) },
+    { className: isColleague ? "bt-urow is-colleague" : "bt-urow", ...messageAnchor(row.sessionId ?? sessionId, row.turn, "prompt", sessionEventMessageId(row.seq)) },
+    isColleague ? (0, import_react65.createElement)(
+      "div",
+      { className: "bt-upeer-head" },
+      (0, import_react65.createElement)("span", { className: "bt-upeer-avatar", "aria-hidden": true }, (sender.name || "?").slice(0, 1).toUpperCase()),
+      (0, import_react65.createElement)("span", { className: "bt-upeer-name" }, sender.name),
+      colleagueRole ? (0, import_react65.createElement)("span", { className: "bt-upeer-role" }, colleagueRole) : null
+    ) : null,
     attachments,
     showBubble ? (0, import_react65.createElement)(
       "div",
@@ -82295,7 +82362,7 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
     hasMeta ? (0, import_react65.createElement)(
       "div",
       { className: "bt-utime", title: Number.isFinite(row.time) ? clockLabel(row.time) : void 0 },
-      row.via !== void 0 ? (0, import_react65.createElement)(ViaTag, { via: row.via }) : null,
+      shownVia !== void 0 ? (0, import_react65.createElement)(ViaTag, { via: shownVia }) : null,
       Number.isFinite(row.time) ? messageClock(row.time) : null
     ) : null
   );
@@ -86044,10 +86111,11 @@ function glideOnto(mark2, from) {
   setTimeout(land, timing.delay + GLIDE_MS + 500);
 }
 function landingPlan({ mainView, roster, isAgentSession: isAgentSession2, last }) {
-  if (!roster.ready || !roster.mainBotId) return { kind: "wait", key: "wait", nextLast: last };
+  const fallbackId = roster.mainBotId ?? roster.rooms?.[0]?.id ?? roster.bots?.find((bot2) => bot2.dmBlocked !== true)?.id ?? null;
+  if (!roster.ready || !fallbackId) return { kind: "wait", key: "wait", nextLast: last };
   const [id, blank3] = mainView.split("|");
   const bot = id === "" ? void 0 : roster.byId[id];
-  if (bot !== void 0) {
+  if (bot !== void 0 && bot.dmBlocked !== true) {
     const target = currentPart(bot);
     const nextLast = { kind: "bot", id: bot.id, botId: bot.id, sessionId: id };
     return target !== id ? { kind: "follow-bot", id: bot.id, key: `follow-bot:${bot.id}:${id}:${target}`, nextLast } : { kind: "stay", key: `stay-bot:${bot.id}:${id}`, nextLast };
@@ -86058,17 +86126,17 @@ function landingPlan({ mainView, roster, isAgentSession: isAgentSession2, last }
     const nextLast = { kind: "room", id: room2.id, roomId: room2.id, sessionId: id };
     return target !== id ? { kind: "follow-room", id: room2.id, key: `follow-room:${room2.id}:${id}:${target}`, nextLast } : { kind: "stay", key: `stay-room:${room2.id}:${id}`, nextLast };
   }
-  if (id !== "" && ((isAgentSession2?.(id) ?? roster.agentOf[id] !== void 0) || blank3 !== "1")) {
+  if (id !== "" && bot?.dmBlocked !== true && ((isAgentSession2?.(id) ?? roster.agentOf[id] !== void 0) || blank3 !== "1")) {
     return { kind: "stay", key: `stay-other:${id}`, nextLast: null };
   }
   const lastOwner = last?.kind === "room" ? roster.roomsById[last.id] : last ? roster.byId[last.botId ?? last.id] : void 0;
   const lastTarget = lastOwner === void 0 ? "" : last.kind === "room" ? lastOwner.sessionId ?? lastOwner.id : currentPart(lastOwner);
   return {
     kind: "home",
-    id: roster.mainBotId,
+    id: fallbackId,
     last,
     delay: last ? 0 : 400,
-    key: `home:${roster.mainBotId}:${last?.id ?? ""}:${last?.sessionId ?? ""}:${lastTarget}`,
+    key: `home:${fallbackId}:${last?.id ?? ""}:${last?.sessionId ?? ""}:${lastTarget}`,
     nextLast: last
   };
 }
@@ -92630,6 +92698,7 @@ var PERMISSION_CSS = `
 // src/client/group-settings.js
 var import_react85 = require("react");
 init_i18n();
+var roleTagOf = (role) => role === "admin" ? t("Admin") : role === "lead" ? t("Project lead") : t("Member");
 var ROOM_MODES = [
   ["admin", "Admin leads", "The admin answers plain messages."],
   ["everyone", "Everyone", "Every member answers in turn, admin first."]
@@ -92705,11 +92774,15 @@ function GroupTodos({ room: room2, actions }) {
   );
 }
 function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted }) {
-  const readOnly = Boolean(roster?.readOnly);
+  const tradeTeam = isTradeTeamEdition(roster);
+  const actor = roster?.currentActor ?? null;
+  const canManage = !tradeTeam || !actor || actor.role === "admin" || actor.role === "lead";
+  const readOnly = Boolean(roster?.readOnly) || !canManage;
   const [editing, setEditing] = (0, import_react85.useState)(false);
   const [editorShown, editorLeaving] = useLinger(editing && !readOnly, 120);
   const closeEditor = (0, import_react85.useCallback)(() => setEditing(false), []);
   const [adding, setAdding] = (0, import_react85.useState)(false);
+  const [addingHuman, setAddingHuman] = (0, import_react85.useState)(false);
   const [confirming, setConfirming] = (0, import_react85.useState)(false);
   (0, import_react85.useEffect)(() => {
     if (!confirming) return void 0;
@@ -92718,11 +92791,16 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   }, [confirming]);
   const members = room2.members.map((id) => roster.byId[id]).filter(Boolean);
   const outside = roster.bots.filter((bot) => !room2.members.includes(bot.id));
+  const teamMembers = Array.isArray(roster?.teamMembers) ? roster.teamMembers : [];
+  const humanIds = /* @__PURE__ */ new Set([...Array.isArray(room2.humanMembers) ? room2.humanMembers : [], ...room2.ownerId ? [room2.ownerId] : []]);
+  const humanMembers = teamMembers.filter((member) => humanIds.has(member.id));
+  const outsideHumans = teamMembers.filter((member) => !humanIds.has(member.id) && member.status !== "disabled");
   const admin = roster.byId[room2.admin];
   const mode = shownMode(room2, roster);
   const modeHint = ROOM_MODES.find(([id]) => id === mode)?.[2] ?? "";
   const update = (patch) => readOnly ? void 0 : run2(actions.updateRoom(room2.id, patch));
   const openBot = (id) => {
+    if (roster.byId[id]?.dmBlocked) return;
     actions.closeSettings();
     actions.openSession(id);
   };
@@ -92811,6 +92889,36 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     ),
     (0, import_react85.createElement)(GroupPermission, { room: room2, catalog: roster.permissions, update, disabled: readOnly }),
     (0, import_react85.createElement)(ApprovalSettings, { target: room2, group: true, roster, Card: SettingCard }),
+    tradeTeam && teamMembers.length > 0 ? (0, import_react85.createElement)(
+      SettingCard,
+      { title: t("Teammates · {count}", { count: humanMembers.length }) },
+      humanMembers.length === 0 ? (0, import_react85.createElement)("div", { className: "bt-set-row bt-gs-note" }, (0, import_react85.createElement)("span", { className: "bt-set-hint" }, t("Only workspace administrators can see this project until teammates are added."))) : humanMembers.map((member) => (0, import_react85.createElement)(
+        "div",
+        { key: member.id, className: "bt-set-row bt-bs-row bt-gs-member" },
+        (0, import_react85.createElement)(
+          "div",
+          { className: "bt-gs-who" },
+          (0, import_react85.createElement)("span", { className: "bt-upeer-avatar", "aria-hidden": true }, (member.name || "?").slice(0, 1).toUpperCase()),
+          (0, import_react85.createElement)("span", { className: "bt-row-title" }, member.name),
+          (0, import_react85.createElement)("span", { className: "bt-tag" }, roleTagOf(member.role))
+        ),
+        !readOnly && member.id !== room2.ownerId ? (0, import_react85.createElement)("button", { type: "button", className: "bt-x", "aria-label": t("Remove {name} from the group", { name: member.name }), title: t("Remove from group"), onClick: () => update({ removeHumans: [member.id] }) }, "×") : null
+      )),
+      addingHuman && !readOnly ? [
+        ...outsideHumans.map((member) => (0, import_react85.createElement)(
+          "button",
+          { key: member.id, type: "button", className: "bt-set-row bt-bs-row bt-gs-pick", onClick: () => {
+            setAddingHuman(false);
+            void update({ addHumans: [member.id] });
+          } },
+          (0, import_react85.createElement)("span", { className: "bt-upeer-avatar", "aria-hidden": true }, (member.name || "?").slice(0, 1).toUpperCase()),
+          (0, import_react85.createElement)("span", { className: "bt-set-copy" }, (0, import_react85.createElement)("span", { className: "bt-bs-label" }, `${member.name} · ${roleTagOf(member.role)}`)),
+          (0, import_react85.createElement)("span", { className: "bt-set-hint" }, t("Add"))
+        )),
+        (0, import_react85.createElement)("button", { key: "cancel", type: "button", className: "bt-set-row bt-bs-row bt-gs-add", onClick: () => setAddingHuman(false) }, t("Cancel"))
+      ] : !readOnly && outsideHumans.length > 0 ? (0, import_react85.createElement)("button", { type: "button", className: "bt-set-row bt-bs-row bt-gs-add", onClick: () => setAddingHuman(true) }, (0, import_react85.createElement)(PlusIcon), t("Add teammate")) : null,
+      (0, import_react85.createElement)("div", { className: "bt-set-row bt-gs-note" }, (0, import_react85.createElement)("span", { className: "bt-set-hint" }, t("Only added teammates and administrators can view or chat in this project group.")))
+    ) : null,
     (0, import_react85.createElement)(
       SettingCard,
       { title: t("Members · {count}", { count: members.length }) },
@@ -107422,13 +107530,17 @@ function MainBotsSection({ roster, actions, run: run2 }) {
 }
 function BotsPage({ roster, actions, run: run2 }) {
   const readOnly = Boolean(roster?.readOnly);
+  const tradeTeam = isTradeTeamEdition(roster);
+  const actor = roster?.currentActor ?? null;
+  const isAdminActor = !tradeTeam || !actor || actor.role === "admin";
+  const visibleBots = isAdminActor ? roster.bots : roster.bots.filter((bot) => bot.dmBlocked !== true);
   const newBotBtn = (0, import_react107.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "new-bot", disabled: readOnly, onClick: () => actions.openSettings("bots", "new") }, (0, import_react107.createElement)(PlusIcon), t("New Bot"));
   return [
-    (0, import_react107.createElement)(MainBotsSection, { key: "main", roster, actions, run: run2 }),
+    isAdminActor ? (0, import_react107.createElement)(MainBotsSection, { key: "main", roster, actions, run: run2 }) : null,
     (0, import_react107.createElement)(
       SettingSection,
-      { key: "bots", title: t("All Bots · {count}", { count: roster.bots.length }), action: newBotBtn, tour: "bot-list" },
-      roster.bots.map((bot) => (0, import_react107.createElement)(
+      { key: "bots", title: t("All Bots · {count}", { count: visibleBots.length }), action: newBotBtn, tour: "bot-list" },
+      visibleBots.map((bot) => (0, import_react107.createElement)(
         "button",
         { key: bot.id, type: "button", className: "bt-set-row", onClick: () => actions.openSettings("bots", bot.id) },
         (0, import_react107.createElement)(
@@ -107447,7 +107559,7 @@ function BotsPage({ roster, actions, run: run2 }) {
         (0, import_react107.createElement)("span", { className: "bt-chevron" }, (0, import_react107.createElement)(ChevronRightIcon))
       ))
     ),
-    (0, import_react107.createElement)(KeptPrivateSection, { key: "kept", roster, actions, run: run2, Section: SettingSection, Row: SettingRow })
+    isAdminActor ? (0, import_react107.createElement)(KeptPrivateSection, { key: "kept", roster, actions, run: run2, Section: SettingSection, Row: SettingRow }) : null
   ];
 }
 function GroupsPage({ roster, actions, run: run2 }) {
@@ -107652,21 +107764,24 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
     return false;
   });
   const tradeTeam = isTradeTeamEdition(roster);
-  const navGroups = tradeTeam ? TRADE_TEAM_NAV_GROUPS : NAV_GROUPS;
-  const hasProviders = actions.providers !== void 0;
+  const actor = roster?.currentActor ?? null;
+  const isAdminActor = !tradeTeam || !actor || actor.role === "admin";
+  const navGroups = tradeTeam ? isAdminActor ? TRADE_TEAM_NAV_GROUPS : TRADE_TEAM_NAV_GROUPS.filter((group) => ["team", "appearance", "about"].includes(group.id)).map((group) => group.id === "team" ? { ...group, pages: group.pages.filter(([key]) => key === "bots" || key === "members") } : group) : NAV_GROUPS;
+  const hasProviders = isAdminActor && actions.providers !== void 0;
   const hasServices = !tradeTeam && actions.deepseekServices !== void 0;
   const hasSurface = !tradeTeam && typeof actions.setSurface === "function";
   const hasAccount = !tradeTeam && hasSection(dsh, "account");
   const hasCloudAccount = !tradeTeam && typeof actions.cloudAuthStatus === "function";
   const hasAnyAccount = hasAccount || hasCloudAccount;
-  const hasWebSearch = hasSection(dsh, "web-search");
+  const hasWebSearch = isAdminActor && hasSection(dsh, "web-search");
   const hasEngineDiagnostics = !tradeTeam && hasSection(dsh, "engine-diagnostics");
   const ownWindow = dsh?.ownWindow ?? dsh === void 0;
-  const pageAvailable = (key) => (!tradeTeam || TRADE_TEAM_PAGES.has(key)) && (key !== "models" || actions.providers !== void 0) && (key !== "deepseek-services" || hasServices) && (key !== "account" || hasAnyAccount) && (key !== "web-search" || hasWebSearch) && (key !== "shortcuts" || !tradeTeam && ownWindow);
+  const memberAllowedPages = /* @__PURE__ */ new Set(["bots", "members", "appearance", "general", "about"]);
+  const pageAvailable = (key) => (!tradeTeam || TRADE_TEAM_PAGES.has(key)) && (isAdminActor || memberAllowedPages.has(key)) && (key !== "models" || hasProviders) && (key !== "deepseek-services" || hasServices) && (key !== "account" || hasAnyAccount) && (key !== "web-search" || hasWebSearch) && (key !== "shortcuts" || !tradeTeam && ownWindow);
   const groups = (0, import_react107.useMemo)(() => navGroups.map((group) => ({
     ...group,
     pages: group.pages.filter(([key]) => pageAvailable(key))
-  })).filter((group) => group.pages.length > 0), [tradeTeam, hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow]);
+  })).filter((group) => group.pages.length > 0), [tradeTeam, isAdminActor, hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow]);
   const extra = tradeTeam ? [] : dshPages(dsh);
   const [rawSectionId, rawSubTarget] = typeof id === "string" && (page === "dsh" || page === "plugins") ? id.split(":", 2) : [id, void 0];
   const legacyAccount = hasAccount && page === "dsh" && rawSectionId === "account";
@@ -107683,7 +107798,8 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
   const providerRoute = resolvedPage === "models" && hasProviders && typeof id === "string" && (id === "add" || id === "custom" || /^(?:provider|new):./.test(id)) ? id : null;
   const enginePlugins = (legacyEnginePlugins || resolvedPage === "plugins" && rawSectionId === "dsh" && !legacyDiag) && hasSection(dsh, "plugins");
   const validPage = groups.some((group) => group.pages.some(([key]) => key === resolvedPage));
-  const shown = section ? "dsh" : validPage ? resolvedPage : "overview";
+  const fallbackPage = groups[0]?.pages?.[0]?.[0] ?? "overview";
+  const shown = section ? "dsh" : validPage ? resolvedPage : fallbackPage;
   const creatingBot = shown === "bots" && id === "new";
   const bot = shown === "bots" && id && !creatingBot ? roster.byId[id] : void 0;
   const room2 = shown === "groups" && id ? roster.roomsById[id] : void 0;
@@ -107696,7 +107812,7 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
   const goBack = () => {
     pendingSettingRef.current = null;
     clearSearchHighlight();
-    actions.openSettings(depth > 0 || usageFocus ? shown : "overview");
+    actions.openSettings(depth > 0 || usageFocus ? shown : fallbackPage);
   };
   const navKey = section ? `dsh:${section.id}` : activeGroup.id;
   const lookPrefs = roster?.prefs?.appearance;
@@ -108428,7 +108544,7 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
         (0, import_react107.createElement)(
           "div",
           { className: "bt-settings-head-end" },
-          dsh ? (0, import_react107.createElement)("div", { className: "bt-settings-actions" }, dsh.renderSlot("settings.action", {})) : null,
+          dsh && isAdminActor ? (0, import_react107.createElement)("div", { className: "bt-settings-actions" }, dsh.renderSlot("settings.action", {})) : null,
           showSectionGuide ? (0, import_react107.createElement)("button", {
             type: "button",
             className: "bt-soft bt-soft-sm bt-with-icon bt-tour-trigger",
@@ -117213,7 +117329,10 @@ init_i18n();
 function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const [query, setQuery] = (0, import_react130.useState)("");
   const [picked, setPicked] = (0, import_react130.useState)([]);
-  const [group, setGroup] = (0, import_react130.useState)(mode === "group");
+  const tradeTeam = isTradeTeamEdition(roster);
+  const actor = roster?.currentActor ?? null;
+  const canCreateGroup = !tradeTeam || !actor || actor.role === "admin" || actor.role === "lead";
+  const [group, setGroup] = (0, import_react130.useState)(mode === "group" && canCreateGroup);
   const [admin, setAdmin] = (0, import_react130.useState)(null);
   const [message, setMessage] = (0, import_react130.useState)("");
   const [pasted, setPasted] = (0, import_react130.useState)(null);
@@ -117239,7 +117358,7 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const draftText = () => `${message}${pasted?.text ?? ""}`;
   const close = () => actions.closeOverlay();
   const wanted = query.trim().toLowerCase();
-  const matches2 = roster.bots.filter((bot) => !picked.includes(bot.id) && bot.id !== admin && (wanted === "" || bot.name.toLowerCase().includes(wanted) || (bot.role ?? "").toLowerCase().includes(wanted)));
+  const matches2 = roster.bots.filter((bot) => !picked.includes(bot.id) && bot.id !== admin && (group || bot.dmBlocked !== true) && (wanted === "" || bot.name.toLowerCase().includes(wanted) || (bot.role ?? "").toLowerCase().includes(wanted)));
   const choosingAdmin = group && admin === null;
   const exact = roster.bots.some((bot) => bot.name.toLowerCase() === wanted);
   const pickedBots = picked.map((id) => roster.byId[id]).filter(Boolean);
@@ -117328,12 +117447,14 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const options = [];
   if (!group && picked.length === 0 && mode !== "search" && wanted === "") {
     options.push({ key: "new", icon: (0, import_react130.createElement)(PlusIcon), label: t("Create new Bot"), run: createBot });
-    options.push({ key: "group", icon: (0, import_react130.createElement)(PeopleIcon), label: t("Create group chat"), run: () => {
-      setGroup(true);
-      setCursor(0);
-      inputRef.current?.focus();
-    } });
-    if ((roster.agents ?? []).length === 0 && actions.addAgent) {
+    if (canCreateGroup) {
+      options.push({ key: "group", icon: (0, import_react130.createElement)(PeopleIcon), label: t("Create group chat"), run: () => {
+        setGroup(true);
+        setCursor(0);
+        inputRef.current?.focus();
+      } });
+    }
+    if (!tradeTeam && (roster.agents ?? []).length === 0 && actions.addAgent) {
       options.push({ key: "agent", icon: (0, import_react130.createElement)(import_dsh_client_ui_primitives.FishLogo, { size: 16 }), label: t("Add DSH Agent"), run: () => run2(async () => {
         await actions.addAgent();
         close();
@@ -118548,7 +118669,7 @@ var import_react132 = require("react");
 init_text();
 init_i18n();
 var SHEET_EXIT_MS = 220;
-var roleTagOf = (role) => {
+var roleTagOf2 = (role) => {
   switch (role) {
     case "note":
       return t("Silent note");
@@ -118642,7 +118763,7 @@ function ExchangeDialog({ pair: pair2, paneLeft, roster, actions }) {
             load: () => actions.exchangeText(entry.id, entry.from, entry.to)
           };
           const lead = (0, import_react132.createElement)("span", { className: "bt-lead" }, (0, import_react132.createElement)(BotMark, { bot, size: 22 }));
-          const tag = roleTagOf(entry.role);
+          const tag = roleTagOf2(entry.role);
           const knownBot = roster.byId[entry.from];
           const exchangeSessionId = knownBot?.sessionId ?? knownBot?.id;
           return (0, import_react132.createElement)(

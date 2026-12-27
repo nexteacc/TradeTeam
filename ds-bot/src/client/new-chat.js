@@ -9,11 +9,15 @@ import { t } from './i18n.js'
 import { sendsOnEnter } from './enter-key.js'
 import { PasteCard, foldPastedText } from './paste-card.js'
 import { sendDraft } from './send-request.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 
 export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState([])
-  const [group, setGroup] = useState(mode === 'group')
+  const tradeTeam = isTradeTeamEdition(roster)
+  const actor = roster?.currentActor ?? null
+  const canCreateGroup = !tradeTeam || !actor || actor.role === 'admin' || actor.role === 'lead'
+  const [group, setGroup] = useState(mode === 'group' && canCreateGroup)
   // A new group chat picks its admin first, then the other members.
   const [admin, setAdmin] = useState(null)
   const [message, setMessage] = useState('')
@@ -42,7 +46,7 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const draftText = () => `${message}${pasted?.text ?? ''}`
   const close = () => actions.closeOverlay()
   const wanted = query.trim().toLowerCase()
-  const matches = roster.bots.filter(bot => !picked.includes(bot.id) && bot.id !== admin && (wanted === '' || bot.name.toLowerCase().includes(wanted) || (bot.role ?? '').toLowerCase().includes(wanted)))
+  const matches = roster.bots.filter(bot => !picked.includes(bot.id) && bot.id !== admin && (group || bot.dmBlocked !== true) && (wanted === '' || bot.name.toLowerCase().includes(wanted) || (bot.role ?? '').toLowerCase().includes(wanted)))
   const choosingAdmin = group && admin === null
   const exact = roster.bots.some(bot => bot.name.toLowerCase() === wanted)
   const pickedBots = picked.map(id => roster.byId[id]).filter(Boolean)
@@ -120,9 +124,11 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const options = []
   if (!group && picked.length === 0 && mode !== 'search' && wanted === '') {
     options.push({ key: 'new', icon: h(PlusIcon), label: t('Create new Bot'), run: createBot })
-    options.push({ key: 'group', icon: h(PeopleIcon), label: t('Create group chat'), run: () => { setGroup(true); setCursor(0); inputRef.current?.focus() } })
+    if (canCreateGroup) {
+      options.push({ key: 'group', icon: h(PeopleIcon), label: t('Create group chat'), run: () => { setGroup(true); setCursor(0); inputRef.current?.focus() } })
+    }
     // A team holds at most one DSH Agent; the entry exists only while there is none.
-    if ((roster.agents ?? []).length === 0 && actions.addAgent) {
+    if (!tradeTeam && (roster.agents ?? []).length === 0 && actions.addAgent) {
       options.push({ key: 'agent', icon: h(FishLogo, { size: 16 }), label: t('Add DSH Agent'), run: () => run(async () => { await actions.addAgent(); close() }) })
     }
   }

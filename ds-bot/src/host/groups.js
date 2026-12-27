@@ -140,17 +140,18 @@ const noticeText = (line) => {
 const presentedLine = file => `[Presented file ${file.path}${file.description ? `: ${file.description}` : ''}]`
 
 // `text` is what to show of a message line, by default what the log keeps of it.
-export const lineText = (line, text = line.text) => {
-  if (line.kind === 'lookup') return `[${speakerOf(line)} looked up its own chat${line.text ? ` for "${line.text}"` : ''}]`
-  if (line.kind === 'resumed') return `[${speakerOf(line)}'s work here was cut off when DeepSeek Harness restarted; it is picking it back up and posts when done]`
-  if (line.kind === 'cut') return `[${speakerOf(line)}'s work here was cut off by a restart again, so it stopped; ask it to go on if it still matters]`
-  if (line.kind === 'stopped') return `[The user stopped ${speakerOf(line)}'s work here]`
-  if (line.kind === 'done') return `[${speakerOf(line)} finished the work it was asked for]`
+export const lineText = (line, text = line.text, speakerLabel = undefined) => {
+  const who = speakerLabel ?? speakerOf(line)
+  if (line.kind === 'lookup') return `[${who} looked up its own chat${line.text ? ` for "${line.text}"` : ''}]`
+  if (line.kind === 'resumed') return `[${who}'s work here was cut off when DeepSeek Harness restarted; it is picking it back up and posts when done]`
+  if (line.kind === 'cut') return `[${who}'s work here was cut off by a restart again, so it stopped; ask it to go on if it still matters]`
+  if (line.kind === 'stopped') return `[The user stopped ${who}'s work here]`
+  if (line.kind === 'done') return `[${who} finished the work it was asked for]`
   if (line.kind === 'notice') return `[${noticeText(line)}]`
   const body = [text, ...(line.presented ?? []).map(presentedLine)].filter(Boolean).join('\n')
-  return `${speakerOf(line)}: ${body}`
+  return `${who}: ${body}`
 }
-const transcript = (lines, textOfLine = line => line.text, project = line => line) => lines.map(line => lineText(project(line), textOfLine(line))).join('\n')
+const transcript = (lines, textOfLine = line => line.text, project = line => line, speakerOfLine = () => undefined) => lines.map(line => lineText(project(line), textOfLine(line), speakerOfLine(line))).join('\n')
 
 // Models often echo the transcript format ("Name: …") despite the instruction.
 export const stripOwnName = (name, text) => text.replace(new RegExp(`^\\s*\\**${escapeRegExp(name)}\\**\\s*[:：]\\s*`), '').trim()
@@ -577,12 +578,62 @@ export function install(rt) {
     const shown = headOf(whole, GROUP_LINE_READ)
     return whole.length > shown.length ? `${shown}… (cut; ${whole.length} characters in all)` : shown
   }
+  const humanSpeakerLabel = (line) => {
+    if (!line || line.botId !== undefined || line.who !== 'User' || typeof line.rpcId !== 'string') return undefined
+    const sender = rt.teamAuth?.resolveSender?.(line.rpcId)
+    return sender ? rt.teamAuth.formatActorLabel(sender) : undefined
+  }
+
+  const roomHumanMembers = (room) => {
+    if (!rt.teamAuth?.getMember) return []
+    const ids = []
+    const seen = new Set()
+    const add = (id) => {
+      if (typeof id !== 'string' || id === '' || seen.has(id)) return
+      const member = rt.teamAuth.getMember(id)
+      if (!member) return
+      seen.add(id)
+      ids.push(member)
+    }
+    if (room?.ownerId) add(room.ownerId)
+    for (const id of room?.humanMembers ?? []) add(id)
+    for (const line of room?.log ?? []) {
+      if (line?.botId === undefined && line?.who === 'User' && typeof line.rpcId === 'string') {
+        const senderId = rt.teamAuth.resolveSenderId?.(line.rpcId)
+        if (senderId) add(senderId)
+      }
+    }
+    return ids
+  }
+
+  const activeHumanActorForSession = (sessionId) => {
+    if (!rt.teamAuth?.enforceHttpAuth || typeof sessionId !== 'string' || sessionId === '') return null
+    for (const room of Object.values(rt.state?.rooms ?? {})) {
+      const inRoom = room.id === sessionId
+        || rt.sessionOfRoom(room) === sessionId
+        || Object.values(room.sessions ?? {}).includes(sessionId)
+      if (!inRoom) continue
+      const log = room.log ?? []
+      for (let i = log.length - 1; i >= 0; i -= 1) {
+        const line = log[i]
+        if (line?.botId === undefined && line?.kind === undefined && line?.who === 'User' && typeof line.rpcId === 'string') {
+          const sender = rt.teamAuth.resolveSender?.(line.rpcId)
+          if (sender) return sender
+        }
+      }
+      return null
+    }
+    const bot = rt.botOf(rt.selfOf?.(sessionId) ?? sessionId)
+    if (bot?.scope === 'personal' && bot.ownerId) return rt.teamAuth.getMember?.(bot.ownerId) ?? null
+    return null
+  }
+
   const memberTranscript = (room, lines) => {
     const textOfLine = memberText(room)
     const sessionId = rt.sessionOfRoom(room)
     return lines.map(line => {
       const user = line.botId === undefined && line.kind === undefined
-      const body = lineText(projectRoomLine(room, line), textOfLine(line)).replace(
+      const body = lineText(projectRoomLine(room, line), textOfLine(line), humanSpeakerLabel(line)).replace(
         /(\r\n?|[\n\u0085\u2028\u2029])([^\S\r\n\u0085\u2028\u2029]*)(\[IM metadata\b|User:)/g,
         (match, newline, space, prefix) => user || prefix !== 'User:' ? `${newline}  ${space}${prefix}` : match,
       )
@@ -869,12 +920,14 @@ export function install(rt) {
       const mentions = record.mentionRefs === undefined ? {} : { mentionRefs: record.mentionRefs }
       if (record.botId === undefined) {
         const requestId = typeof record.rpcId === 'string' && record.rpcId.trim() !== '' ? record.rpcId.trim() : undefined
+        const sender = requestId ? rt.teamAuth?.resolveSender?.(requestId) : null
         return {
           kind: 'user',
           text: record.text,
           time,
           ...mentions,
           ...(record.via ? { via: record.via } : {}),
+          ...(sender ? { sender: { id: sender.id, name: sender.name, role: sender.role } } : {}),
           ...(requestId === undefined ? {} : { requestId }),
           ...(requestId !== undefined && persisted === true ? { durable: true } : {}),
         }
@@ -4027,7 +4080,7 @@ export function install(rt) {
   }
 
   Object.assign(rt, {
-    keepGroupLine, dropGroupLines, groupRows, groupRowsView: rowsView, groupRelayReplies, groupSearch, projectRoomLine,
+    keepGroupLine, dropGroupLines, groupRows, groupRowsView: rowsView, groupRelayReplies, groupSearch, projectRoomLine, activeHumanActorForSession,
     findRoomLedgerRpc, roomLedgerGen, pruneCommittedRoomInbox,
     isRoomIdentityCancelled: (roomOrSid, identity) => {
       const resolvedId = typeof roomOrSid === 'string'
@@ -6827,7 +6880,10 @@ export function install(rt) {
         ? 'This is a delegated request. Your final answer goes back to its caller. Names in your progress or answer do not call other members; use delegate_work to assign a separate task.'
         : undefined
     const instructions = overrideInstructions ?? ROOM_CALLS
-    const membersList = `Members: the user${peers.length ? `, ${peers.join(', ')}` : ''} and you${leads ? ' (admin)' : ''}.`
+    const humanMembers = rt.teamAuth?.enforceHttpAuth === true ? roomHumanMembers(room) : []
+    const membersList = rt.teamAuth?.enforceHttpAuth === true
+      ? `Members: Humans: ${humanMembers.length > 0 ? humanMembers.map(h => rt.teamAuth.formatActorLabel(h)).join(', ') : 'the team'}. Agents: ${peers.length ? `${peers.join(', ')} and ` : ''}you${leads ? ' (admin)' : ''}.`
+      : `Members: the user${peers.length ? `, ${peers.join(', ')}` : ''} and you${leads ? ' (admin)' : ''}.`
     const members = `${membersList} ${instructions}`
     const noticeText = room.notice ?? ''
     const notice = noticeText ? `Group notice (shared instructions for every member):\n${noticeText}` : ''
@@ -6904,7 +6960,7 @@ export function install(rt) {
         ? `Earlier in the group, before this round (context only):\n${omittedNotice ? `${omittedNotice}\n` : ''}${memberTranscript(room, earlier)}`
         : omittedNotice,
       owed.length ? `Results of the work you asked for that the lines here leave out (oldest first):\n${owed.map(result => (result.line
-        ? transcript([result.line], memberText(room), line => projectRoomLine(room, line))
+        ? transcript([result.line], memberText(room), line => projectRoomLine(room, line), humanSpeakerLabel)
         : `[${result.name}'s result, message #${result.seq}, is not available here; read_group_chat with seq ${result.seq} reads it]`)).join('\n')}` : '',
       quiet.length ? `Finished without a closing message: ${quiet.join(' and ')}. What they said while they worked is their result; read_group_chat reads it.` : '',
       current.length
@@ -10035,7 +10091,7 @@ export function install(rt) {
       if (args.seq !== undefined) {
         const seq = Number(args.seq)
         const line = room.log.find(entry => entry.seq === seq)
-        if (line !== undefined) return lineText(projectRoomLine(room, line), memberText(room)(line))
+        if (line !== undefined) return lineText(projectRoomLine(room, line), memberText(room)(line), humanSpeakerLabel(line))
         let kept = await rt.groupLine(room.id, seq).catch(() => undefined)
         let unrecovered
         if (kept === undefined && Number.isInteger(seq) && seq >= 1 && seq <= room.seq) {
@@ -10091,7 +10147,7 @@ export function install(rt) {
         const hasMore = collected.length > ROOM_READ_MAX
         const page = collected.slice(0, ROOM_READ_MAX).reverse()
         if (page.length === 0) return `No earlier messages in "${room.name}" before #${before}.`
-        const body = page.map(line => `#${line.seq} ${lineText(projectRoomLine(room, line), short(line))}`).join('\n')
+        const body = page.map(line => `#${line.seq} ${lineText(projectRoomLine(room, line), short(line), humanSpeakerLabel(line))}`).join('\n')
         const footer = hasMore ? `\n(Older messages exist; pass before_seq: ${page[0].seq} to read earlier.)` : ''
         return `Earlier in "${room.name}" before #${before} (oldest first):\n${body}${footer}`
       }
@@ -10118,7 +10174,7 @@ export function install(rt) {
         }
       }
       const footer = hasEarlier ? `\n(Showing messages #${lines[0].seq}–#${lines.at(-1).seq}; pass before_seq: ${lines[0].seq} to read earlier.)` : ''
-      return `Latest in "${room.name}" (oldest first):\n${transcript(lines, short, line => projectRoomLine(room, line))}${footer}`
+      return `Latest in "${room.name}" (oldest first):\n${transcript(lines, short, line => projectRoomLine(room, line), humanSpeakerLabel)}${footer}`
     },
   }))
 

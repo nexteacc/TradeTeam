@@ -4132,5 +4132,12 @@ const HOST_ZH = {
   'At least 6 characters': '至少 6 位字符',
   'Create administrator account': '创建管理员账号',
   'Join workspace': '加入团队工作台',
+  'Teammates · {count}': '项目成员 · {count}',
+  'Only workspace administrators can see this project until teammates are added.': '在添加项目成员前，只有管理员可见此项目群。',
+  'Add teammate': '添加成员',
+  'Only added teammates and administrators can view or chat in this project group.': '仅已加入的项目成员与管理员可查看和参与此项目群。',
+  'Welcome to TradeTeam, {name}': '欢迎加入 TradeTeam，{name}',
+  'Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.': '你被邀请加入的项目群会显示在左侧边栏；你也可以先创建一个属于自己的个人 Agent。',
+  'Create personal Agent': '创建个人 Agent',
 }
 Object.assign(ZH, HOST_ZH)

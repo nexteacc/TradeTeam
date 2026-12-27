@@ -2087,10 +2087,14 @@ function glideOnto(mark, from) {
 // view. Returning a primitive key lets `useLandOnMainBot` depend on the actual landing
 // target instead of re-firing on every unrelated roster poll.
 export function landingPlan({ mainView, roster, isAgentSession, last }) {
-  if (!roster.ready || !roster.mainBotId) return { kind: 'wait', key: 'wait', nextLast: last }
+  const fallbackId = roster.mainBotId
+    ?? roster.rooms?.[0]?.id
+    ?? roster.bots?.find(bot => bot.dmBlocked !== true)?.id
+    ?? null
+  if (!roster.ready || !fallbackId) return { kind: 'wait', key: 'wait', nextLast: last }
   const [id, blank] = mainView.split('|')
   const bot = id === '' ? undefined : roster.byId[id]
-  if (bot !== undefined) {
+  if (bot !== undefined && bot.dmBlocked !== true) {
     const target = currentPart(bot)
     const nextLast = { kind: 'bot', id: bot.id, botId: bot.id, sessionId: id }
     return target !== id
@@ -2106,17 +2110,17 @@ export function landingPlan({ mainView, roster, isAgentSession, last }) {
       : { kind: 'stay', key: `stay-room:${room.id}:${id}`, nextLast }
   }
   // A DSH Agent Session, blank or not, is a real destination: it stays.
-  if (id !== '' && ((isAgentSession?.(id) ?? roster.agentOf[id] !== undefined) || blank !== '1')) {
+  if (id !== '' && bot?.dmBlocked !== true && ((isAgentSession?.(id) ?? roster.agentOf[id] !== undefined) || blank !== '1')) {
     return { kind: 'stay', key: `stay-other:${id}`, nextLast: null }
   }
   const lastOwner = last?.kind === 'room' ? roster.roomsById[last.id] : last ? roster.byId[last.botId ?? last.id] : undefined
   const lastTarget = lastOwner === undefined ? '' : (last.kind === 'room' ? (lastOwner.sessionId ?? lastOwner.id) : currentPart(lastOwner))
   return {
     kind: 'home',
-    id: roster.mainBotId,
+    id: fallbackId,
     last,
     delay: last ? 0 : 400,
-    key: `home:${roster.mainBotId}:${last?.id ?? ''}:${last?.sessionId ?? ''}:${lastTarget}`,
+    key: `home:${fallbackId}:${last?.id ?? ''}:${last?.sessionId ?? ''}:${lastTarget}`,
     nextLast: last,
   }
 }

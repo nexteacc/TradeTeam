@@ -164,7 +164,31 @@ function createAuthStore(dbPath, workspaceRoot) {
       used_at INTEGER,
       revoked_at INTEGER
     );
+    CREATE TABLE IF NOT EXISTS message_senders (
+      rpc_id TEXT PRIMARY KEY,
+      actor_id TEXT NOT NULL,
+      session_id TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_message_senders_created ON message_senders(created_at DESC);
   `)
+
+  const insertMessageSenderStmt = db.prepare(`
+    INSERT OR REPLACE INTO message_senders (rpc_id, actor_id, session_id, created_at)
+    VALUES (?, ?, ?, ?)
+  `)
+  const findMessageSenderStmt = db.prepare('SELECT actor_id FROM message_senders WHERE rpc_id = ?')
+  const listRecentSendersStmt = db.prepare('SELECT rpc_id, actor_id FROM message_senders ORDER BY created_at DESC LIMIT ?')
+  const senderCache = new Map()
+  const MAX_SENDER_CACHE = 2000
+  const cacheSender = (rpcId, actorId) => {
+    if (senderCache.has(rpcId)) senderCache.delete(rpcId)
+    senderCache.set(rpcId, actorId)
+    if (senderCache.size > MAX_SENDER_CACHE) {
+      const oldest = senderCache.keys().next().value
+      if (oldest !== undefined) senderCache.delete(oldest)
+    }
+  }
 
   const countUsersStmt = db.prepare('SELECT COUNT(*) AS cnt FROM users')
   const countActiveAdminsStmt = db.prepare("SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin' AND status = 'active'")
@@ -378,6 +402,50 @@ function createAuthStore(dbPath, workspaceRoot) {
   const getMember = id => publicUser(getUserByIdStmt.get(String(id ?? '')))
   const close = () => { try { db.close() } catch { /* already closed */ } }
 
+  const recordMessageSender = (rpcId, actorId, sessionId = '') => {
+    const cleanRpc = typeof rpcId === 'string' ? rpcId.trim() : ''
+    const cleanActor = typeof actorId === 'string' ? actorId.trim() : ''
+    if (cleanRpc === '' || cleanActor === '') return
+    cacheSender(cleanRpc, cleanActor)
+    try {
+      insertMessageSenderStmt.run(cleanRpc, cleanActor, typeof sessionId === 'string' ? sessionId : '', Date.now())
+    } catch { /* best-effort attribution log */ }
+  }
+
+  const resolveSenderId = (rpcId) => {
+    if (typeof rpcId !== 'string' || rpcId.trim() === '') return null
+    const cleanRpc = rpcId.trim()
+    if (senderCache.has(cleanRpc)) return senderCache.get(cleanRpc)
+    if (cleanRpc.startsWith('tt:')) {
+      const legacyId = cleanRpc.split(':')[1]
+      if (legacyId) {
+        cacheSender(cleanRpc, legacyId)
+        return legacyId
+      }
+    }
+    const row = findMessageSenderStmt.get(cleanRpc)
+    if (row?.actor_id) {
+      cacheSender(cleanRpc, row.actor_id)
+      return row.actor_id
+    }
+    return null
+  }
+
+  const resolveSender = (rpcId) => {
+    const id = resolveSenderId(rpcId)
+    return id ? getMember(id) : null
+  }
+
+  const recentMessageSenders = (limit = 600) => {
+    const capped = Math.max(1, Math.min(2000, Number(limit) || 600))
+    const rows = listRecentSendersStmt.all(capped)
+    const map = {}
+    for (const row of rows) {
+      if (row?.rpc_id && row?.actor_id) map[row.rpc_id] = row.actor_id
+    }
+    return map
+  }
+
   return {
     isInitialized,
     setupInitialAdmin,
@@ -392,8 +460,152 @@ function createAuthStore(dbPath, workspaceRoot) {
     listPublicMembers,
     listPendingInvites,
     getMember,
+    recordMessageSender,
+    resolveSenderId,
+    resolveSender,
+    recentMessageSenders,
     close,
   }
+}
+
+export const isAdmin = actor => actor?.role === 'admin'
+export const isLeadOrAdmin = actor => actor?.role === 'admin' || actor?.role === 'lead'
+
+export function formatActorLabel(actor) {
+  if (!actor || typeof actor !== 'object') return 'User'
+  const roleTag = actor.role === 'admin' ? 'Admin' : actor.role === 'lead' ? 'Lead' : 'Member'
+  return `${actor.name} (${roleTag})`
+}
+
+// Personal Agents are strictly private to their owner. Company Agents remain in
+// roster metadata so group chats can render avatars, mentions, and speaker headers.
+export function canViewBot(actor, bot) {
+  if (!actor || !bot) return true
+  if (bot.scope === 'personal') return bot.ownerId === actor.id
+  return true
+}
+
+// Company Agents (Chief, Sourcing, etc.) collaborate with non-admin employees inside
+// project group chats; only administrators DM company Agents directly. Personal Agents
+// are strictly private to their owner.
+export function canMessageBotDirect(actor, bot, mainBotIds = []) {
+  if (!actor || !bot) return true
+  if (bot.scope === 'personal') return bot.ownerId === actor.id
+  if (Array.isArray(mainBotIds) && mainBotIds.includes(bot.id)) return isAdmin(actor)
+  return isAdmin(actor)
+}
+
+export function canManageBot(actor, bot) {
+  if (!actor || !bot) return true
+  if (bot.scope === 'personal') return bot.ownerId === actor.id
+  return isAdmin(actor)
+}
+
+// Project groups use whitelist visibility: admins see every project group; leads and
+// members only see groups they own or have been explicitly added to.
+export function canViewRoom(actor, room) {
+  if (!actor || !room) return true
+  if (isAdmin(actor)) return true
+  if (room.ownerId && room.ownerId === actor.id) return true
+  return Array.isArray(room.humanMembers) && room.humanMembers.includes(actor.id)
+}
+
+export function canCreateRoom(actor) {
+  if (!actor) return true
+  return isLeadOrAdmin(actor)
+}
+
+export function canManageRoom(actor, room) {
+  if (!actor || !room) return true
+  if (isAdmin(actor)) return true
+  if (actor.role === 'lead') return canViewRoom(actor, room)
+  return false
+}
+
+const ADMIN_ONLY_ENDPOINTS = new Set([
+  'set-main',
+  'private-release',
+  'provider-key',
+  'provider-add',
+  'provider-detail',
+  'provider-save',
+  'provider-remove',
+  'default-model',
+  'default-effort',
+  'default-preset',
+  'secret-set',
+  'secret-allow',
+  'secret-cancel',
+  'secret-update',
+  'secret-delete',
+  'secret-store',
+  'secret-unlock',
+  'secret-encrypt',
+  'secret-decrypt',
+  'secret-refresh-external',
+  'plugin-install',
+  'plugin-uninstall',
+  'plugin-toggle',
+  'plugin-enable',
+  'plugin-disable',
+  'plugin-update',
+  'plugin-source-add',
+  'plugin-source-remove',
+  'plugin-config',
+  'capability-save',
+  'capability-delete',
+  'pack-save',
+  'pack-delete',
+  'bot-capability',
+  'web-search-save',
+  'web-search-test',
+  'team-workspace',
+  'section-save',
+  'section-order',
+  'section-delete',
+  'schedule-enable',
+  'schedule-create',
+  'schedule-delete',
+  'schedule-pause',
+  'im-connect',
+  'im-disconnect',
+  'im-save',
+  'im-delete',
+  'im-test',
+  'api-token-create',
+  'api-token-revoke',
+  'backup',
+  'restore',
+  'export',
+  'import',
+  'update-install',
+  'add-agent',
+  'remove-agent',
+  'prefs',
+  'set-prefs',
+])
+
+const ADMIN_ONLY_PREFIXES = [
+  'provider-key',
+  'provider-add',
+  'provider-save',
+  'provider-remove',
+  'secret-',
+  'connector-',
+  'mail-',
+  'im-',
+  'api-',
+  'schedule-',
+  'plugin-install',
+  'plugin-uninstall',
+  'plugin-source-',
+  'script-schedule-',
+]
+
+export function isAdminOnlyEndpoint(endpoint) {
+  if (typeof endpoint !== 'string' || endpoint === '') return false
+  if (ADMIN_ONLY_ENDPOINTS.has(endpoint)) return true
+  return ADMIN_ONLY_PREFIXES.some(prefix => endpoint.startsWith(prefix))
 }
 
 function sessionCookieHeader(token, request, clear = false) {
@@ -643,6 +855,16 @@ export function install(rt) {
     workspaceRoot,
     resolveRequest,
     handleHttp,
+    isAdmin,
+    isLeadOrAdmin,
+    formatActorLabel,
+    canViewBot,
+    canMessageBotDirect,
+    canManageBot,
+    canViewRoom,
+    canCreateRoom,
+    canManageRoom,
+    isAdminOnlyEndpoint,
     ...store,
   }
 

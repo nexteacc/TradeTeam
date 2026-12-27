@@ -4,7 +4,19 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { install as installChannel } from '../src/host/channel.js'
-import { install as installTeamAuth, hashPassword, verifyPassword } from '../src/host/team-auth.js'
+import {
+  install as installTeamAuth,
+  hashPassword,
+  verifyPassword,
+  canViewBot,
+  canMessageBotDirect,
+  canManageBot,
+  canViewRoom,
+  canCreateRoom,
+  canManageRoom,
+  isAdminOnlyEndpoint,
+  formatActorLabel,
+} from '../src/host/team-auth.js'
 import { fakeContext } from './fake-ctx.js'
 
 function createTeamAuthFixture(t) {
@@ -50,14 +62,34 @@ function createTeamAuthFixture(t) {
     config: { edition: 'trade-team', workspaceRoot },
     readOnly: () => undefined,
     phoneServe: () => {},
-    state: { version: 1, revision: 1, mainBotIds: [], bots: {}, rooms: {}, prefs: {}, agents: {}, questions: {}, views: {}, exchangeTurns: {} },
+    state: {
+      version: 1,
+      revision: 1,
+      mainBotIds: ['chief-1'],
+      bots: {
+        'chief-1': { id: 'chief-1', name: 'Chief', role: 'Chief of Staff', scope: 'company' },
+        'sourcing-1': { id: 'sourcing-1', name: 'Sourcing', role: 'Sourcing', scope: 'company' },
+      },
+      rooms: {
+        'room-1': { id: 'room-1', name: '胡桃夹子采购', members: ['chief-1', 'sourcing-1'], admin: 'chief-1', humanMembers: [] },
+        'room-secret': { id: 'room-secret', name: '保密项目', members: ['chief-1', 'sourcing-1'], admin: 'chief-1', humanMembers: [] },
+      },
+      prefs: {},
+      agents: {},
+      questions: {},
+      views: {},
+      exchangeTurns: {},
+    },
     chatOwners: new Map(),
     groupOwners: new Map(),
     pastOwners: new Map(),
-    botOf: () => undefined,
-    roomOf: () => undefined,
-    selfOf: () => undefined,
-    chatOf: () => undefined,
+    isMain: id => rt.state.mainBotIds.includes(id),
+    botOf: id => rt.state.bots[id],
+    roomOf: id => rt.state.rooms[id],
+    selfOf: id => (rt.state.bots[id] ? id : undefined),
+    chatOf: id => id,
+    sessionOfRoom: room => room.id,
+    projectRoomLine: (_room, line) => line,
     bootstrap: async () => {},
     catalog: async () => [],
     cachedCatalog: () => [],
@@ -217,11 +249,36 @@ test('full multi-human auth lifecycle: setup -> 401 gate -> invite -> member 403
   })
   assert.equal(reuse.status, 400)
 
-  // 5. Same server sees Max vs 小王 per browser cookie, and blocks member admin mutations with 403.
-  const wangState = await f.botReq('state', {}, wangCookie)
-  assert.equal(wangState.status, 200)
-  assert.equal(wangState.json.value.currentActor.id, wangId)
-  assert.equal(wangState.json.value.teamMembers.length, 2)
+  // 5. Same server sees Max vs 小王 per browser cookie, and enforces RBAC + visibility.
+  const maxView = await f.botReq('state', {}, maxCookie)
+  assert.equal(maxView.json.value.mainBotId, 'chief-1')
+  assert.equal(maxView.json.value.rooms.length, 2)
+
+  // Before adding 小王 to room-1, 小王 sees 0 rooms (whitelist) and cannot DM Chief (mainBotId=null, dmBlocked=true).
+  const wangStateBefore = await f.botReq('state', {}, wangCookie)
+  assert.equal(wangStateBefore.status, 200)
+  assert.equal(wangStateBefore.json.value.currentActor.id, wangId)
+  assert.equal(wangStateBefore.json.value.teamMembers.length, 2)
+  assert.equal(wangStateBefore.json.value.mainBotId, null)
+  assert.equal(wangStateBefore.json.value.rooms.length, 0)
+  assert.equal(wangStateBefore.json.value.bots.find(b => b.id === 'chief-1')?.dmBlocked, true)
+
+  // Member cannot DM Chief, cannot send to non-whitelisted room, cannot call admin endpoints, cannot create/delete groups.
+  const dmChief = await f.botReq('send', { sessionId: 'chief-1', text: '私聊Chief', requestId: 'req-chief' }, wangCookie)
+  assert.equal(dmChief.status, 403)
+  assert.equal(dmChief.json.error?.code, 'bot/forbidden')
+
+  const sendHiddenRoom = await f.botReq('send', { sessionId: 'room-1', text: '越权发群', requestId: 'req-hidden' }, wangCookie)
+  assert.equal(sendHiddenRoom.status, 403)
+
+  const forbiddenProvider = await f.botReq('provider-key', { route: 'deepseek', key: 'fake' }, wangCookie)
+  assert.equal(forbiddenProvider.status, 403)
+
+  const forbiddenCreateRoom = await f.botReq('create-room', { members: ['chief-1', 'sourcing-1'] }, wangCookie)
+  assert.equal(forbiddenCreateRoom.status, 403)
+
+  const forbiddenUpdateCompanyBot = await f.botReq('update-bot', { id: 'sourcing-1', name: 'Hacked' }, wangCookie)
+  assert.equal(forbiddenUpdateCompanyBot.status, 403)
 
   const forbiddenInvite = await f.botReq('team-invite-create', { role: 'admin' }, wangCookie)
   assert.equal(forbiddenInvite.status, 403)
@@ -231,11 +288,21 @@ test('full multi-human auth lifecycle: setup -> 401 gate -> invite -> member 403
   assert.equal(forbiddenUpdate.status, 403)
   assert.equal(forbiddenUpdate.json.error?.code, 'bot/forbidden')
 
-  // 6. Human sends stamp actor ID into requestId (`tt:<actorId>:...`).
+  // 6. Add 小王 to room-1 whitelist: 小王 now sees ONLY room-1 (not room-secret) and sends with untouched requestId!
+  f.rt.state.rooms['room-1'].humanMembers = [maxId, wangId]
+  const wangStateAfter = await f.botReq('state', {}, wangCookie)
+  assert.equal(wangStateAfter.json.value.rooms.length, 1)
+  assert.equal(wangStateAfter.json.value.rooms[0].id, 'room-1')
+
   const sendRes = await f.botReq('send', { sessionId: 'room-1', text: '收到工厂报价', requestId: 'req-1' }, wangCookie)
   assert.equal(sendRes.status, 200)
   assert.equal(f.sentPayloads.length, 1)
-  assert.equal(f.sentPayloads[0].requestId, `tt:${wangId}:req-1`)
+  // Critical: requestId must NOT be rewritten so optimistic "Sending…" rows reconcile 1-for-1 without duplicates!
+  assert.equal(f.sentPayloads[0].requestId, 'req-1')
+  assert.equal(f.rt.teamAuth.resolveSender('req-1')?.id, wangId)
+  assert.equal(f.rt.teamAuth.resolveSender(`tt:${wangId}:legacy-1`)?.id, wangId)
+  const stateWithSender = await f.botReq('state', {}, maxCookie)
+  assert.equal(stateWithSender.json.value.messageSenders['req-1'], wangId)
 
   // 7. Admin cannot demote the last active admin, and disabling 小王 immediately kills 小王's session.
   const selfDemote = await f.botReq('team-member-update', { id: maxId, role: 'member' }, maxCookie)
@@ -254,4 +321,51 @@ test('full multi-human auth lifecycle: setup -> 401 gate -> invite -> member 403
   assert.equal(out.status, 200)
   const maxAfterLogout = await f.botReq('state', {}, maxCookie)
   assert.equal(maxAfterLogout.status, 401)
+})
+
+test('TradeTeam RBAC policy helpers enforce personal Agent scope, Chief DM lock, and group whitelist', () => {
+  const admin = { id: 'u_admin', name: 'Max', role: 'admin' }
+  const lead = { id: 'u_lead', name: 'Chen', role: 'lead' }
+  const member = { id: 'u_mem', name: 'Liu', role: 'member' }
+  const chief = { id: 'b_chief', name: 'Chief', scope: 'company' }
+  const sourcing = { id: 'b_src', name: 'Sourcing', scope: 'company' }
+  const liuPersonal = { id: 'b_p1', name: 'Liu助理', scope: 'personal', ownerId: 'u_mem' }
+  const room = { id: 'r_1', ownerId: 'u_admin', humanMembers: ['u_admin', 'u_lead'] }
+
+  assert.equal(formatActorLabel(admin), 'Max (Admin)')
+  assert.equal(formatActorLabel(lead), 'Chen (Lead)')
+  assert.equal(formatActorLabel(member), 'Liu (Member)')
+
+  // Company Agents DM: admin only (non-admin collaborates with company Agents inside project groups).
+  assert.equal(canMessageBotDirect(admin, chief, ['b_chief']), true)
+  assert.equal(canMessageBotDirect(lead, chief, ['b_chief']), false)
+  assert.equal(canMessageBotDirect(member, chief, ['b_chief']), false)
+  assert.equal(canMessageBotDirect(admin, sourcing, ['b_chief']), true)
+  assert.equal(canMessageBotDirect(member, sourcing, ['b_chief']), false)
+
+  // Personal Agent: strictly private to owner (even invisible to admin and other members).
+  assert.equal(canViewBot(member, liuPersonal), true)
+  assert.equal(canViewBot(admin, liuPersonal), false)
+  assert.equal(canViewBot(lead, liuPersonal), false)
+  assert.equal(canManageBot(member, liuPersonal), true)
+  assert.equal(canManageBot(member, sourcing), false)
+  assert.equal(canManageBot(admin, sourcing), true)
+
+  // Group whitelist & management.
+  assert.equal(canViewRoom(admin, room), true)
+  assert.equal(canViewRoom(lead, room), true)
+  assert.equal(canViewRoom(member, room), false)
+  assert.equal(canCreateRoom(admin), true)
+  assert.equal(canCreateRoom(lead), true)
+  assert.equal(canCreateRoom(member), false)
+  assert.equal(canManageRoom(admin, room), true)
+  assert.equal(canManageRoom(lead, room), true)
+  assert.equal(canManageRoom(member, room), false)
+
+  // Admin-only endpoints.
+  assert.equal(isAdminOnlyEndpoint('provider-key'), true)
+  assert.equal(isAdminOnlyEndpoint('secret-set'), true)
+  assert.equal(isAdminOnlyEndpoint('set-main'), true)
+  assert.equal(isAdminOnlyEndpoint('send'), false)
+  assert.equal(isAdminOnlyEndpoint('state'), false)
 })

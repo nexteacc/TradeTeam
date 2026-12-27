@@ -15,6 +15,8 @@ export interface HostRuntime {
   /** @owner src/host/secrets.js */
   actionableGroupSecretSession: any
   /** @owner src/host/groups.js */
+  activeHumanActorForSession: any
+  /** @owner src/host/groups.js */
   activeRoomBatchKey: any
   /** @owner src/host/turns.js */
   activeRoomSubagentTurn: any

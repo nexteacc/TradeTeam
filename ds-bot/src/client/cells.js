@@ -35,7 +35,7 @@ import { HoverTip, createHoverGroup } from './ui/hover.js'
 import { measureScrollFade } from './ui/scroll-fade.js'
 import { BtwCardView } from './btw.js'
 import { partIndexOf, withBtwRows } from './btw-model.js'
-import { EarlierUserAttachments, PresentedFiles, ViaTag } from './user-message.js'
+import { EarlierUserAttachments, PresentedFiles, senderOf, ViaTag } from './user-message.js'
 import { botReactionIdentity, firstPendingLegacyKey, postReactionIdentity, readReactionsFor } from './reaction-key.js'
 import { layoutOf, thinkingShown } from './themes.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
@@ -861,9 +861,19 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
   const fileNames = !hasRich && Array.isArray(row.fileRefs) && row.fileRefs.length > 0
     ? row.fileRefs.map(file => file.name).filter(Boolean).join(', ')
     : ''
+  const sender = row.sender ?? (row.requestId ? senderOf({ rpcId: row.requestId }, roster) : null)
+  const isColleague = Boolean(sender && roster?.currentActor?.id && sender.id !== roster.currentActor.id)
+  const colleagueRole = isColleague
+    ? (sender.role === 'admin' ? t('Admin') : sender.role === 'lead' ? t('Project lead') : t('Member'))
+    : ''
+  const shownVia = isColleague && typeof row.via === 'string' && row.via.startsWith('member:') ? undefined : row.via
   const showBubble = Boolean(body || code !== undefined || (!hasRich && (row.images || fileNames)))
-  const hasMeta = row.via !== undefined || (showTime && Number.isFinite(row.time))
-  return h('div', { className: 'bt-urow', ...messageAnchor(row.sessionId ?? sessionId, row.turn, 'prompt', sessionEventMessageId(row.seq)) },
+  const hasMeta = shownVia !== undefined || (showTime && Number.isFinite(row.time))
+  return h('div', { className: isColleague ? 'bt-urow is-colleague' : 'bt-urow', ...messageAnchor(row.sessionId ?? sessionId, row.turn, 'prompt', sessionEventMessageId(row.seq)) },
+    isColleague ? h('div', { className: 'bt-upeer-head' },
+      h('span', { className: 'bt-upeer-avatar', 'aria-hidden': true }, (sender.name || '?').slice(0, 1).toUpperCase()),
+      h('span', { className: 'bt-upeer-name' }, sender.name),
+      colleagueRole ? h('span', { className: 'bt-upeer-role' }, colleagueRole) : null) : null,
     attachments,
     showBubble ? h('div', { className: 'bt-ububble', 'data-folded': folded || undefined, 'data-text-interaction-source': body || code !== undefined ? '' : undefined },
       control ? h('div', { className: 'bt-fold-body' }, area) : area,
@@ -871,7 +881,7 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
       !hasRich && row.images ? h('span', { className: 'bt-uimages', 'data-text-interaction-exclude': '' }, row.images === 1 ? t('1 image') : t('{count} images', { count: row.images })) : null,
       fileNames ? h('span', { className: 'bt-uimages', 'data-text-interaction-exclude': '' }, fileNames) : null) : null,
     hasMeta ? h('div', { className: 'bt-utime', title: Number.isFinite(row.time) ? clockLabel(row.time) : undefined },
-      row.via !== undefined ? h(ViaTag, { via: row.via }) : null,
+      shownVia !== undefined ? h(ViaTag, { via: shownVia }) : null,
       Number.isFinite(row.time) ? messageClock(row.time) : null) : null)
 }
 

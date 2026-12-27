@@ -1491,6 +1491,10 @@ export function install(rt) {
     async execute(args, exec) {
       await rt.load()
       if (!rt.isMain(rt.selfOf(exec.agent?.id))) return 'Only the Main Bot can create Bots. Ask the Main Bot instead.'
+      const triggeringHuman = rt.activeHumanActorForSession?.(exec.agent?.id)
+      if (triggeringHuman && !rt.teamAuth?.isAdmin?.(triggeringHuman)) {
+        return `Permission denied: ${triggeringHuman.name} (${triggeringHuman.role}) is not a workspace administrator. Only an administrator can create company Agents.`
+      }
       const badRole = roleProblem(args.role)
       if (badRole) return `Could not create the Bot: ${badRole}`
       try {
@@ -1533,6 +1537,10 @@ export function install(rt) {
       const bot = args.bot ? rt.findBot(args.bot) : caller
       if (bot === undefined) return `No Bot named ${args.bot}.`
       if (bot.id !== caller.id && !rt.isMain(self)) return 'Only a Main Bot can change another Bot. Leave out bot to change yourself, or ask a Main Bot with delegate_work.'
+      const triggeringHuman = rt.activeHumanActorForSession?.(exec.agent?.id)
+      if (triggeringHuman && !rt.teamAuth?.canManageBot?.(triggeringHuman, bot)) {
+        return `Permission denied: ${triggeringHuman.name} (${triggeringHuman.role}) cannot modify company Agent ${bot.name}. Only a workspace administrator can make this change.`
+      }
       const badRole = roleProblem(args.role)
       if (badRole) return `Could not update the Bot: ${badRole} Nothing was changed.`
       try {
@@ -1736,6 +1744,10 @@ export function install(rt) {
       await rt.load()
       const self = rt.selfOf(exec.agent?.id)
       if (!rt.isMain(self)) return 'Only a Main Bot can create group chats. Ask a Main Bot instead.'
+      const triggeringHuman = rt.activeHumanActorForSession?.(exec.agent?.id)
+      if (triggeringHuman && !rt.teamAuth?.canCreateRoom?.(triggeringHuman)) {
+        return `Permission denied: ${triggeringHuman.name} (${triggeringHuman.role}) cannot create project groups. Ask an administrator or project lead.`
+      }
       const { bots, unknown } = resolveBots(args.members)
       if (unknown.length > 0) return `No Bot named ${unknown.join(', ')}. Team: ${teamNames()}`
       const admin = args.admin ? rt.findBot(args.admin) : rt.botOf(self)
@@ -1777,6 +1789,10 @@ export function install(rt) {
       if (rt.botOf(self) === undefined) return 'Only Bots on the team can use update_group.'
       const { room, error } = pickRoom(args.group, self)
       if (error) return error
+      const triggeringHuman = rt.activeHumanActorForSession?.(exec.agent?.id)
+      if (triggeringHuman && !rt.teamAuth?.canManageRoom?.(triggeringHuman, room)) {
+        return `Permission denied: ${triggeringHuman.name} (${triggeringHuman.role}) cannot modify project group "${room.name}". Ask an administrator or project lead.`
+      }
       const moving = typeof args.work_dir === 'string'
       if ((moving || args.extra_dirs !== undefined) && !rt.isMain(self)) return `Only a Main Bot can set the folder of "${room.name}".`
       if (args.section !== undefined && !rt.isMain(self)) return `Only a Main Bot can move "${room.name}" between sidebar sections.`
@@ -1946,6 +1962,10 @@ export function install(rt) {
       if (!rt.isMain(self)) return 'Only a Main Bot can delete group chats.'
       const { room, error } = pickRoom(args.group, self)
       if (error) return error
+      const triggeringHuman = rt.activeHumanActorForSession?.(exec.agent?.id)
+      if (triggeringHuman && !rt.teamAuth?.canManageRoom?.(triggeringHuman, room)) {
+        return `Permission denied: ${triggeringHuman.name} (${triggeringHuman.role}) cannot delete project group "${room.name}". Ask an administrator or project lead.`
+      }
       if (rt.roomBusy(room.id)) return `"${room.name}" is in the middle of a round. Delete it after the round ends.`
       await rt.deleteRoom(room.id)
       return `Deleted "${room.name}". Its history is archived.`

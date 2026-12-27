@@ -476,11 +476,15 @@ function MainBotsSection({ roster, actions, run }) {
 
 function BotsPage({ roster, actions, run }) {
   const readOnly = Boolean(roster?.readOnly)
+  const tradeTeam = isTradeTeamEdition(roster)
+  const actor = roster?.currentActor ?? null
+  const isAdminActor = !tradeTeam || !actor || actor.role === 'admin'
+  const visibleBots = isAdminActor ? roster.bots : roster.bots.filter(bot => bot.dmBlocked !== true)
   const newBotBtn = h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-with-icon', 'data-tour': 'new-bot', disabled: readOnly, onClick: () => actions.openSettings('bots', 'new') }, h(PlusIcon), t('New Bot'))
   return [
-    h(MainBotsSection, { key: 'main', roster, actions, run }),
-    h(SetSection, { key: 'bots', title: t('All Bots · {count}', { count: roster.bots.length }), action: newBotBtn, tour: 'bot-list' },
-      roster.bots.map(bot => h('button', { key: bot.id, type: 'button', className: 'bt-set-row', onClick: () => actions.openSettings('bots', bot.id) },
+    isAdminActor ? h(MainBotsSection, { key: 'main', roster, actions, run }) : null,
+    h(SetSection, { key: 'bots', title: t('All Bots · {count}', { count: visibleBots.length }), action: newBotBtn, tour: 'bot-list' },
+      visibleBots.map(bot => h('button', { key: bot.id, type: 'button', className: 'bt-set-row', onClick: () => actions.openSettings('bots', bot.id) },
         h('span', { className: 'bt-set-bot' },
           h(BotAvatar, { bot, size: 28, badge: false, live: false }),
           h('span', { className: 'bt-row-title' }, bot.name),
@@ -492,7 +496,7 @@ function BotsPage({ roster, actions, run }) {
           bot.blocked !== undefined ? h('span', { className: 'bt-tag', 'data-tone': 'warn' }, t('Needs fix')) : null),
         h('span', { className: 'bt-set-hint bt-set-bot-model' }, modelLine(bot, roster)),
         h('span', { className: 'bt-chevron' }, h(ChevronRightIcon))))),
-    h(KeptPrivateSection, { key: 'kept', roster, actions, run, Section: SetSection, Row: SetRow }),
+    isAdminActor ? h(KeptPrivateSection, { key: 'kept', roster, actions, run, Section: SetSection, Row: SetRow }) : null,
   ]
 }
 
@@ -703,18 +707,30 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
     .catch(failure => { setError(failure?.message ?? String(failure)); return false })
 
   const tradeTeam = isTradeTeamEdition(roster)
-  const navGroups = tradeTeam ? TRADE_TEAM_NAV_GROUPS : NAV_GROUPS
-  const hasProviders = actions.providers !== undefined
+  const actor = roster?.currentActor ?? null
+  const isAdminActor = !tradeTeam || !actor || actor.role === 'admin'
+  const navGroups = tradeTeam
+    ? (isAdminActor
+      ? TRADE_TEAM_NAV_GROUPS
+      : TRADE_TEAM_NAV_GROUPS.filter(group => ['team', 'appearance', 'about'].includes(group.id)).map(group => (
+        group.id === 'team'
+          ? { ...group, pages: group.pages.filter(([key]) => key === 'bots' || key === 'members') }
+          : group
+      )))
+    : NAV_GROUPS
+  const hasProviders = isAdminActor && actions.providers !== undefined
   const hasServices = !tradeTeam && actions.deepseekServices !== undefined
   const hasSurface = !tradeTeam && typeof actions.setSurface === 'function'
   const hasAccount = !tradeTeam && hasSection(dsh, 'account')
   const hasCloudAccount = !tradeTeam && typeof actions.cloudAuthStatus === 'function'
   const hasAnyAccount = hasAccount || hasCloudAccount
-  const hasWebSearch = hasSection(dsh, 'web-search')
+  const hasWebSearch = isAdminActor && hasSection(dsh, 'web-search')
   const hasEngineDiagnostics = !tradeTeam && hasSection(dsh, 'engine-diagnostics')
   const ownWindow = dsh?.ownWindow ?? (dsh === undefined)
+  const memberAllowedPages = new Set(['bots', 'members', 'appearance', 'general', 'about'])
   const pageAvailable = key => (!tradeTeam || TRADE_TEAM_PAGES.has(key))
-    && (key !== 'models' || actions.providers !== undefined)
+    && (isAdminActor || memberAllowedPages.has(key))
+    && (key !== 'models' || hasProviders)
     && (key !== 'deepseek-services' || hasServices)
     && (key !== 'account' || hasAnyAccount)
     && (key !== 'web-search' || hasWebSearch)
@@ -722,7 +738,7 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
   const groups = useMemo(() => navGroups.map(group => ({
     ...group,
     pages: group.pages.filter(([key]) => pageAvailable(key)),
-  })).filter(group => group.pages.length > 0), [tradeTeam, hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow])
+  })).filter(group => group.pages.length > 0), [tradeTeam, isAdminActor, hasProviders, hasServices, hasAnyAccount, hasWebSearch, ownWindow])
 
   const extra = tradeTeam ? [] : dshPages(dsh)
   const [rawSectionId, rawSubTarget] = typeof id === 'string' && (page === 'dsh' || page === 'plugins') ? id.split(':', 2) : [id, undefined]
@@ -757,7 +773,8 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
   // DSH's Plugins page (engine bundles, custom profile plugins, experimental toggles), one level into Plugins.
   const enginePlugins = (legacyEnginePlugins || (resolvedPage === 'plugins' && rawSectionId === 'dsh' && !legacyDiag)) && hasSection(dsh, 'plugins')
   const validPage = groups.some(group => group.pages.some(([key]) => key === resolvedPage))
-  const shown = section ? 'dsh' : validPage ? resolvedPage : 'overview'
+  const fallbackPage = groups[0]?.pages?.[0]?.[0] ?? 'overview'
+  const shown = section ? 'dsh' : validPage ? resolvedPage : fallbackPage
   // A Bot or group deleted while its form is open leaves its page on the list.
   const creatingBot = shown === 'bots' && id === 'new'
   const bot = shown === 'bots' && id && !creatingBot ? roster.byId[id] : undefined
@@ -772,7 +789,7 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
   const goBack = () => {
     pendingSettingRef.current = null
     clearSearchHighlight()
-    actions.openSettings(depth > 0 || usageFocus ? shown : 'overview')
+    actions.openSettings(depth > 0 || usageFocus ? shown : fallbackPage)
   }
   const navKey = section ? `dsh:${section.id}` : activeGroup.id
   const lookPrefs = roster?.prefs?.appearance
@@ -1447,7 +1464,7 @@ export function SettingsDialog({ page, id, roster, actions: hostActions, useUpda
           back ? h('button', { type: 'button', className: 'bt-icon-btn', 'aria-label': back, title: back, onClick: goBack }, h(ChevronLeftIcon)) : null,
           h('h2', { key: bot?.id ?? (creatingBot ? 'new' : null) ?? room?.id ?? section?.id ?? providerRoute ?? (enginePlugins ? 'dsh' : activeGroup.id) }, bot?.name ?? room?.name ?? label),
           h('div', { className: 'bt-settings-head-end' },
-            dsh ? h('div', { className: 'bt-settings-actions' }, dsh.renderSlot('settings.action', {})) : null,
+            dsh && isAdminActor ? h('div', { className: 'bt-settings-actions' }, dsh.renderSlot('settings.action', {})) : null,
             showSectionGuide ? h('button', {
               type: 'button',
               className: 'bt-soft bt-soft-sm bt-with-icon bt-tour-trigger',

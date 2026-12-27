@@ -3,7 +3,7 @@ import { currentPart } from './text.js'
 
 export function orderedTeamEntries(roster, updatedAtOf) {
   const entries = [
-    ...(roster.bots ?? []).filter(bot => bot.id !== roster.mainBotId).map(item => ({ kind: 'bot', item })),
+    ...(roster.bots ?? []).filter(bot => bot.id !== roster.mainBotId && bot.dmBlocked !== true).map(item => ({ kind: 'bot', item })),
     ...(roster.rooms ?? []).map(item => ({ kind: 'room', item })),
     ...(roster.agents ?? []).map(item => ({ kind: 'agent', item })),
   ]

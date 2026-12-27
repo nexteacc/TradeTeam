@@ -23,6 +23,7 @@ import { allThemes, effectsOf, flatWidthOf, layoutOf, themeCss, themesOf, widthO
 import { appearanceCss, backgroundShown, effectiveBackground, onSafeAppearance, pictureUrl, safeAppearance, setPinnedPicture, watchSafeAppearance } from '../../../ds-bot/src/client/appearance.js'
 import { call } from '../../../ds-bot/src/client/api.js'
 import { readAppearance } from '../../../ds-bot/src/shared/appearance.js'
+import { isTradeTeamEdition } from '../../../ds-bot/src/shared/edition.js'
 import { paintMode } from './mode.js'
 import { Chat } from './chat.js'
 import { ClassicGoalIslandPod } from './classic-goal-island.js'
@@ -385,6 +386,7 @@ export function App({ initialTeam } = {}) {
   const rightPanel = hooks.useUi(state => state.rightPanel)
   const readOnly = hooks.useRoster(value => Boolean(value.readOnly))
   const rosterReady = hooks.useRoster(value => Boolean(value.ready))
+  const currentActor = hooks.useRoster(value => value.currentActor ?? null)
   const registryVersion = hooks.useRegistry(value => value)
   // Activate page-scoped UI plugins lazily as their pages open.
   usePluginPage('chat', Boolean(shown), pluginRuntime)
@@ -1209,7 +1211,15 @@ export function App({ initialTeam } = {}) {
         })))
       : (inClassicMode
         ? h('div', { className: 'dsb-classic-none' }, h(AgentEmptyHero, { actions, readOnly, noSession: true }))
-        : (rosterReady ? h('div', { className: 'bt-empty' }, t('Setting up your Main Bot…')) : null)))),
+        : (rosterReady
+          ? (isTradeTeamEdition(editionSource) && currentActor && currentActor.role !== 'admin'
+            ? h('div', { className: 'bt-empty' },
+              h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, maxWidth: 420, textAlign: 'center' } },
+                h('h3', { style: { margin: 0, fontSize: 18, fontWeight: 600, color: 'var(--bt-ink)' } }, t('Welcome to TradeTeam, {name}', { name: currentActor.name })),
+                h('p', { style: { margin: 0, fontSize: 13.5, lineHeight: 1.6, color: 'var(--bt-ink-2)' } }, t('Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.')),
+                h('button', { type: 'button', className: 'bt-primary', onClick: () => actions.openNewChat('create') }, t('Create personal Agent'))))
+            : h('div', { className: 'bt-empty' }, t('Setting up your Main Bot…')))
+          : null)))),
   h(Contain, { onError: closeOverlays },
     h(Overlays, { ...views, workspace, dshBridgeProps }),
     h(DeepSeekSignIn, views),
