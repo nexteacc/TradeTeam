@@ -277,6 +277,12 @@ test('full multi-human auth lifecycle: setup -> 401 gate -> invite -> member 403
   const forbiddenCreateRoom = await f.botReq('create-room', { members: ['chief-1', 'sourcing-1'] }, wangCookie)
   assert.equal(forbiddenCreateRoom.status, 403)
 
+  const forbiddenDeleteRoom = await f.botReq('delete-room', { id: 'room-1' }, wangCookie)
+  assert.equal(forbiddenDeleteRoom.status, 403)
+
+  const forbiddenStopRoom = await f.botReq('stop-room-work', { roomId: 'room-1' }, wangCookie)
+  assert.equal(forbiddenStopRoom.status, 403)
+
   const forbiddenUpdateCompanyBot = await f.botReq('update-bot', { id: 'sourcing-1', name: 'Hacked' }, wangCookie)
   assert.equal(forbiddenUpdateCompanyBot.status, 403)
 

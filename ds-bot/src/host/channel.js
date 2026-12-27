@@ -1532,6 +1532,9 @@ export function install(rt) {
             if (existing !== undefined && !auth.canManageRoom(actor, existing)) {
               return fail('Only administrators or project leads can modify this project group', 'bot/forbidden')
             }
+            if (!auth.isAdmin(actor) && (body.workDir !== undefined || body.extraDirs !== undefined || body.permission !== undefined)) {
+              return fail('Only workspace administrators can change group folders or permissions', 'bot/forbidden')
+            }
           }
           const { room, changes } = await rt.updateRoom(body.id, {
             name: body.name,
@@ -1561,6 +1564,9 @@ export function install(rt) {
           if (room === undefined) return fail('Unknown group chat', 'room/not-found')
           if (auth && actor && !auth.canViewRoom(actor, room)) {
             return fail('You do not have access to this project group', 'bot/forbidden')
+          }
+          if (auth && actor && !auth.isLeadOrAdmin(actor) && (body.action === 'clear' || body.action === 'remove')) {
+            return fail('Only administrators or project leads can remove shared to-dos', 'bot/forbidden')
           }
           if (body.action === 'clear') {
             const removed = await rt.clearDoneRoomTodos(room.id)
@@ -1632,11 +1638,8 @@ export function install(rt) {
           return ok(view())
         case 'delete-room': {
           await rt.load()
-          if (auth && actor) {
-            const existing = rt.roomOf(body.id)
-            if (existing !== undefined && !auth.canManageRoom(actor, existing)) {
-              return fail('Only administrators or project leads can delete this project group', 'bot/forbidden')
-            }
+          if (auth && actor && !auth.isAdmin(actor)) {
+            return fail('Only workspace administrators can delete project groups', 'bot/forbidden')
           }
           await rt.deleteRoom(body.id)
           return ok(view(actor))
@@ -1652,8 +1655,14 @@ export function install(rt) {
         // Stopping parks the active goal synchronously at stop entry (inside stopMemberWork /
         // stopRoomWork) so partial failures still park it, while post-stop messages are never overwritten.
         case 'stop-member-work':
+          if (auth && actor && !auth.isLeadOrAdmin(actor)) {
+            return fail('Only administrators or project leads can stop group work', 'bot/forbidden')
+          }
           return ok(await rt.stopMemberWork(String(body.roomId ?? ''), String(body.botId ?? '')))
         case 'stop-room-work':
+          if (auth && actor && !auth.isLeadOrAdmin(actor)) {
+            return fail('Only administrators or project leads can stop group work', 'bot/forbidden')
+          }
           return ok(await rt.stopRoomWork(String(body.roomId ?? '')))
         case 'goal-draft': {
           await rt.load()

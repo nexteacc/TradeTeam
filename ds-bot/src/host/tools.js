@@ -1963,8 +1963,8 @@ export function install(rt) {
       const { room, error } = pickRoom(args.group, self)
       if (error) return error
       const triggeringHuman = rt.activeHumanActorForSession?.(exec.agent?.id)
-      if (triggeringHuman && !rt.teamAuth?.canManageRoom?.(triggeringHuman, room)) {
-        return `Permission denied: ${triggeringHuman.name} (${triggeringHuman.role}) cannot delete project group "${room.name}". Ask an administrator or project lead.`
+      if (triggeringHuman && !rt.teamAuth?.isAdmin?.(triggeringHuman)) {
+        return `Permission denied: ${triggeringHuman.name} (${triggeringHuman.role}) cannot delete project group "${room.name}". Only a workspace administrator can delete project groups.`
       }
       if (rt.roomBusy(room.id)) return `"${room.name}" is in the middle of a round. Delete it after the round ends.`
       await rt.deleteRoom(room.id)

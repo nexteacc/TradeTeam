@@ -4139,5 +4139,13 @@ const HOST_ZH = {
   'Welcome to TradeTeam, {name}': '欢迎加入 TradeTeam，{name}',
   'Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.': '你被邀请加入的项目群会显示在左侧边栏；你也可以先创建一个属于自己的个人 Agent。',
   'Create personal Agent': '创建个人 Agent',
+  '{humans} people · {agents} Agents': '{humans} 位人类 · {agents} 个 Agent',
+  '{count} Agents': '{count} 个 Agent',
+  'Human members · {count}': '人类成员 · {count}',
+  'Agent members · {count}': 'Agent 成员 · {count}',
+  Coordinator: '群协调',
+  'Set coordinator': '设为群协调',
+  'Add Agent': '添加 Agent',
+  'Hide advanced settings': '收起高级设置',
 }
 Object.assign(ZH, HOST_ZH)

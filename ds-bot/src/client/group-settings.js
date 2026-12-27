@@ -12,6 +12,21 @@ import { ApprovalSettings } from './approval-settings.js'
 import { isTradeTeamEdition } from '../shared/edition.js'
 
 const roleTagOf = (role) => (role === 'admin' ? t('Admin') : role === 'lead' ? t('Project lead') : t('Member'))
+const roleRankOf = (role) => (role === 'admin' ? 0 : role === 'lead' ? 1 : 2)
+
+export function roomHumanMembersOf(room, roster) {
+  const teamMembers = Array.isArray(roster?.teamMembers) ? roster.teamMembers : []
+  if (teamMembers.length === 0) return []
+  const explicitIds = new Set([...(Array.isArray(room?.humanMembers) ? room.humanMembers : []), ...(room?.ownerId ? [room.ownerId] : [])])
+  return teamMembers
+    .filter(member => (member.role === 'admin' && member.status !== 'disabled') || explicitIds.has(member.id))
+    .map(member => ({
+      ...member,
+      implicitAdmin: member.role === 'admin',
+      isOwner: Boolean(room?.ownerId && member.id === room.ownerId),
+    }))
+    .sort((a, b) => roleRankOf(a.role) - roleRankOf(b.role) || String(a.name ?? '').localeCompare(String(b.name ?? '')))
+}
 
 export const ROOM_MODES = [
   ['admin', 'Admin leads', 'The admin answers plain messages.'],
@@ -22,6 +37,12 @@ export const ROOM_MODES = [
 export const shownMode = (room, roster) => (roster.byId[room.admin] ? room.mode : 'everyone')
 
 export function roomSubtitle(room, roster) {
+  if (isTradeTeamEdition(roster)) {
+    const humans = roomHumanMembersOf(room, roster).length
+    return humans > 0
+      ? t('{humans} people · {agents} Agents', { humans, agents: room.members.length })
+      : t('{count} Agents', { count: room.members.length })
+  }
   const admin = roster.byId[room.admin]
   return [t('{count} members', { count: room.members.length }), admin ? t('Admin {name}', { name: admin.name }) : t('No admin')].join(' · ')
 }
@@ -43,14 +64,14 @@ function GroupPermission({ room, catalog, update, disabled = false }) {
 // A group's shared to-do list, shown in its details: every member sees the same items,
 // open ones first. The user ticks, deletes, or clears the completed ones here. Adding
 // is a Bot tool (`group_todo`), so this panel keeps no input of its own.
-export function GroupTodos({ room, actions }) {
+export function GroupTodos({ room, actions, canManage = true }) {
   const todos = [...(room.todos ?? [])].sort((a, b) => Number(a.done === true) - Number(b.done === true) || (a.createdAt ?? 0) - (b.createdAt ?? 0))
   const open = todos.filter(item => item.done !== true).length
   const done = todos.length - open
   return h('div', { className: 'bt-gt' },
     h('div', { className: 'bt-gt-head' },
       h('div', { className: 'bt-section-title' }, t('Shared to-do'), open > 0 ? h('span', { className: 'bt-note' }, ` ${t('{count} open', { count: open })}`) : null),
-      done > 0 ? h('button', { type: 'button', className: 'bt-mini', onClick: () => { void actions.roomTodoClear?.(room.id).catch(() => {}) } }, t('Clear completed')) : null),
+      canManage && done > 0 ? h('button', { type: 'button', className: 'bt-mini', onClick: () => { void actions.roomTodoClear?.(room.id).catch(() => {}) } }, t('Clear completed')) : null),
     todos.length === 0
       ? h('div', { className: 'bt-gt-empty' }, t('No shared to-dos yet. Ask a Bot in this group to add one.'))
       : todos.map(item => h('div', { key: item.id, className: `bt-gt-row${item.done === true ? ' is-done' : ''}` },
@@ -61,10 +82,10 @@ export function GroupTodos({ room, actions }) {
             onChange: () => { void actions.roomTodoCheck?.(room.id, item.id, item.done !== true).catch(() => {}) },
           }),
           h('span', { className: 'bt-gt-text' }, item.text)),
-        h('button', {
+        canManage ? h('button', {
           type: 'button', className: 'bt-x', 'aria-label': t('Delete'), title: t('Delete'),
           onClick: () => { void actions.roomTodoRemove?.(room.id, item.id).catch(() => {}) },
-        }, '×'))))
+        }, '×') : null)))
 }
 
 // A group chat's settings as grouped cards: its name and notice, who answers, its
@@ -73,6 +94,7 @@ export function GroupTodos({ room, actions }) {
 export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   const tradeTeam = isTradeTeamEdition(roster)
   const actor = roster?.currentActor ?? null
+  const isAdminActor = !tradeTeam || !actor || actor.role === 'admin'
   const canManage = !tradeTeam || !actor || actor.role === 'admin' || actor.role === 'lead'
   const readOnly = Boolean(roster?.readOnly) || !canManage
   const [editing, setEditing] = useState(false)
@@ -80,6 +102,7 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   const closeEditor = useCallback(() => setEditing(false), [])
   const [adding, setAdding] = useState(false)
   const [addingHuman, setAddingHuman] = useState(false)
+  const [showAdvanced, setShowAdvanced] = useState(false)
   const [confirming, setConfirming] = useState(false)
   useEffect(() => {
     if (!confirming) return undefined
@@ -89,8 +112,8 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
   const members = room.members.map(id => roster.byId[id]).filter(Boolean)
   const outside = roster.bots.filter(bot => !room.members.includes(bot.id))
   const teamMembers = Array.isArray(roster?.teamMembers) ? roster.teamMembers : []
-  const humanIds = new Set([...(Array.isArray(room.humanMembers) ? room.humanMembers : []), ...(room.ownerId ? [room.ownerId] : [])])
-  const humanMembers = teamMembers.filter(member => humanIds.has(member.id))
+  const humanMembers = roomHumanMembersOf(room, roster)
+  const humanIds = new Set(humanMembers.map(member => member.id))
   const outsideHumans = teamMembers.filter(member => !humanIds.has(member.id) && member.status !== 'disabled')
   const admin = roster.byId[room.admin]
   const mode = shownMode(room, roster)
@@ -102,10 +125,36 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
     actions.openSession(id)
   }
   const remove = () => {
-    if (readOnly) return
+    if (readOnly || !isAdminActor) return
     if (!confirming) { setConfirming(true); return }
     void Promise.resolve(run(actions.deleteRoom(room.id))).then((done) => { if (done) onDeleted?.() })
   }
+  const whoAnswersCard = h(Card, { title: t('Who answers') },
+    h('div', { className: 'bt-set-row bt-bs-row bt-bs-stack' },
+      h(Segmented, { label: t('Who answers'), value: mode }, ROOM_MODES.map(([id, label]) => h('button', {
+        key: id, type: 'button', 'aria-pressed': mode === id, disabled: readOnly || (id === 'admin' && !admin),
+        title: id === 'admin' && !admin ? t('Choose an admin first') : undefined,
+        onClick: () => { if (!readOnly && mode !== id) void update({ mode: id }) },
+      }, t(label)))),
+      h('span', { key: mode, className: 'bt-set-hint bt-veil' }, `${t(modeHint)} ${t('Use @Name in your message to choose who answers.')}`)))
+  const folderCard = h(Card, { title: t('Working folder') },
+    h(WorkingFolders, {
+      workDir: room.workDir,
+      extraDirs: room.extraDirs,
+      group: true,
+      multiple: true,
+      actions,
+      run,
+      disabled: readOnly || !isAdminActor,
+      onChange: patch => update(patch),
+    }))
+  const dangerCard = isAdminActor ? h(Card, { title: t('Manage') },
+    h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-bs-danger', disabled: readOnly, 'data-confirm': confirming || undefined, onClick: remove },
+      h('span', { className: 'bt-set-copy' },
+        h('span', { className: 'bt-bs-label' }, confirming ? t('Delete {name}?', { name: room.name }) : t('Delete group')),
+        h('span', { className: 'bt-set-hint' }, confirming ? t('Click again to delete. Its history is archived.') : t('Removes the group chat. Its members stay on the team.'))),
+      h('span', { className: 'bt-chevron' }, h(ChevronRightIcon)))) : null
+
   return h('div', { className: 'bt-bs' },
     h('div', { className: 'bt-bs-hero' },
       h('div', { className: 'bt-avatar-anchor' },
@@ -121,28 +170,11 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
         h(InlineText, { label: t('Group name'), value: room.named ? room.name : '', placeholder: t('Name after members'), maxLength: 60, disabled: readOnly, onSave: name => update({ name }) })),
       h(Row, { label: t('Notice'), stack: true },
         h(InlineText, { label: t('Group notice'), value: room.notice, multiline: true, maxLength: 2000, disabled: readOnly, placeholder: t('Shared instructions every member reads before speaking…'), onSave: notice => update({ notice }) }))),
-    h(Card, { title: t('Who answers') },
-      h('div', { className: 'bt-set-row bt-bs-row bt-bs-stack' },
-        h(Segmented, { label: t('Who answers'), value: mode }, ROOM_MODES.map(([id, label]) => h('button', {
-          key: id, type: 'button', 'aria-pressed': mode === id, disabled: readOnly || (id === 'admin' && !admin),
-          title: id === 'admin' && !admin ? t('Choose an admin first') : undefined,
-          onClick: () => { if (!readOnly && mode !== id) void update({ mode: id }) },
-        }, t(label)))),
-        h('span', { key: mode, className: 'bt-set-hint bt-veil' }, `${t(modeHint)} ${t('Use @Name in your message to choose who answers.')}`))),
-    h(Card, { title: t('Working folder') },
-      h(WorkingFolders, {
-        workDir: room.workDir,
-        extraDirs: room.extraDirs,
-        group: true,
-        multiple: true,
-        actions,
-        run,
-        disabled: readOnly,
-        onChange: patch => update(patch),
-      })),
-    h(GroupPermission, { room, catalog: roster.permissions, update, disabled: readOnly }),
-    h(ApprovalSettings, { target: room, group: true, roster, Card }),
-    tradeTeam && teamMembers.length > 0 ? h(Card, { title: t('Teammates · {count}', { count: humanMembers.length }) },
+    !tradeTeam ? whoAnswersCard : null,
+    !tradeTeam ? folderCard : null,
+    !tradeTeam ? h(GroupPermission, { room, catalog: roster.permissions, update, disabled: readOnly }) : null,
+    !tradeTeam ? h(ApprovalSettings, { target: room, group: true, roster, Card }) : null,
+    tradeTeam && teamMembers.length > 0 ? h(Card, { title: t('Human members · {count}', { count: humanMembers.length }) },
       humanMembers.length === 0
         ? h('div', { className: 'bt-set-row bt-gs-note' }, h('span', { className: 'bt-set-hint' }, t('Only workspace administrators can see this project until teammates are added.')))
         : humanMembers.map((member) => h('div', { key: member.id, className: 'bt-set-row bt-bs-row bt-gs-member' },
@@ -150,7 +182,7 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
               h('span', { className: 'bt-upeer-avatar', 'aria-hidden': true }, (member.name || '?').slice(0, 1).toUpperCase()),
               h('span', { className: 'bt-row-title' }, member.name),
               h('span', { className: 'bt-tag' }, roleTagOf(member.role))),
-            !readOnly && member.id !== room.ownerId
+            !readOnly && !member.implicitAdmin && !member.isOwner
               ? h('button', { type: 'button', className: 'bt-x', 'aria-label': t('Remove {name} from the group', { name: member.name }), title: t('Remove from group'), onClick: () => update({ removeHumans: [member.id] }) }, '×')
               : null)),
       addingHuman && !readOnly
@@ -163,17 +195,17 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
           ? h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', onClick: () => setAddingHuman(true) }, h(PlusIcon), t('Add teammate'))
           : null,
       h('div', { className: 'bt-set-row bt-gs-note' }, h('span', { className: 'bt-set-hint' }, t('Only added teammates and administrators can view or chat in this project group.')))) : null,
-    h(Card, { title: t('Members · {count}', { count: members.length }) },
+    h(Card, { title: tradeTeam ? t('Agent members · {count}', { count: members.length }) : t('Members · {count}', { count: members.length }) },
       members.map((member) => {
         const leads = room.admin === member.id
         return h('div', { key: member.id, className: 'bt-set-row bt-bs-row bt-gs-member' },
-          h('button', { type: 'button', className: 'bt-gs-who', title: t("Open {name}'s chat", { name: member.name }), onClick: () => openBot(member.id) },
+          h('button', { type: 'button', className: 'bt-gs-who', title: member.dmBlocked ? member.name : t("Open {name}'s chat", { name: member.name }), onClick: () => openBot(member.id) },
             h(BotAvatar, { bot: member, size: 26, main: isMainOf(roster, member.id), admin: leads, live: false }),
             h('span', { className: 'bt-row-title' }, member.name),
-            leads ? h('span', { className: 'bt-tag' }, t('Admin')) : null),
+            leads ? h('span', { className: 'bt-tag' }, tradeTeam ? t('Coordinator') : t('Admin')) : null),
           leads
             ? h('button', { type: 'button', className: 'bt-mini', disabled: readOnly, title: t('Leave the group without an admin'), onClick: () => update({ admin: null }) }, t('Unset'))
-            : h('button', { type: 'button', className: 'bt-mini', disabled: readOnly, onClick: () => update({ admin: member.id }) }, t('Make admin')),
+            : h('button', { type: 'button', className: 'bt-mini', disabled: readOnly, onClick: () => update({ admin: member.id }) }, tradeTeam ? t('Set coordinator') : t('Make admin')),
           members.length > 2 ? h('button', { type: 'button', className: 'bt-x', disabled: readOnly, 'aria-label': t('Remove {name} from the group', { name: member.name }), title: t('Remove from group'), onClick: () => update({ remove: [member.id] }) }, '×') : null)
       }),
       adding && !readOnly
@@ -183,23 +215,29 @@ export function GroupSettingsForm({ room, roster, actions, run, onDeleted }) {
             h('span', { className: 'bt-set-hint' }, t('Add')))),
           h('button', { key: 'cancel', type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', onClick: () => setAdding(false) }, t('Cancel'))]
         : outside.length > 0
-          ? h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', disabled: readOnly, onClick: () => { if (!readOnly) setAdding(true) } }, h(PlusIcon), t('Add member'))
+          ? h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-gs-add', disabled: readOnly, onClick: () => { if (!readOnly) setAdding(true) } }, h(PlusIcon), tradeTeam ? t('Add Agent') : t('Add member'))
           : null,
       h('div', { className: 'bt-set-row bt-gs-note' }, h('span', { className: 'bt-set-hint' },
         // The host checks for two members on every change, even a rename.
         members.length < 2 ? t('Add a Bot first: a group chat needs at least two.')
           : admin ? t('As admin, {name} can assign work to members, change group settings, and post here.', { name: admin.name })
             : t('No admin yet. An admin can assign work to members, change group settings, and post here.')))),
-    h(ChatBackgroundSection, { owner: room, ownerKind: 'room', actions, run, Section: Card, disabled: readOnly }),
-    h(Card, { title: t('Sidebar') },
+    tradeTeam ? h('button', {
+      type: 'button',
+      className: 'bt-more',
+      'aria-expanded': showAdvanced,
+      onClick: () => setShowAdvanced(open => !open),
+    }, showAdvanced ? t('Hide advanced settings') : t('Advanced settings')) : null,
+    tradeTeam && showAdvanced ? whoAnswersCard : null,
+    tradeTeam && showAdvanced && isAdminActor ? folderCard : null,
+    tradeTeam && showAdvanced && isAdminActor ? h(GroupPermission, { room, catalog: roster.permissions, update, disabled: readOnly }) : null,
+    tradeTeam && showAdvanced && isAdminActor ? h(ApprovalSettings, { target: room, group: true, roster, Card }) : null,
+    tradeTeam && showAdvanced ? dangerCard : null,
+    !tradeTeam ? h(ChatBackgroundSection, { owner: room, ownerKind: 'room', actions, run, Section: Card, disabled: readOnly }) : null,
+    !tradeTeam ? h(Card, { title: t('Sidebar') },
       h(SwitchRow, { label: t('Pin'), on: room.pinned === true, disabled: readOnly, onChange: pinned => run(actions.setFlags(room.id, { pinned })) }),
-      h(SwitchRow, { label: t('Hide from sidebar'), hint: t('Search still finds it.'), on: room.hidden === true, disabled: readOnly, onChange: hidden => run(actions.setFlags(room.id, { hidden })) })),
-    h(Card, { title: t('Manage') },
-      h('button', { type: 'button', className: 'bt-set-row bt-bs-row bt-bs-danger', disabled: readOnly, 'data-confirm': confirming || undefined, onClick: remove },
-        h('span', { className: 'bt-set-copy' },
-          h('span', { className: 'bt-bs-label' }, confirming ? t('Delete {name}?', { name: room.name }) : t('Delete group')),
-          h('span', { className: 'bt-set-hint' }, confirming ? t('Click again to delete. Its history is archived.') : t('Removes the group chat. Its members stay on the team.'))),
-        h('span', { className: 'bt-chevron' }, h(ChevronRightIcon)))))
+      h(SwitchRow, { label: t('Hide from sidebar'), hint: t('Search still finds it.'), on: room.hidden === true, disabled: readOnly, onChange: hidden => run(actions.setFlags(room.id, { hidden })) })) : null,
+    !tradeTeam ? dangerCard : null)
 }
 
 // A new group chat from Settings: its admin first, then the other members, then a name

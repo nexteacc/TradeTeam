@@ -4186,7 +4186,15 @@ var init_zh = __esm({
       "Only added teammates and administrators can view or chat in this project group.": "仅已加入的项目成员与管理员可查看和参与此项目群。",
       "Welcome to TradeTeam, {name}": "欢迎加入 TradeTeam，{name}",
       "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "你被邀请加入的项目群会显示在左侧边栏；你也可以先创建一个属于自己的个人 Agent。",
-      "Create personal Agent": "创建个人 Agent"
+      "Create personal Agent": "创建个人 Agent",
+      "{humans} people · {agents} Agents": "{humans} 位人类 · {agents} 个 Agent",
+      "{count} Agents": "{count} 个 Agent",
+      "Human members · {count}": "人类成员 · {count}",
+      "Agent members · {count}": "Agent 成员 · {count}",
+      Coordinator: "群协调",
+      "Set coordinator": "设为群协调",
+      "Add Agent": "添加 Agent",
+      "Hide advanced settings": "收起高级设置"
     };
     Object.assign(ZH, HOST_ZH);
   }
@@ -8053,6 +8061,14 @@ var init_ja = __esm({
       "Welcome to TradeTeam, {name}": "TradeTeam へようこそ、{name}",
       "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "招待されたプロジェクトグループはサイドバーに表示されます。自分専用の個人 Agent を作成することもできます。",
       "Create personal Agent": "個人 Agent を作成",
+      "{humans} people · {agents} Agents": "メンバー {humans} 名 · Agent {agents} 体",
+      "{count} Agents": "Agent {count} 体",
+      "Human members · {count}": "人間メンバー · {count}",
+      "Agent members · {count}": "Agent メンバー · {count}",
+      "Coordinator": "調整役",
+      "Set coordinator": "調整役にする",
+      "Add Agent": "Agent を追加",
+      "Hide advanced settings": "詳細設定を閉じる",
       "OpenSSH not found": "OpenSSH が見つかりません",
       "Exposes port on all interfaces; use a wss:// proxy": "すべてのインターフェースにポートを公開します。wss:// プロキシと併用してください",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "公式リレー、カスタムリレーサーバー、Tailscale、または SSH トンネルを選択します。",
@@ -12786,6 +12802,14 @@ var init_ko = __esm({
       "Welcome to TradeTeam, {name}": "TradeTeam에 오신 것을 환영합니다, {name}",
       "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "초대된 프로젝트 그룹이 사이드바에 표시됩니다. 개인 업무용 Agent도 만들 수 있습니다.",
       "Create personal Agent": "개인 Agent 만들기",
+      "{humans} people · {agents} Agents": "팀원 {humans}명 · Agent {agents}개",
+      "{count} Agents": "Agent {count}개",
+      "Human members · {count}": "인간 멤버 · {count}",
+      "Agent members · {count}": "Agent 멤버 · {count}",
+      "Coordinator": "진행자",
+      "Set coordinator": "진행자로 지정",
+      "Add Agent": "Agent 추가",
+      "Hide advanced settings": "고급 설정 숨기기",
       "OpenSSH not found": "OpenSSH를 찾을 수 없습니다",
       "Exposes port on all interfaces; use a wss:// proxy": "모든 인터페이스에 포트가 노출됩니다. wss:// 프록시와 함께 사용하세요",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "공식 릴레이, 사용자 지정 릴레이 서버, Tailscale 또는 SSH 터널을 선택하세요.",
@@ -17520,6 +17544,14 @@ var init_es = __esm({
       "Welcome to TradeTeam, {name}": "Te damos la bienvenida a TradeTeam, {name}",
       "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "Los grupos de proyecto a los que te inviten aparecerán en la barra lateral. También puedes crear un Agent personal.",
       "Create personal Agent": "Crear Agent personal",
+      "{humans} people · {agents} Agents": "{humans} personas · {agents} Agents",
+      "{count} Agents": "{count} Agents",
+      "Human members · {count}": "Miembros humanos · {count}",
+      "Agent members · {count}": "Miembros Agent · {count}",
+      "Coordinator": "Coordinador",
+      "Set coordinator": "Elegir coordinador",
+      "Add Agent": "Agregar Agent",
+      "Hide advanced settings": "Ocultar ajustes avanzados",
       "OpenSSH not found": "No se encontró OpenSSH",
       "Exposes port on all interfaces; use a wss:// proxy": "Expone el puerto en todas las interfaces; usa un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Elige el relé oficial, un servidor de relé personalizado, Tailscale o un túnel SSH.",
@@ -22210,6 +22242,14 @@ var init_fr = __esm({
       "Welcome to TradeTeam, {name}": "Bienvenue dans TradeTeam, {name}",
       "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "Les groupes de projet auxquels vous êtes invité apparaîtront dans la barre latérale. Vous pouvez aussi créer un Agent personnel.",
       "Create personal Agent": "Créer un Agent personnel",
+      "{humans} people · {agents} Agents": "{humans} personnes · {agents} Agents",
+      "{count} Agents": "{count} Agents",
+      "Human members · {count}": "Membres humains · {count}",
+      "Agent members · {count}": "Membres Agent · {count}",
+      "Coordinator": "Coordinateur",
+      "Set coordinator": "Définir coordinateur",
+      "Add Agent": "Ajouter un Agent",
+      "Hide advanced settings": "Masquer les paramètres avancés",
       "OpenSSH not found": "OpenSSH introuvable",
       "Exposes port on all interfaces; use a wss:// proxy": "Expose le port sur toutes les interfaces ; utilisez un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Choisissez le relais officiel, un serveur relais personnalisé, Tailscale ou un tunnel SSH.",
@@ -26943,6 +26983,14 @@ var init_de = __esm({
       "Welcome to TradeTeam, {name}": "Willkommen bei TradeTeam, {name}",
       "Project groups you are invited to will appear in the sidebar. You can also create a personal Agent for your own workspace tasks.": "Projektgruppen, zu denen du eingeladen wirst, erscheinen in der Seitenleiste. Du kannst auch einen persönlichen Agent erstellen.",
       "Create personal Agent": "Persönlichen Agent erstellen",
+      "{humans} people · {agents} Agents": "{humans} Personen · {agents} Agents",
+      "{count} Agents": "{count} Agents",
+      "Human members · {count}": "Menschliche Mitglieder · {count}",
+      "Agent members · {count}": "Agent-Mitglieder · {count}",
+      "Coordinator": "Koordinator",
+      "Set coordinator": "Als Koordinator festlegen",
+      "Add Agent": "Agent hinzufügen",
+      "Hide advanced settings": "Erweiterte Einstellungen ausblenden",
       "OpenSSH not found": "OpenSSH nicht gefunden",
       "Exposes port on all interfaces; use a wss:// proxy": "Gibt den Port auf allen Schnittstellen frei; nutze einen wss://-Proxy",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Wähle das offizielle Relay, einen eigenen Relay-Server, Tailscale oder einen SSH-Tunnel.",
@@ -92699,12 +92747,27 @@ var PERMISSION_CSS = `
 var import_react85 = require("react");
 init_i18n();
 var roleTagOf = (role) => role === "admin" ? t("Admin") : role === "lead" ? t("Project lead") : t("Member");
+var roleRankOf = (role) => role === "admin" ? 0 : role === "lead" ? 1 : 2;
+function roomHumanMembersOf(room2, roster) {
+  const teamMembers = Array.isArray(roster?.teamMembers) ? roster.teamMembers : [];
+  if (teamMembers.length === 0) return [];
+  const explicitIds = /* @__PURE__ */ new Set([...Array.isArray(room2?.humanMembers) ? room2.humanMembers : [], ...room2?.ownerId ? [room2.ownerId] : []]);
+  return teamMembers.filter((member) => member.role === "admin" && member.status !== "disabled" || explicitIds.has(member.id)).map((member) => ({
+    ...member,
+    implicitAdmin: member.role === "admin",
+    isOwner: Boolean(room2?.ownerId && member.id === room2.ownerId)
+  })).sort((a, b2) => roleRankOf(a.role) - roleRankOf(b2.role) || String(a.name ?? "").localeCompare(String(b2.name ?? "")));
+}
 var ROOM_MODES = [
   ["admin", "Admin leads", "The admin answers plain messages."],
   ["everyone", "Everyone", "Every member answers in turn, admin first."]
 ];
 var shownMode = (room2, roster) => roster.byId[room2.admin] ? room2.mode : "everyone";
 function roomSubtitle(room2, roster) {
+  if (isTradeTeamEdition(roster)) {
+    const humans = roomHumanMembersOf(room2, roster).length;
+    return humans > 0 ? t("{humans} people · {agents} Agents", { humans, agents: room2.members.length }) : t("{count} Agents", { count: room2.members.length });
+  }
   const admin = roster.byId[room2.admin];
   return [t("{count} members", { count: room2.members.length }), admin ? t("Admin {name}", { name: admin.name }) : t("No admin")].join(" · ");
 }
@@ -92728,7 +92791,7 @@ function GroupPermission({ room: room2, catalog, update, disabled = false }) {
     ) : null
   );
 }
-function GroupTodos({ room: room2, actions }) {
+function GroupTodos({ room: room2, actions, canManage = true }) {
   const todos = [...room2.todos ?? []].sort((a, b2) => Number(a.done === true) - Number(b2.done === true) || (a.createdAt ?? 0) - (b2.createdAt ?? 0));
   const open = todos.filter((item) => item.done !== true).length;
   const done = todos.length - open;
@@ -92739,7 +92802,7 @@ function GroupTodos({ room: room2, actions }) {
       "div",
       { className: "bt-gt-head" },
       (0, import_react85.createElement)("div", { className: "bt-section-title" }, t("Shared to-do"), open > 0 ? (0, import_react85.createElement)("span", { className: "bt-note" }, ` ${t("{count} open", { count: open })}`) : null),
-      done > 0 ? (0, import_react85.createElement)("button", { type: "button", className: "bt-mini", onClick: () => {
+      canManage && done > 0 ? (0, import_react85.createElement)("button", { type: "button", className: "bt-mini", onClick: () => {
         void actions.roomTodoClear?.(room2.id).catch(() => {
         });
       } }, t("Clear completed")) : null
@@ -92760,7 +92823,7 @@ function GroupTodos({ room: room2, actions }) {
         }),
         (0, import_react85.createElement)("span", { className: "bt-gt-text" }, item.text)
       ),
-      (0, import_react85.createElement)("button", {
+      canManage ? (0, import_react85.createElement)("button", {
         type: "button",
         className: "bt-x",
         "aria-label": t("Delete"),
@@ -92769,13 +92832,14 @@ function GroupTodos({ room: room2, actions }) {
           void actions.roomTodoRemove?.(room2.id, item.id).catch(() => {
           });
         }
-      }, "×")
+      }, "×") : null
     ))
   );
 }
 function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted }) {
   const tradeTeam = isTradeTeamEdition(roster);
   const actor = roster?.currentActor ?? null;
+  const isAdminActor = !tradeTeam || !actor || actor.role === "admin";
   const canManage = !tradeTeam || !actor || actor.role === "admin" || actor.role === "lead";
   const readOnly = Boolean(roster?.readOnly) || !canManage;
   const [editing, setEditing] = (0, import_react85.useState)(false);
@@ -92783,6 +92847,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   const closeEditor = (0, import_react85.useCallback)(() => setEditing(false), []);
   const [adding, setAdding] = (0, import_react85.useState)(false);
   const [addingHuman, setAddingHuman] = (0, import_react85.useState)(false);
+  const [showAdvanced, setShowAdvanced] = (0, import_react85.useState)(false);
   const [confirming, setConfirming] = (0, import_react85.useState)(false);
   (0, import_react85.useEffect)(() => {
     if (!confirming) return void 0;
@@ -92792,8 +92857,8 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
   const members = room2.members.map((id) => roster.byId[id]).filter(Boolean);
   const outside = roster.bots.filter((bot) => !room2.members.includes(bot.id));
   const teamMembers = Array.isArray(roster?.teamMembers) ? roster.teamMembers : [];
-  const humanIds = /* @__PURE__ */ new Set([...Array.isArray(room2.humanMembers) ? room2.humanMembers : [], ...room2.ownerId ? [room2.ownerId] : []]);
-  const humanMembers = teamMembers.filter((member) => humanIds.has(member.id));
+  const humanMembers = roomHumanMembersOf(room2, roster);
+  const humanIds = new Set(humanMembers.map((member) => member.id));
   const outsideHumans = teamMembers.filter((member) => !humanIds.has(member.id) && member.status !== "disabled");
   const admin = roster.byId[room2.admin];
   const mode = shownMode(room2, roster);
@@ -92805,7 +92870,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     actions.openSession(id);
   };
   const remove = () => {
-    if (readOnly) return;
+    if (readOnly || !isAdminActor) return;
     if (!confirming) {
       setConfirming(true);
       return;
@@ -92814,6 +92879,54 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
       if (done) onDeleted?.();
     });
   };
+  const whoAnswersCard = (0, import_react85.createElement)(
+    SettingCard,
+    { title: t("Who answers") },
+    (0, import_react85.createElement)(
+      "div",
+      { className: "bt-set-row bt-bs-row bt-bs-stack" },
+      (0, import_react85.createElement)(Segmented, { label: t("Who answers"), value: mode }, ROOM_MODES.map(([id, label]) => (0, import_react85.createElement)("button", {
+        key: id,
+        type: "button",
+        "aria-pressed": mode === id,
+        disabled: readOnly || id === "admin" && !admin,
+        title: id === "admin" && !admin ? t("Choose an admin first") : void 0,
+        onClick: () => {
+          if (!readOnly && mode !== id) void update({ mode: id });
+        }
+      }, t(label)))),
+      (0, import_react85.createElement)("span", { key: mode, className: "bt-set-hint bt-veil" }, `${t(modeHint)} ${t("Use @Name in your message to choose who answers.")}`)
+    )
+  );
+  const folderCard = (0, import_react85.createElement)(
+    SettingCard,
+    { title: t("Working folder") },
+    (0, import_react85.createElement)(WorkingFolders, {
+      workDir: room2.workDir,
+      extraDirs: room2.extraDirs,
+      group: true,
+      multiple: true,
+      actions,
+      run: run2,
+      disabled: readOnly || !isAdminActor,
+      onChange: (patch) => update(patch)
+    })
+  );
+  const dangerCard = isAdminActor ? (0, import_react85.createElement)(
+    SettingCard,
+    { title: t("Manage") },
+    (0, import_react85.createElement)(
+      "button",
+      { type: "button", className: "bt-set-row bt-bs-row bt-bs-danger", disabled: readOnly, "data-confirm": confirming || void 0, onClick: remove },
+      (0, import_react85.createElement)(
+        "span",
+        { className: "bt-set-copy" },
+        (0, import_react85.createElement)("span", { className: "bt-bs-label" }, confirming ? t("Delete {name}?", { name: room2.name }) : t("Delete group")),
+        (0, import_react85.createElement)("span", { className: "bt-set-hint" }, confirming ? t("Click again to delete. Its history is archived.") : t("Removes the group chat. Its members stay on the team."))
+      ),
+      (0, import_react85.createElement)("span", { className: "bt-chevron" }, (0, import_react85.createElement)(ChevronRightIcon))
+    )
+  ) : null;
   return (0, import_react85.createElement)(
     "div",
     { className: "bt-bs" },
@@ -92854,44 +92967,13 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
         (0, import_react85.createElement)(InlineText, { label: t("Group notice"), value: room2.notice, multiline: true, maxLength: 2e3, disabled: readOnly, placeholder: t("Shared instructions every member reads before speaking…"), onSave: (notice) => update({ notice }) })
       )
     ),
-    (0, import_react85.createElement)(
-      SettingCard,
-      { title: t("Who answers") },
-      (0, import_react85.createElement)(
-        "div",
-        { className: "bt-set-row bt-bs-row bt-bs-stack" },
-        (0, import_react85.createElement)(Segmented, { label: t("Who answers"), value: mode }, ROOM_MODES.map(([id, label]) => (0, import_react85.createElement)("button", {
-          key: id,
-          type: "button",
-          "aria-pressed": mode === id,
-          disabled: readOnly || id === "admin" && !admin,
-          title: id === "admin" && !admin ? t("Choose an admin first") : void 0,
-          onClick: () => {
-            if (!readOnly && mode !== id) void update({ mode: id });
-          }
-        }, t(label)))),
-        (0, import_react85.createElement)("span", { key: mode, className: "bt-set-hint bt-veil" }, `${t(modeHint)} ${t("Use @Name in your message to choose who answers.")}`)
-      )
-    ),
-    (0, import_react85.createElement)(
-      SettingCard,
-      { title: t("Working folder") },
-      (0, import_react85.createElement)(WorkingFolders, {
-        workDir: room2.workDir,
-        extraDirs: room2.extraDirs,
-        group: true,
-        multiple: true,
-        actions,
-        run: run2,
-        disabled: readOnly,
-        onChange: (patch) => update(patch)
-      })
-    ),
-    (0, import_react85.createElement)(GroupPermission, { room: room2, catalog: roster.permissions, update, disabled: readOnly }),
-    (0, import_react85.createElement)(ApprovalSettings, { target: room2, group: true, roster, Card: SettingCard }),
+    !tradeTeam ? whoAnswersCard : null,
+    !tradeTeam ? folderCard : null,
+    !tradeTeam ? (0, import_react85.createElement)(GroupPermission, { room: room2, catalog: roster.permissions, update, disabled: readOnly }) : null,
+    !tradeTeam ? (0, import_react85.createElement)(ApprovalSettings, { target: room2, group: true, roster, Card: SettingCard }) : null,
     tradeTeam && teamMembers.length > 0 ? (0, import_react85.createElement)(
       SettingCard,
-      { title: t("Teammates · {count}", { count: humanMembers.length }) },
+      { title: t("Human members · {count}", { count: humanMembers.length }) },
       humanMembers.length === 0 ? (0, import_react85.createElement)("div", { className: "bt-set-row bt-gs-note" }, (0, import_react85.createElement)("span", { className: "bt-set-hint" }, t("Only workspace administrators can see this project until teammates are added."))) : humanMembers.map((member) => (0, import_react85.createElement)(
         "div",
         { key: member.id, className: "bt-set-row bt-bs-row bt-gs-member" },
@@ -92902,7 +92984,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
           (0, import_react85.createElement)("span", { className: "bt-row-title" }, member.name),
           (0, import_react85.createElement)("span", { className: "bt-tag" }, roleTagOf(member.role))
         ),
-        !readOnly && member.id !== room2.ownerId ? (0, import_react85.createElement)("button", { type: "button", className: "bt-x", "aria-label": t("Remove {name} from the group", { name: member.name }), title: t("Remove from group"), onClick: () => update({ removeHumans: [member.id] }) }, "×") : null
+        !readOnly && !member.implicitAdmin && !member.isOwner ? (0, import_react85.createElement)("button", { type: "button", className: "bt-x", "aria-label": t("Remove {name} from the group", { name: member.name }), title: t("Remove from group"), onClick: () => update({ removeHumans: [member.id] }) }, "×") : null
       )),
       addingHuman && !readOnly ? [
         ...outsideHumans.map((member) => (0, import_react85.createElement)(
@@ -92921,7 +93003,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
     ) : null,
     (0, import_react85.createElement)(
       SettingCard,
-      { title: t("Members · {count}", { count: members.length }) },
+      { title: tradeTeam ? t("Agent members · {count}", { count: members.length }) : t("Members · {count}", { count: members.length }) },
       members.map((member) => {
         const leads = room2.admin === member.id;
         return (0, import_react85.createElement)(
@@ -92929,12 +93011,12 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
           { key: member.id, className: "bt-set-row bt-bs-row bt-gs-member" },
           (0, import_react85.createElement)(
             "button",
-            { type: "button", className: "bt-gs-who", title: t("Open {name}'s chat", { name: member.name }), onClick: () => openBot(member.id) },
+            { type: "button", className: "bt-gs-who", title: member.dmBlocked ? member.name : t("Open {name}'s chat", { name: member.name }), onClick: () => openBot(member.id) },
             (0, import_react85.createElement)(BotAvatar, { bot: member, size: 26, main: isMainOf(roster, member.id), admin: leads, live: false }),
             (0, import_react85.createElement)("span", { className: "bt-row-title" }, member.name),
-            leads ? (0, import_react85.createElement)("span", { className: "bt-tag" }, t("Admin")) : null
+            leads ? (0, import_react85.createElement)("span", { className: "bt-tag" }, tradeTeam ? t("Coordinator") : t("Admin")) : null
           ),
-          leads ? (0, import_react85.createElement)("button", { type: "button", className: "bt-mini", disabled: readOnly, title: t("Leave the group without an admin"), onClick: () => update({ admin: null }) }, t("Unset")) : (0, import_react85.createElement)("button", { type: "button", className: "bt-mini", disabled: readOnly, onClick: () => update({ admin: member.id }) }, t("Make admin")),
+          leads ? (0, import_react85.createElement)("button", { type: "button", className: "bt-mini", disabled: readOnly, title: t("Leave the group without an admin"), onClick: () => update({ admin: null }) }, t("Unset")) : (0, import_react85.createElement)("button", { type: "button", className: "bt-mini", disabled: readOnly, onClick: () => update({ admin: member.id }) }, tradeTeam ? t("Set coordinator") : t("Make admin")),
           members.length > 2 ? (0, import_react85.createElement)("button", { type: "button", className: "bt-x", disabled: readOnly, "aria-label": t("Remove {name} from the group", { name: member.name }), title: t("Remove from group"), onClick: () => update({ remove: [member.id] }) }, "×") : null
         );
       }),
@@ -92952,7 +93034,7 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
         (0, import_react85.createElement)("button", { key: "cancel", type: "button", className: "bt-set-row bt-bs-row bt-gs-add", onClick: () => setAdding(false) }, t("Cancel"))
       ] : outside.length > 0 ? (0, import_react85.createElement)("button", { type: "button", className: "bt-set-row bt-bs-row bt-gs-add", disabled: readOnly, onClick: () => {
         if (!readOnly) setAdding(true);
-      } }, (0, import_react85.createElement)(PlusIcon), t("Add member")) : null,
+      } }, (0, import_react85.createElement)(PlusIcon), tradeTeam ? t("Add Agent") : t("Add member")) : null,
       (0, import_react85.createElement)("div", { className: "bt-set-row bt-gs-note" }, (0, import_react85.createElement)(
         "span",
         { className: "bt-set-hint" },
@@ -92960,28 +93042,25 @@ function GroupSettingsForm({ room: room2, roster, actions, run: run2, onDeleted 
         members.length < 2 ? t("Add a Bot first: a group chat needs at least two.") : admin ? t("As admin, {name} can assign work to members, change group settings, and post here.", { name: admin.name }) : t("No admin yet. An admin can assign work to members, change group settings, and post here.")
       ))
     ),
-    (0, import_react85.createElement)(ChatBackgroundSection, { owner: room2, ownerKind: "room", actions, run: run2, Section: SettingCard, disabled: readOnly }),
-    (0, import_react85.createElement)(
+    tradeTeam ? (0, import_react85.createElement)("button", {
+      type: "button",
+      className: "bt-more",
+      "aria-expanded": showAdvanced,
+      onClick: () => setShowAdvanced((open) => !open)
+    }, showAdvanced ? t("Hide advanced settings") : t("Advanced settings")) : null,
+    tradeTeam && showAdvanced ? whoAnswersCard : null,
+    tradeTeam && showAdvanced && isAdminActor ? folderCard : null,
+    tradeTeam && showAdvanced && isAdminActor ? (0, import_react85.createElement)(GroupPermission, { room: room2, catalog: roster.permissions, update, disabled: readOnly }) : null,
+    tradeTeam && showAdvanced && isAdminActor ? (0, import_react85.createElement)(ApprovalSettings, { target: room2, group: true, roster, Card: SettingCard }) : null,
+    tradeTeam && showAdvanced ? dangerCard : null,
+    !tradeTeam ? (0, import_react85.createElement)(ChatBackgroundSection, { owner: room2, ownerKind: "room", actions, run: run2, Section: SettingCard, disabled: readOnly }) : null,
+    !tradeTeam ? (0, import_react85.createElement)(
       SettingCard,
       { title: t("Sidebar") },
       (0, import_react85.createElement)(SwitchRow, { label: t("Pin"), on: room2.pinned === true, disabled: readOnly, onChange: (pinned) => run2(actions.setFlags(room2.id, { pinned })) }),
       (0, import_react85.createElement)(SwitchRow, { label: t("Hide from sidebar"), hint: t("Search still finds it."), on: room2.hidden === true, disabled: readOnly, onChange: (hidden) => run2(actions.setFlags(room2.id, { hidden })) })
-    ),
-    (0, import_react85.createElement)(
-      SettingCard,
-      { title: t("Manage") },
-      (0, import_react85.createElement)(
-        "button",
-        { type: "button", className: "bt-set-row bt-bs-row bt-bs-danger", disabled: readOnly, "data-confirm": confirming || void 0, onClick: remove },
-        (0, import_react85.createElement)(
-          "span",
-          { className: "bt-set-copy" },
-          (0, import_react85.createElement)("span", { className: "bt-bs-label" }, confirming ? t("Delete {name}?", { name: room2.name }) : t("Delete group")),
-          (0, import_react85.createElement)("span", { className: "bt-set-hint" }, confirming ? t("Click again to delete. Its history is archived.") : t("Removes the group chat. Its members stay on the team."))
-        ),
-        (0, import_react85.createElement)("span", { className: "bt-chevron" }, (0, import_react85.createElement)(ChevronRightIcon))
-      )
-    )
+    ) : null,
+    !tradeTeam ? dangerCard : null
   );
 }
 function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
@@ -120552,10 +120631,12 @@ function MemberPile({ room: room2, roster }) {
   );
 }
 var markOf = (entry) => entry?.state === "ask" ? "alert" : entry?.state === "work" ? workState(entry.doing) : "idle";
-function MemberRow({ member, entry, room: room2, roster, actions }) {
+var humanRoleTag = (role) => role === "admin" ? t("Admin") : role === "lead" ? t("Project lead") : t("Member");
+function MemberRow({ member, entry, room: room2, roster, actions, tradeTeam = false, canManage = true }) {
   const activeHere = entry?.here === true || entry?.approvals.some((item) => item.roomId === room2.id) || entry?.computerAsks.length > 0;
   const activity = activeHere && actions.openGroupActivity;
-  const label = activity ? t("View {name}’s group activity", { name: member.name }) : t("Open {name}'s chat", { name: member.name });
+  const canOpenChat = member.dmBlocked !== true;
+  const label = activity ? t("View {name}’s group activity", { name: member.name }) : canOpenChat ? t("Open {name}'s chat", { name: member.name }) : member.name;
   return (0, import_react137.createElement)(
     "div",
     { role: "listitem", className: "bt-member" },
@@ -120566,7 +120647,7 @@ function MemberRow({ member, entry, room: room2, roster, actions }) {
         "button",
         { type: "button", className: "bt-member-open", title: label, onClick: () => {
           if (activity) activity(room2.id, member.id, entry.doing?.since, entry.doing?.switching === true);
-          else actions.openSession(member.id);
+          else if (canOpenChat) actions.openSession(member.id);
         } },
         (0, import_react137.createElement)(BotMark, { bot: member, size: 32, state: markOf(entry) }),
         (0, import_react137.createElement)(
@@ -120576,30 +120657,66 @@ function MemberRow({ member, entry, room: room2, roster, actions }) {
             "span",
             { className: "bt-member-line" },
             (0, import_react137.createElement)("span", { className: "bt-member-name" }, member.name),
-            room2.admin === member.id ? (0, import_react137.createElement)("span", { className: "bt-tag" }, t("Admin")) : null
+            room2.admin === member.id ? (0, import_react137.createElement)("span", { className: "bt-tag" }, tradeTeam ? t("Coordinator") : t("Admin")) : null
           ),
           (0, import_react137.createElement)(MemberState, { entry, bot: member, room: room2, roster })
         )
       ),
-      (0, import_react137.createElement)(StopMemberWork, { entry, bot: member, room: room2, actions })
+      canManage ? (0, import_react137.createElement)(StopMemberWork, { entry, bot: member, room: room2, actions }) : null
     ),
-    (0, import_react137.createElement)(MemberApprovals, { entry, bot: member, actions, readOnly: Boolean(roster?.readOnly) })
+    (0, import_react137.createElement)(MemberApprovals, { entry, bot: member, actions, readOnly: Boolean(roster?.readOnly) || !canManage })
   );
 }
 function GroupOverview({ room: room2, roster, actions, usage, useWork, useComputer, openSettings }) {
+  const tradeTeam = isTradeTeamEdition(roster);
+  const actor = roster?.currentActor ?? null;
+  const isAdminActor = !tradeTeam || !actor || actor.role === "admin";
+  const canManage = !tradeTeam || !actor || actor.role === "admin" || actor.role === "lead";
   const members = room2.members.map((id) => roster.byId[id]).filter(Boolean);
+  const humanMembers = tradeTeam ? roomHumanMembersOf(room2, roster) : [];
   const { entries: entries3 } = useMemberWork(room2, useWork, useComputer);
   return [
-    room2.notice ? (0, import_react137.createElement)(About, { key: "notice", title: "Notice", text: room2.notice }) : (0, import_react137.createElement)("button", { key: "notice", type: "button", className: "bt-more", onClick: openSettings }, t("Add a notice in group settings")),
-    (0, import_react137.createElement)(GroupTodos, { key: "todos", room: room2, actions }),
+    room2.notice ? (0, import_react137.createElement)(About, { key: "notice", title: "Notice", text: room2.notice }) : canManage ? (0, import_react137.createElement)("button", { key: "notice", type: "button", className: "bt-more", onClick: openSettings }, t("Add a notice in group settings")) : null,
+    tradeTeam && humanMembers.length > 0 ? (0, import_react137.createElement)(
+      "div",
+      { key: "humans" },
+      (0, import_react137.createElement)(
+        "div",
+        { className: "bt-members-head" },
+        (0, import_react137.createElement)("div", { className: "bt-section-title" }, t("Human members · {count}", { count: humanMembers.length }))
+      ),
+      (0, import_react137.createElement)("div", { className: "bt-members", role: "list" }, humanMembers.map((person) => (0, import_react137.createElement)(
+        "div",
+        { key: person.id, role: "listitem", className: "bt-member" },
+        (0, import_react137.createElement)(
+          "div",
+          { className: "bt-member-row" },
+          (0, import_react137.createElement)(
+            "div",
+            { className: "bt-member-open" },
+            (0, import_react137.createElement)("span", { className: "bt-upeer-avatar", "aria-hidden": true }, (person.name || "?").slice(0, 1).toUpperCase()),
+            (0, import_react137.createElement)(
+              "span",
+              { className: "bt-member-text" },
+              (0, import_react137.createElement)(
+                "span",
+                { className: "bt-member-line" },
+                (0, import_react137.createElement)("span", { className: "bt-member-name" }, person.name),
+                (0, import_react137.createElement)("span", { className: "bt-tag" }, humanRoleTag(person.role))
+              )
+            )
+          )
+        )
+      )))
+    ) : null,
     (0, import_react137.createElement)(
       "div",
       { key: "members" },
       (0, import_react137.createElement)(
         "div",
         { className: "bt-members-head" },
-        (0, import_react137.createElement)("div", { className: "bt-section-title" }, t("Members · {count}", { count: members.length })),
-        (0, import_react137.createElement)(StopRoomWork, { room: room2, entries: entries3, actions })
+        (0, import_react137.createElement)("div", { className: "bt-section-title" }, tradeTeam ? t("Agent members · {count}", { count: members.length }) : t("Members · {count}", { count: members.length })),
+        canManage ? (0, import_react137.createElement)(StopRoomWork, { room: room2, entries: entries3, actions }) : null
       ),
       (0, import_react137.createElement)("div", { className: "bt-members", role: "list" }, members.map((member) => (0, import_react137.createElement)(MemberRow, {
         key: member.id,
@@ -120607,12 +120724,15 @@ function GroupOverview({ room: room2, roster, actions, usage, useWork, useComput
         entry: entries3.find((item) => item.id === member.id),
         room: room2,
         roster,
-        actions
+        actions,
+        tradeTeam,
+        canManage
       })))
     ),
-    (0, import_react137.createElement)(GroupDelegations, { key: "delegations", room: room2, roster, actions, useWork }),
-    (0, import_react137.createElement)("div", { key: "tasks" }, (0, import_react137.createElement)(TaskBoard, { room: room2, roster, actions })),
-    (0, import_react137.createElement)(
+    (0, import_react137.createElement)(GroupTodos, { key: "todos", room: room2, actions, canManage }),
+    !tradeTeam || isAdminActor ? (0, import_react137.createElement)(GroupDelegations, { key: "delegations", room: room2, roster, actions, useWork }) : null,
+    !tradeTeam || isAdminActor ? (0, import_react137.createElement)("div", { key: "tasks" }, (0, import_react137.createElement)(TaskBoard, { room: room2, roster, actions })) : null,
+    room2.goal || canManage ? (0, import_react137.createElement)(
       "div",
       { key: "goal" },
       (0, import_react137.createElement)("div", { className: "bt-section-title" }, t("Goal")),
@@ -120638,21 +120758,21 @@ function GroupOverview({ room: room2, roster, actions, usage, useWork, useComput
           onClick: () => actions.composeGoal(room2.id)
         }, t("Set a goal"))
       )
-    ),
-    (0, import_react137.createElement)(
+    ) : null,
+    !tradeTeam ? (0, import_react137.createElement)(
       "div",
       { key: "mode" },
       (0, import_react137.createElement)("div", { className: "bt-section-title" }, t("Who answers")),
       (0, import_react137.createElement)("div", { className: "bt-kv" }, (0, import_react137.createElement)("span", null, t(ROOM_MODES.find(([id]) => id === shownMode(room2, roster))?.[1] ?? "Everyone")))
-    ),
-    room2.permission ? (0, import_react137.createElement)(
+    ) : null,
+    !tradeTeam && room2.permission ? (0, import_react137.createElement)(
       "div",
       { key: "permission" },
       (0, import_react137.createElement)("div", { className: "bt-section-title" }, t("Permissions")),
       (0, import_react137.createElement)("div", { className: "bt-kv" }, (0, import_react137.createElement)("span", { className: presetDanger(room2.permission) ? "bt-perm-danger" : void 0 }, presetName(room2.permission, roster.permissions)))
     ) : null,
-    roster.memory === false ? null : (0, import_react137.createElement)(MemoryRow, { key: "memory", owner: { id: room2.id, name: room2.name, group: true }, actions }),
-    usage ? (0, import_react137.createElement)(
+    roster.memory === false || tradeTeam && !canManage ? null : (0, import_react137.createElement)(MemoryRow, { key: "memory", owner: { id: room2.id, name: room2.name, group: true }, actions }),
+    usage && (!tradeTeam || isAdminActor) ? (0, import_react137.createElement)(
       "div",
       { key: "usage" },
       (0, import_react137.createElement)("div", { className: "bt-section-title" }, t("Usage")),
@@ -120681,6 +120801,9 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, extraMenu
   const [error, setError] = (0, import_react137.useState)("");
   const bot = owner;
   const tradeTeam = isTradeTeamEdition(roster);
+  const actor = roster?.currentActor ?? null;
+  const canEditRoom = !tradeTeam || !actor || actor.role === "admin" || actor.role === "lead";
+  const canEditSubject = bot !== void 0 || room2 !== void 0 && canEditRoom;
   const showBrowserTab = bot && (!tradeTeam || roster.browser === true);
   const tabs = [
     "details",
@@ -120721,7 +120844,7 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, extraMenu
     return false;
   });
   const errorLine = error ? (0, import_react137.createElement)("div", { className: "bt-error", role: "alert", style: { padding: 0 } }, error) : null;
-  if ((bot || room2) && view === "settings") {
+  if ((bot || room2 && canEditRoom) && view === "settings") {
     return [
       (0, import_react137.createElement)(
         "div",
@@ -120751,7 +120874,7 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, extraMenu
   const top = (0, import_react137.createElement)(
     "div",
     { className: "bt-drawer-top", "data-move": side2, "data-window-drag": !hasStrip || void 0 },
-    bot || room2 ? (0, import_react137.createElement)("button", { type: "button", className: "bt-round", "aria-label": bot ? t("Edit Bot") : t("Group settings"), title: bot ? t("Edit Bot") : t("Group settings"), "data-info-row": "settings", onClick: () => setView("settings") }, (0, import_react137.createElement)(GearIcon)) : null,
+    canEditSubject ? (0, import_react137.createElement)("button", { type: "button", className: "bt-round", "aria-label": bot ? t("Edit Bot") : t("Group settings"), title: bot ? t("Edit Bot") : t("Group settings"), "data-info-row": "settings", onClick: () => setView("settings") }, (0, import_react137.createElement)(GearIcon)) : null,
     tradeTeam && actions.canOpenFiles?.() === true ? (0, import_react137.createElement)("button", { type: "button", className: "bt-round", "aria-label": t("Files"), title: t("Files"), "data-info-row": "files", onClick: () => actions.openFiles?.() }, (0, import_react137.createElement)(FolderIcon)) : null,
     more.length > 0 ? (0, import_react137.createElement)("span", { "data-info-row": "more" }, (0, import_react137.createElement)(PanelMenu, { items: more, className: "bt-round", "aria-label": t("New tab") })) : null,
     hasStrip ? null : (0, import_react137.createElement)("button", { type: "button", className: "bt-round", "aria-label": t("Close details"), onClick: close }, (0, import_react137.createElement)(CloseIcon))
@@ -120798,11 +120921,11 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, extraMenu
             cancelRename();
           }
         }
-      }) : (0, import_react137.createElement)("button", { type: "button", className: "bt-drawer-name", "aria-label": t("Rename {name}", { name: current2 }), title: t("Rename"), onClick: () => {
+      }) : canEditSubject ? (0, import_react137.createElement)("button", { type: "button", className: "bt-drawer-name", "aria-label": t("Rename {name}", { name: current2 }), title: t("Rename"), onClick: () => {
         cancellingRename.current = false;
         setDraftName(room2 && !room2.named ? "" : current2);
         setEditing(true);
-      } }, current2),
+      } }, current2) : (0, import_react137.createElement)("div", { className: "bt-drawer-name" }, current2),
       bot ? roster.readOnly ? bot.role ? (0, import_react137.createElement)("span", { className: "bt-drawer-role" }, bot.role) : null : (0, import_react137.createElement)(BotLabel, { key: `role:${bot.id}`, bot, actions, run: run2 }) : subtitle ? (0, import_react137.createElement)("span", { className: "bt-drawer-role" }, subtitle) : null
     ),
     tabs.length > 1 ? (0, import_react137.createElement)(

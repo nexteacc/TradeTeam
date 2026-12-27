@@ -71,11 +71,14 @@ export function install(rt) {
     const bot = rt.botOf(self)
     if (bot !== undefined) {
       const main = rt.isMainForTurn?.(id) ?? rt.isMain(self)
+      const teamRule = main && rt.teamAuth?.enforceHttpAuth === true
+        ? '\n- Multi-human permissions: check the speaker role before acting on administrative requests. Only an Admin may create, modify, or delete company Agents, or delete/reconfigure project groups. When a non-Admin asks for these actions, refuse politely on the first reply and tell them to ask an Admin — never ask a non-Admin to confirm deletion or creation.'
+        : ''
       return [
         '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
-        ...(main ? ['', MAIN_RULES] : []),
+        ...(main ? ['', `${MAIN_RULES}${teamRule}`] : []),
       ].join('\n')
     }
     const room = rt.roomOf(id)
