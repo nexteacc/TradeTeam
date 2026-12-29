@@ -3809,6 +3809,8 @@ export const KO = {
   "Back to projects": "프로젝트 목록으로 돌아가기",
   "Workspace list": "워크스페이스 목록",
   "Setting up Chief Agent…": "Chief Agent 준비 중…",
+  "Project name": "프로젝트 이름",
+  "Optional project name…": "프로젝트 이름 (선택)…",
   "OpenSSH not found": "OpenSSH를 찾을 수 없습니다",
   "Exposes port on all interfaces; use a wss:// proxy": "모든 인터페이스에 포트가 노출됩니다. wss:// 프록시와 함께 사용하세요",
   "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "공식 릴레이, 사용자 지정 릴레이 서버, Tailscale 또는 SSH 터널을 선택하세요.",

@@ -1998,13 +1998,14 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings: seatO
       : currentActor?.role === 'member'
         ? t('Member')
         : ''
+  const isAdminActor = !tradeTeam || !currentActor || currentActor.role === 'admin'
   const groups = [
     [
-      [t('Usage'), GaugeIcon, () => actions.openSettings('usage')],
-      openModels ? [t('Models and API keys'), SlidersIcon, () => openModels()] : null,
-      [t('Connectors'), ConnectorIcon, () => actions.openConnectors()],
-      [t('Scheduled tasks'), ClockIcon, () => (typeof actions.selectPanel === 'function' ? actions.selectPanel('schedules') : actions.openSettings('schedules'))],
-      [t('Settings'), GearIcon, () => actions.openSettings('overview')],
+      isAdminActor ? [t('Usage'), GaugeIcon, () => actions.openSettings('usage')] : null,
+      isAdminActor && openModels ? [t('Models and API keys'), SlidersIcon, () => openModels()] : null,
+      isAdminActor ? [t('Connectors'), ConnectorIcon, () => actions.openConnectors()] : null,
+      isAdminActor ? [t('Scheduled tasks'), ClockIcon, () => (typeof actions.selectPanel === 'function' ? actions.selectPanel('schedules') : actions.openSettings('schedules'))] : null,
+      [t('Settings'), GearIcon, () => actions.openSettings(isAdminActor ? 'overview' : 'bots')],
     ].filter(Boolean),
     !tradeTeam && typeof actions.setSurface === 'function' ? [[t('Classic Agent mode'), SwitchIcon, () => actions.setSurface('agent')]] : null,
   ].filter(Boolean)

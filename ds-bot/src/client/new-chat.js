@@ -13,6 +13,7 @@ import { isTradeTeamEdition } from '../shared/edition.js'
 
 export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const [query, setQuery] = useState('')
+  const [projectName, setProjectName] = useState('')
   const [picked, setPicked] = useState([])
   const [pickedHumans, setPickedHumans] = useState([])
   const tradeTeam = isTradeTeamEdition(roster)
@@ -106,6 +107,7 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
     const text = draftText().trim()
     const room = await roomFor([admin, ...picked], {
       admin,
+      ...(tradeTeam && projectName.trim() !== '' ? { name: projectName.trim() } : {}),
       ...(tradeTeam && pickedHumans.length > 0 ? { humanMembers: pickedHumans } : {}),
       ...(sectionId ? { sectionId } : {}),
       ...(text ? {} : { greet: true }),
@@ -128,6 +130,7 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
       return
     }
     const room = await roomFor(picked, {
+      ...(tradeTeam && projectName.trim() !== '' ? { name: projectName.trim() } : {}),
       ...(tradeTeam && pickedHumans.length > 0 ? { humanMembers: pickedHumans } : {}),
       ...(sectionId ? { sectionId } : {}),
     })
@@ -231,6 +234,17 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
             title: picked.length === 0 ? (tradeTeam ? t('Add at least one more Agent') : t('Add at least one more Bot')) : undefined, onClick: createGroup,
           }, tradeTeam ? t('Create project group') : t('Create group chat')) : null,
           h('button', { type: 'button', className: 'bt-x', 'aria-label': t('Close new chat'), onClick: close }, '×')),
+        tradeTeam && group ? h('div', { className: 'bt-to-project' },
+          h('label', { className: 'bt-to-humans-label', htmlFor: 'bt-project-name-input' }, t('Project name')),
+          h('input', {
+            id: 'bt-project-name-input',
+            type: 'text',
+            className: 'bt-to-project-input',
+            value: projectName,
+            placeholder: t('Optional project name…'),
+            'aria-label': t('Project name'),
+            onChange: event => setProjectName(event.target.value),
+          })) : null,
         tradeTeam && group && teamMembers.length > 0 ? h('div', { className: 'bt-to-humans', role: 'group', 'aria-label': t('Project teammates') },
           h('span', { className: 'bt-to-humans-label' }, t('Project teammates')),
           teamMembers.map((member) => {

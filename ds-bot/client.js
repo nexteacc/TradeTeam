@@ -4246,7 +4246,9 @@ var init_zh = __esm({
       "Back to Agents": "返回 Agent 列表",
       "Back to projects": "返回项目列表",
       "Workspace list": "工作台列表",
-      "Setting up Chief Agent…": "正在初始化幕僚长…"
+      "Setting up Chief Agent…": "正在初始化幕僚长…",
+      "Project name": "项目名称",
+      "Optional project name…": "可选，填写项目名称（如：胡桃夹子采购）…"
     };
     Object.assign(ZH, HOST_ZH);
   }
@@ -8173,6 +8175,8 @@ var init_ja = __esm({
       "Back to projects": "プロジェクト一覧へ戻る",
       "Workspace list": "ワークスペース一覧",
       "Setting up Chief Agent…": "Chief Agent を準備中…",
+      "Project name": "プロジェクト名",
+      "Optional project name…": "プロジェクト名（任意）…",
       "OpenSSH not found": "OpenSSH が見つかりません",
       "Exposes port on all interfaces; use a wss:// proxy": "すべてのインターフェースにポートを公開します。wss:// プロキシと併用してください",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "公式リレー、カスタムリレーサーバー、Tailscale、または SSH トンネルを選択します。",
@@ -12966,6 +12970,8 @@ var init_ko = __esm({
       "Back to projects": "프로젝트 목록으로 돌아가기",
       "Workspace list": "워크스페이스 목록",
       "Setting up Chief Agent…": "Chief Agent 준비 중…",
+      "Project name": "프로젝트 이름",
+      "Optional project name…": "프로젝트 이름 (선택)…",
       "OpenSSH not found": "OpenSSH를 찾을 수 없습니다",
       "Exposes port on all interfaces; use a wss:// proxy": "모든 인터페이스에 포트가 노출됩니다. wss:// 프록시와 함께 사용하세요",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "공식 릴레이, 사용자 지정 릴레이 서버, Tailscale 또는 SSH 터널을 선택하세요.",
@@ -17760,6 +17766,8 @@ var init_es = __esm({
       "Back to projects": "Volver a proyectos",
       "Workspace list": "Lista del espacio de trabajo",
       "Setting up Chief Agent…": "Configurando al agente jefe…",
+      "Project name": "Nombre del proyecto",
+      "Optional project name…": "Nombre del proyecto (opcional)…",
       "OpenSSH not found": "No se encontró OpenSSH",
       "Exposes port on all interfaces; use a wss:// proxy": "Expone el puerto en todas las interfaces; usa un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Elige el relé oficial, un servidor de relé personalizado, Tailscale o un túnel SSH.",
@@ -22510,6 +22518,8 @@ var init_fr = __esm({
       "Back to projects": "Retour aux projets",
       "Workspace list": "Liste de l’espace de travail",
       "Setting up Chief Agent…": "Configuration de l’agent chef…",
+      "Project name": "Nom du projet",
+      "Optional project name…": "Nom du projet (facultatif)…",
       "OpenSSH not found": "OpenSSH introuvable",
       "Exposes port on all interfaces; use a wss:// proxy": "Expose le port sur toutes les interfaces ; utilisez un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Choisissez le relais officiel, un serveur relais personnalisé, Tailscale ou un tunnel SSH.",
@@ -27303,6 +27313,8 @@ var init_de = __esm({
       "Back to projects": "Zurück zu Projekten",
       "Workspace list": "Arbeitsbereichsliste",
       "Setting up Chief Agent…": "Chief Agent wird eingerichtet…",
+      "Project name": "Projektname",
+      "Optional project name…": "Projektname (optional)…",
       "OpenSSH not found": "OpenSSH nicht gefunden",
       "Exposes port on all interfaces; use a wss:// proxy": "Gibt den Port auf allen Schnittstellen frei; nutze einen wss://-Proxy",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Wähle das offizielle Relay, einen eigenen Relay-Server, Tailscale oder einen SSH-Tunnel.",
@@ -30745,6 +30757,21 @@ var call = async (endpoint, payload, signal) => {
   }
   if (!response.ok) {
     const status = response.status;
+    let refusalBody = null;
+    try {
+      refusalBody = await response.json();
+    } catch {
+    }
+    if (refusalBody && typeof refusalBody === "object" && !Array.isArray(refusalBody) && refusalBody.ok === false && refusalBody.error && typeof refusalBody.error === "object" && typeof refusalBody.error.code === "string" && REFUSALS.has(refusalBody.error.code)) {
+      const code = refusalBody.error.code;
+      const message = hostText(refusalBody.error.message ?? `HTTP ${status}`);
+      throw Object.assign(new Error(message), {
+        code,
+        status,
+        phase: DELIVERY_PHASE.NOT_DELIVERED,
+        ...refusalBody.error.details !== void 0 ? { details: refusalBody.error.details } : {}
+      });
+    }
     const transport = status >= 500 || status === 408;
     const phase = transport ? DELIVERY_PHASE.DELIVERED_UNKNOWN : DELIVERY_PHASE.NOT_DELIVERED;
     const error = Object.assign(new Error(hostText(`HTTP ${status}`)), {
@@ -45374,6 +45401,9 @@ body[data-bt-layout=flat] .bt-claim{margin-left:0}
 .bt-to-wrap{position:relative;flex:none}
 .bt-to{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:48px;padding:6px calc(100% - 32px - min(550px,100% - 64px)) 6px 12px;border-bottom:1px solid var(--bt-line);font-size:14px;box-sizing:border-box}
 .bt-to-label{color:var(--bt-ink-2)}
+.bt-to-project{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bt-line);background:var(--bt-sidebar)}
+.bt-to-project-input{flex:1;min-width:0;height:28px;padding:0 10px;border-radius:8px;border:.5px solid var(--bt-line-2);background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:13px;outline:none}
+.bt-to-project-input:focus{border-color:var(--bt-accent)}
 .bt-to-humans{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--bt-line);background:var(--bt-sidebar)}
 .bt-to-humans-label{font-size:12px;line-height:18px;color:var(--bt-ink-2);margin-right:2px;flex:none}
 .bt-to-human-chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 4px;border-radius:999px;border:.5px solid var(--bt-line);background:var(--bt-card);color:var(--bt-ink-2);font:inherit;font-size:12px;cursor:pointer;transition:background-color .12s ease,color .12s ease,border-color .12s ease}
@@ -86401,13 +86431,14 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings: seatOpenSett
   const tradeTeam = isTradeTeamEdition(activeRoster);
   const currentActor = tradeTeam ? activeRoster?.currentActor ?? null : null;
   const actorRoleLabel = currentActor?.role === "admin" ? t("Administrator") : currentActor?.role === "lead" ? t("Project lead") : currentActor?.role === "member" ? t("Member") : "";
+  const isAdminActor = !tradeTeam || !currentActor || currentActor.role === "admin";
   const groups = [
     [
-      [t("Usage"), GaugeIcon, () => actions.openSettings("usage")],
-      openModels ? [t("Models and API keys"), SlidersIcon, () => openModels()] : null,
-      [t("Connectors"), ConnectorIcon, () => actions.openConnectors()],
-      [t("Scheduled tasks"), ClockIcon, () => typeof actions.selectPanel === "function" ? actions.selectPanel("schedules") : actions.openSettings("schedules")],
-      [t("Settings"), GearIcon, () => actions.openSettings("overview")]
+      isAdminActor ? [t("Usage"), GaugeIcon, () => actions.openSettings("usage")] : null,
+      isAdminActor && openModels ? [t("Models and API keys"), SlidersIcon, () => openModels()] : null,
+      isAdminActor ? [t("Connectors"), ConnectorIcon, () => actions.openConnectors()] : null,
+      isAdminActor ? [t("Scheduled tasks"), ClockIcon, () => typeof actions.selectPanel === "function" ? actions.selectPanel("schedules") : actions.openSettings("schedules")] : null,
+      [t("Settings"), GearIcon, () => actions.openSettings(isAdminActor ? "overview" : "bots")]
     ].filter(Boolean),
     !tradeTeam && typeof actions.setSurface === "function" ? [[t("Classic Agent mode"), SwitchIcon, () => actions.setSurface("agent")]] : null
   ].filter(Boolean);
@@ -117843,6 +117874,7 @@ var import_react130 = require("react");
 init_i18n();
 function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const [query, setQuery] = (0, import_react130.useState)("");
+  const [projectName, setProjectName] = (0, import_react130.useState)("");
   const [picked, setPicked] = (0, import_react130.useState)([]);
   const [pickedHumans, setPickedHumans] = (0, import_react130.useState)([]);
   const tradeTeam = isTradeTeamEdition(roster);
@@ -117939,6 +117971,7 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
     const text = draftText().trim();
     const room2 = await roomFor([admin, ...picked], {
       admin,
+      ...tradeTeam && projectName.trim() !== "" ? { name: projectName.trim() } : {},
       ...tradeTeam && pickedHumans.length > 0 ? { humanMembers: pickedHumans } : {},
       ...sectionId ? { sectionId } : {},
       ...text ? {} : { greet: true }
@@ -117964,6 +117997,7 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
       return;
     }
     const room2 = await roomFor(picked, {
+      ...tradeTeam && projectName.trim() !== "" ? { name: projectName.trim() } : {},
       ...tradeTeam && pickedHumans.length > 0 ? { humanMembers: pickedHumans } : {},
       ...sectionId ? { sectionId } : {}
     });
@@ -118108,6 +118142,20 @@ ${listed}`, { axis: "y", ...QUICK_EDGES });
           }, tradeTeam ? t("Create project group") : t("Create group chat")) : null,
           (0, import_react130.createElement)("button", { type: "button", className: "bt-x", "aria-label": t("Close new chat"), onClick: close }, "×")
         ),
+        tradeTeam && group ? (0, import_react130.createElement)(
+          "div",
+          { className: "bt-to-project" },
+          (0, import_react130.createElement)("label", { className: "bt-to-humans-label", htmlFor: "bt-project-name-input" }, t("Project name")),
+          (0, import_react130.createElement)("input", {
+            id: "bt-project-name-input",
+            type: "text",
+            className: "bt-to-project-input",
+            value: projectName,
+            placeholder: t("Optional project name…"),
+            "aria-label": t("Project name"),
+            onChange: (event) => setProjectName(event.target.value)
+          })
+        ) : null,
         tradeTeam && group && teamMembers.length > 0 ? (0, import_react130.createElement)(
           "div",
           { className: "bt-to-humans", role: "group", "aria-label": t("Project teammates") },

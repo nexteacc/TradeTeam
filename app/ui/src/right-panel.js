@@ -509,7 +509,21 @@ export function normalizeRevealPath(raw, rootPath) {
 
 const sideAppIconOf = app => (typeof app?.icon === 'function' ? app.icon : app?.id === 'canvas' ? CanvasIcon : app?.id === 'reader' ? ReaderIcon : FileIcon)
 
-function FileTreeContextMenu({ menu, expanded, isSearchMode = false, openApps = [], defaultAppId = null, onOpen, onOpenInSideApp = null, onToggleDir, onOpenSearchDir = null, onReveal, onOpenDefault, onOpenInApp, onMentionFile = null, onUploadToDir = null, onMkdirInDir = null, onDeleteEntry = null, onCopyPath, onCopyRelativePath, onClose }) {
+const PROJECT_STAGE_ROOTS = new Set(['01-原始资料', '02-在制初稿', '03-待审核', '04-正式成果'])
+
+/** Mirror server workspace-guard iron rules so protected stage paths hide forbidden actions. */
+export function projectStageCapabilities(tier, relPath) {
+  if (tier !== 'project') return { canWrite: true, canDelete: true }
+  const normalized = String(relPath ?? '').replace(/^\/+|\/+$/g, '')
+  if (normalized === '') return { canWrite: true, canDelete: false }
+  const stageDir = normalized.split('/')[0]
+  if (stageDir === '04-正式成果') return { canWrite: false, canDelete: false }
+  if (stageDir === '01-原始资料') return { canWrite: true, canDelete: false }
+  if (PROJECT_STAGE_ROOTS.has(normalized)) return { canWrite: true, canDelete: false }
+  return { canWrite: true, canDelete: true }
+}
+
+function FileTreeContextMenu({ menu, expanded, isSearchMode = false, openApps = [], defaultAppId = null, tier = '', onOpen, onOpenInSideApp = null, onToggleDir, onOpenSearchDir = null, onReveal, onOpenDefault, onOpenInApp, onMentionFile = null, onUploadToDir = null, onMkdirInDir = null, onDeleteEntry = null, onCopyPath, onCopyRelativePath, onClose }) {
   const open = Boolean(menu)
   const [shown, leaving] = useLinger(open, 120)
   const lastMenuRef = useRef(menu)
@@ -594,14 +608,15 @@ function FileTreeContextMenu({ menu, expanded, isSearchMode = false, openApps = 
     ? [{ key: `side-app:${sideApp.id}`, icon: sideAppIconOf(sideApp), label: t('Open in {app}', { app: sideApp.title ?? sideApp.id }), onClick: run(() => onOpenInSideApp(sideApp.id, entry.path, activeMenu.root)) }]
     : []
 
-  const tierDirItems = isDir && (typeof onUploadToDir === 'function' || typeof onMkdirInDir === 'function')
+  const stageCaps = projectStageCapabilities(tier, entry.path)
+  const tierDirItems = isDir && stageCaps.canWrite && (typeof onUploadToDir === 'function' || typeof onMkdirInDir === 'function')
     ? [
         ...(typeof onUploadToDir === 'function' ? [{ key: 'upload-dir', icon: UploadIcon, label: t('Upload here'), onClick: run(() => onUploadToDir(entry.path)) }] : []),
         ...(typeof onMkdirInDir === 'function' ? [{ key: 'mkdir-dir', icon: NewFolderIcon, label: t('New folder here'), onClick: run(() => onMkdirInDir(entry.path)) }] : []),
       ]
     : []
 
-  const deleteItems = typeof onDeleteEntry === 'function'
+  const deleteItems = stageCaps.canDelete && typeof onDeleteEntry === 'function'
     ? [{ sep: true }, { key: 'delete', icon: TrashIcon, label: t('Move to trash'), danger: true, onClick: run(() => onDeleteEntry(entry)) }]
     : []
 
@@ -843,6 +858,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
   })
   const [highlightedDir, setHighlightedDir] = useState(null)
   const [revealNotice, setRevealNotice] = useState('')
+  const [actionError, setActionError] = useState('')
   const [error, setError] = useState('')
   const [menu, setMenu] = useState(null)
   const [openApps, setOpenApps] = useState([])
@@ -1726,6 +1742,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
     setTrashOpen(false)
     setMkdirTargetDir(null)
     setRevealNotice('')
+    setActionError('')
     setError('')
     setFilter('')
     const primaryPath = rootInfo.roots.find(entry => entry.primary)?.path ?? ''
@@ -1752,7 +1769,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       })
       setTrashItems(Array.isArray(res?.items) ? res.items : [])
     } catch (failure) {
-      if (!silent) setError(failure?.message ?? String(failure))
+      if (!silent) setActionError(failure?.message ?? String(failure))
     } finally {
       if (!silent) setTrashLoading(false)
     }
@@ -1766,7 +1783,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
   const triggerUpload = useCallback((targetDir = '') => {
     if (!tierWritable || mutating) return
     setUploadTargetDir(targetDir)
-    setError('')
+    setActionError('')
     if (uploadInputRef.current) {
       uploadInputRef.current.value = ''
       uploadInputRef.current.click()
@@ -1777,7 +1794,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
     const file = event?.target?.files?.[0]
     if (!file) return
     setMutating(true)
-    setError('')
+    setActionError('')
     setRevealNotice('')
     try {
       const buf = await file.arrayBuffer()
@@ -1798,7 +1815,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       if (uploadTargetDir) setExpanded(prev => new Set(prev).add(uploadTargetDir))
       await refreshTree({ silent: false, reset: false })
     } catch (failure) {
-      setError(failure?.message ?? String(failure))
+      setActionError(failure?.message ?? String(failure))
     } finally {
       setMutating(false)
     }
@@ -1808,7 +1825,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
     const name = mkdirName.trim()
     if (name === '' || mutating) return
     setMutating(true)
-    setError('')
+    setActionError('')
     setRevealNotice('')
     try {
       await call('workspace-mkdir', {
@@ -1822,7 +1839,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       setMkdirName('')
       await refreshTree({ silent: false, reset: false })
     } catch (failure) {
-      setError(failure?.message ?? String(failure))
+      setActionError(failure?.message ?? String(failure))
     } finally {
       setMutating(false)
     }
@@ -1831,7 +1848,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
   const handleDeleteEntry = useCallback(async (entry) => {
     if (!entry?.path || mutating) return
     setMutating(true)
-    setError('')
+    setActionError('')
     setRevealNotice('')
     try {
       await call('workspace-delete', {
@@ -1843,7 +1860,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       await refreshTree({ silent: false, reset: false })
       await loadTrash({ silent: true })
     } catch (failure) {
-      setError(failure?.message ?? String(failure))
+      setActionError(failure?.message ?? String(failure))
     } finally {
       setMutating(false)
     }
@@ -1852,7 +1869,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
   const handleRestoreTrash = useCallback(async (item) => {
     if (!item?.id || mutating) return
     setMutating(true)
-    setError('')
+    setActionError('')
     setRevealNotice('')
     try {
       const res = await call('workspace-trash-restore', { trashId: item.id })
@@ -1860,7 +1877,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       await loadTrash({ silent: false })
       await refreshTree({ silent: true, reset: false })
     } catch (failure) {
-      setError(failure?.message ?? String(failure))
+      setActionError(failure?.message ?? String(failure))
     } finally {
       setMutating(false)
     }
@@ -1873,13 +1890,13 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       return
     }
     setMutating(true)
-    setError('')
+    setActionError('')
     setConfirmPurgeId(null)
     try {
       await call('workspace-trash-purge', { trashId: item.id })
       await loadTrash({ silent: false })
     } catch (failure) {
-      setError(failure?.message ?? String(failure))
+      setActionError(failure?.message ?? String(failure))
     } finally {
       setMutating(false)
     }
@@ -1920,13 +1937,13 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
         className: 'bt-soft bt-soft-sm dsb-tt-act',
         disabled: !tierWritable || mutating || trashOpen,
         title: tierWritable ? t('New folder') : t('Read-only'),
-        onClick: () => { setMkdirTargetDir(''); setMkdirName(''); setError('') },
+        onClick: () => { setMkdirTargetDir(''); setMkdirName(''); setActionError('') },
       }, h(NewFolderIcon), h('span', null, t('New folder'))),
       h('button', {
         type: 'button',
         className: 'bt-soft bt-soft-sm dsb-tt-act dsb-tt-trash-btn',
         'aria-pressed': trashOpen,
-        onClick: () => { setTrashOpen(v => !v); setConfirmPurgeId(null); setError(''); setRevealNotice('') },
+        onClick: () => { setTrashOpen(v => !v); setConfirmPurgeId(null); setActionError(''); setRevealNotice('') },
       },
       h(TrashIcon),
       h('span', null, t('Trash')),
@@ -2055,6 +2072,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
         title: t('Refresh'),
         onClick: () => {
           setRevealNotice('')
+          setActionError('')
           setError('')
           void refreshTree({ silent: false, reset: false })
           void loadTrash({ silent: true })
@@ -2077,6 +2095,9 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
           : null)
       : null,
     revealNotice ? h('div', { className: 'dsb-rp-error dsb-ft-notice', role: 'status' }, h('p', null, revealNotice)) : null,
+    actionError ? h('div', { className: 'dsb-rp-error dsb-tt-action-err', role: 'alert' },
+      h('p', null, actionError),
+      h('button', { type: 'button', className: 'bt-x', 'aria-label': t('Close'), onClick: () => setActionError('') }, '×')) : null,
     (isSearchingMode ? searchState.error : error) ? h('div', { className: 'dsb-rp-error', role: 'alert' }, h('p', null, isSearchingMode ? searchState.error : error)) : null,
     trashOpen
       ? h('div', { className: 'dsb-tt-trash-list' },
@@ -2123,6 +2144,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       isSearchMode: isSearchingMode,
       openApps,
       defaultAppId: menuDefaultAppId,
+      tier: isTierMode ? (activeTierRoot?.tier ?? '') : '',
       onOpen: openFileTarget,
       onOpenInSideApp,
       onToggleDir: toggleDir,
@@ -2132,7 +2154,7 @@ function FileTree({ sessionId, feed, actions, selectedPath, revealDir = null, re
       onOpenInApp: openInAppTarget,
       onMentionFile: mentionFile,
       onUploadToDir: isTierMode && tierWritable ? dirPath => triggerUpload(dirPath) : null,
-      onMkdirInDir: isTierMode && tierWritable ? (dirPath) => { setMkdirTargetDir(dirPath); setMkdirName(''); setError('') } : null,
+      onMkdirInDir: isTierMode && tierWritable ? (dirPath) => { setMkdirTargetDir(dirPath); setMkdirName(''); setActionError('') } : null,
       onDeleteEntry: isTierMode && tierWritable ? handleDeleteEntry : null,
       onCopyPath: (path, root) => copyPath(path, false, root),
       onCopyRelativePath: path => copyPath(path, true),

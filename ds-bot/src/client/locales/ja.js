@@ -3776,6 +3776,8 @@ export const JA = {
   "Back to projects": "プロジェクト一覧へ戻る",
   "Workspace list": "ワークスペース一覧",
   "Setting up Chief Agent…": "Chief Agent を準備中…",
+  "Project name": "プロジェクト名",
+  "Optional project name…": "プロジェクト名（任意）…",
   "OpenSSH not found": "OpenSSH が見つかりません",
   "Exposes port on all interfaces; use a wss:// proxy": "すべてのインターフェースにポートを公開します。wss:// プロキシと併用してください",
   "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "公式リレー、カスタムリレーサーバー、Tailscale、または SSH トンネルを選択します。",

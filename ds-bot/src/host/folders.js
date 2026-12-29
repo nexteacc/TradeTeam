@@ -118,10 +118,13 @@ export function install(rt) {
   // plugin's default does): one that holds or is a data root does not open it up.
   async function guarded(path) {
     const team = await realTeam()
+    const ttRoot = rt.workspaceGuard?.getRoot ? await real(rt.workspaceGuard.getRoot()) : undefined
     for (const root of dataRoots()) {
       const data = await real(root)
       if (within(data, path)) return true
-      if (within(path, data) && !(team !== undefined && within(path, team) && team !== data && within(team, data))) return true
+      const exemptTeam = team !== undefined && within(path, team) && team !== data && within(team, data)
+      const exemptTt = ttRoot !== undefined && within(path, ttRoot) && ttRoot !== data && within(ttRoot, data)
+      if (within(path, data) && !exemptTeam && !exemptTt) return true
     }
     return false
   }

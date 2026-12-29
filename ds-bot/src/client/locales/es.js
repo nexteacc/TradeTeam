@@ -3809,6 +3809,8 @@ export const ES = {
   "Back to projects": "Volver a proyectos",
   "Workspace list": "Lista del espacio de trabajo",
   "Setting up Chief Agent…": "Configurando al agente jefe…",
+  "Project name": "Nombre del proyecto",
+  "Optional project name…": "Nombre del proyecto (opcional)…",
   "OpenSSH not found": "No se encontró OpenSSH",
   "Exposes port on all interfaces; use a wss:// proxy": "Expone el puerto en todas las interfaces; usa un proxy wss://",
   "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Elige el relé oficial, un servidor de relé personalizado, Tailscale o un túnel SSH.",

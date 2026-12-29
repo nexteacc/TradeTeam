@@ -38,6 +38,27 @@ function withGlobals(overrides, fn) {
   return Promise.resolve().then(fn).finally(restore)
 }
 
+test('call() preserves structured bot/forbidden refusal message on HTTP 403 responses', async () => {
+  await withGlobals({
+    navigator: { onLine: true },
+    fetch: async () => new Response(JSON.stringify({
+      ok: false,
+      error: { code: 'bot/forbidden', message: '铁律拦截：04-正式成果已只读锁定' },
+    }), { status: 403, headers: { 'content-type': 'application/json' } }),
+  }, async () => {
+    await assert.rejects(
+      () => call('workspace-mkdir', { path: '04-正式成果', name: 'x' }),
+      (error) => {
+        assert.equal(error.code, 'bot/forbidden')
+        assert.equal(error.status, 403)
+        assert.equal(error.phase, DELIVERY_PHASE.NOT_DELIVERED)
+        assert.match(error.message, /04-正式成果已只读锁定/)
+        return true
+      },
+    )
+  })
+})
+
 test('call() classifies online fetch throw as NETWORK transport failure with delivered-unknown phase', async () => {
   await withGlobals({
     navigator: { onLine: true },

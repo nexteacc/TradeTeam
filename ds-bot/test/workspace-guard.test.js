@@ -210,3 +210,36 @@ test('workspaceGuard.handleEndpoint handles mkdir, upload, delete, trash-list, r
   const restored = await rt.workspaceGuard.handleEndpoint('trash-restore', { trashId: del.trashed.id }, { actor: member })
   assert.equal(restored.restored.restoredPath, '02-在制初稿/quote.txt')
 })
+
+test('folders.cleanWorkDir allows TradeTeam workspace/users and workspace/projects inside DSH_HOME while keeping DSH data guarded', async (t) => {
+  const { mkdirSync } = await import('node:fs')
+  const { install: installFolders } = await import('../src/host/folders.js')
+  const dshHome = mkdtempSync(join(tmpdir(), 'tt-folders-guard-'))
+  t.after(() => rmSync(dshHome, { recursive: true, force: true }))
+
+  const botHome = join(dshHome, 'bot')
+  mkdirSync(botHome, { recursive: true })
+  const wsRoot = ensureWorkspaceRootTiers(join(dshHome, 'workspace'))
+  const userDir = userDirFor(wsRoot, member.id)
+  const projDir = projectDirFor(wsRoot, { id: 'room-99' })
+
+  const rt = {
+    dshHome,
+    home: botHome,
+    config: {},
+    state: { workspaceId: 'ws-team' },
+    ctx: { workspaceRegistry: { get: () => ({ path: join(botHome, 'workspace') }) } },
+    roomOf: () => undefined,
+    botOf: () => undefined,
+    workspaceGuard: { getRoot: () => wsRoot },
+  }
+  installFolders(rt)
+
+  // TradeTeam personal & project directories inside DSH_HOME/workspace must be accepted as Bot workDirs.
+  assert.equal(await rt.cleanWorkDir(userDir), userDir)
+  assert.equal(await rt.cleanWorkDir(projDir), projDir)
+
+  // DSH_HOME itself and bot data directory must remain strictly guarded.
+  await assert.rejects(() => rt.cleanWorkDir(dshHome), /DeepSeek Harness data/)
+  await assert.rejects(() => rt.cleanWorkDir(botHome), /DeepSeek Harness data/)
+})

@@ -4199,5 +4199,7 @@ const HOST_ZH = {
   'Back to projects': '返回项目列表',
   'Workspace list': '工作台列表',
   'Setting up Chief Agent…': '正在初始化幕僚长…',
+  'Project name': '项目名称',
+  'Optional project name…': '可选，填写项目名称（如：胡桃夹子采购）…',
 }
 Object.assign(ZH, HOST_ZH)
