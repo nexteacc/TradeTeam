@@ -555,3 +555,10 @@ export function runStatsOf(values) {
   }
   return shown
 }
+
+// Strip raw Markdown links (`[label](path)`) from single-line sidebar previews so server file
+// paths never leak into compact conversation rows.
+export const cleanPreviewSnippet = (raw) => String(raw ?? '')
+  .replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1')
+  .replace(/\s+/g, ' ')
+  .trim()

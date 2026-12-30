@@ -236,3 +236,16 @@ test('TradeTeam allowed page set excludes all disabled settings pages from Setti
     assert.equal(allowed.has(enabledPage), true, `expected ${enabledPage} enabled in TradeTeam settings pages`)
   }
 })
+
+test('TradeTeam simulation regression: sidebar preview strips Markdown file links and ZH localizes RBAC refusals', async () => {
+  const { cleanPreviewSnippet } = await import('../src/client/text.js')
+  assert.equal(
+    cleanPreviewSnippet('已写入 [multi-supplier-audit.md](/Volumes/Team/workspace/projects/r1/02-在制初稿/multi-supplier-audit.md)\n并完成审核'),
+    '已写入 multi-supplier-audit.md 并完成审核',
+  )
+  assert.equal(cleanPreviewSnippet('  普通文本\n换行  '), '普通文本 换行')
+
+  const { ZH } = await import('../src/client/locales/zh.js')
+  assert.equal(ZH['Only administrators or project leads can stop group work'], '仅管理员或项目负责人可停止项目群任务')
+  assert.equal(ZH['Only workspace administrators can modify company Agents'], '仅管理员可修改公司公用 Agent')
+})

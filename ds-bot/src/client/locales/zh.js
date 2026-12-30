@@ -4201,5 +4201,11 @@ const HOST_ZH = {
   'Setting up Chief Agent…': '正在初始化幕僚长…',
   'Project name': '项目名称',
   'Optional project name…': '可选，填写项目名称（如：胡桃夹子采购）…',
+  'Only administrators or project leads can stop group work': '仅管理员或项目负责人可停止项目群任务',
+  'Only administrators or project leads can create project groups': '仅管理员或项目负责人可创建业务项目',
+  'Only administrators or project leads can modify this project group': '仅管理员或项目负责人可修改此项目群设置',
+  'Only administrators or project leads can remove shared to-dos': '仅管理员或项目负责人可清除共享待办',
+  'Only workspace administrators can change group folders or permissions': '仅管理员可更改项目目录或权限',
+  'Only workspace administrators can modify company Agents': '仅管理员可修改公司公用 Agent',
 }
 Object.assign(ZH, HOST_ZH)

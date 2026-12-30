@@ -1618,6 +1618,30 @@ export function assembleTeamActions({
         || typeof changes.sessionId !== 'string'
         || !Number.isInteger(changes.seq)
         || (host.requireChangesTurn === true && !Number.isInteger(changes.turn))) return
+      // TradeTeam disables git diff review (`changes-check` / `workspace-changes`); clicking a
+      // file-change chip opens the target file directly in FilePreview instead of hitting 403.
+      const snap = roster.getSnapshot()
+      if (isTradeTeamEdition(snap)) {
+        const targetPath = typeof changes.initialPath === 'string' && changes.initialPath !== ''
+          ? changes.initialPath
+          : (Array.isArray(changes.files) && changes.files.length > 0 ? String(changes.files[0]?.rawPath ?? changes.files[0]?.path ?? '') : '')
+        const owningRoom = (snap.rooms ?? []).find(room =>
+          room.id === changes.sessionId
+          || room.sessionId === changes.sessionId
+          || (room.parts ?? []).includes(changes.sessionId)
+          || Object.values(room.sessions ?? {}).includes(changes.sessionId)
+          || Object.values(room.memberParts ?? {}).some(parts => Array.isArray(parts) && parts.includes(changes.sessionId)))
+        const previewSessionId = owningRoom?.id ?? ui.getSnapshot()?.subject ?? changes.sessionId
+        if (targetPath !== '' && typeof actions.openFile === 'function') {
+          await actions.openFile({ path: targetPath, sessionId: previewSessionId })
+          return
+        }
+        if (typeof actions.openFiles === 'function') {
+          await actions.openFiles()
+          return
+        }
+        return
+      }
       let available = false
       try { available = (await call('changes-check', { sessionId: changes.sessionId, seq: changes.seq })) === true } catch { available = false }
       if (!available) { actions.notice(t('These changes are no longer available')); return }

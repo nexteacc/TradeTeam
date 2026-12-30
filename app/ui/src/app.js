@@ -737,6 +737,8 @@ export function App({ initialTeam } = {}) {
       const bot = rosterSnap.byId?.[shownId]
       const agentId = !bot && !room ? rosterSnap.agentOf?.[shownId] : null
       if (room && typeof actions.stopRoomWork === 'function') {
+        const actor = rosterSnap.currentActor
+        if (isTradeTeamEdition(rosterSnap) && actor && actor.role !== 'admin' && actor.role !== 'lead') return
         if (statusMap && statusMap.get(shownId)?.running !== true) return
         void Promise.resolve(actions.stopRoomWork(room.id)).catch(error => actions.reportError?.(error, 'stop'))
       } else if (bot && typeof actions.stopChat === 'function') {

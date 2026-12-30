@@ -5,7 +5,7 @@ import { FishLogo } from './dsh-primitives.js'
 import { inkFill } from './inks.js'
 import { isMainOf, sectionCollapsed } from './sources.js'
 import { brandName, isTradeTeamEdition } from '../shared/edition.js'
-import { currentPart, previewOf, relativeShort } from './text.js'
+import { cleanPreviewSnippet, currentPart, previewOf, relativeShort } from './text.js'
 import { activityTime, reorderIdList } from '../shared/conversation-order.js'
 import { orderedTeamEntries } from './sidebar-order.js'
 import { PlusIcon, SearchIcon, SidebarIcon, GaugeIcon, ClockIcon, GearIcon, PinMarkIcon, ConnectorIcon, PlugIcon, SwitchIcon, CloudDownloadIcon, SignInIcon, SignOutIcon, SlidersIcon, ChevronRightIcon, ChevronDownIcon, DotsIcon, FolderIcon } from './icons.js'
@@ -116,7 +116,7 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
   const id = bot.id
   const part = currentPart(bot)
   const livePreview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
-  const preview = livePreview || roster.botTails?.[id]?.preview
+  const preview = cleanPreviewSnippet(livePreview || roster.botTails?.[id]?.preview)
   const completionUnread = useBotCompletions(unread => unread[part] === true)
   const running = useSessionStatus(map => map.get(part)?.running === true)
   const active = useSessionRetainInfo(part, info => (info?.retainedBy?.mainView ?? 0) > 0)
@@ -251,7 +251,7 @@ const RoomRow = memo(function RoomRow({ room, roster, actions, useSessions, useS
   // The group's own Session is a chain of parts; the row shows the current one.
   const sessionId = room.sessionId ?? id
   const fallback = useSessions(list => previewOf(list, sessionId))
-  const preview = room.preview?.replace(/\s+/g, ' ').trim() || fallback
+  const preview = cleanPreviewSnippet(room.preview) || cleanPreviewSnippet(fallback)
   const active = useSessionRetainInfo(sessionId, info => (info?.retainedBy?.mainView ?? 0) > 0)
   const unread = useSessionStatus(map => map.get(sessionId)?.completionUnread === true) || (marked && !active)
   useMarkedUnread(id, active, marked, actions)
@@ -1638,12 +1638,12 @@ export function TeamSidebar(props) {
   // The foot stands in for the shell's hidden footer: the account avatar, and on
   // the rail the inbox and new-chat buttons above it.
   const foot = wideContent
-    ? h('div', { className: 'bt-leftcol-foot' }, h(AccountLauncher, { seat: false, roster, actions }), h(PluginsButton, { actions }), props.renderFooterActions?.(wideContent))
+    ? h('div', { className: 'bt-leftcol-foot' }, h(AccountLauncher, { seat: false, roster, actions }), isAdminActor ? h(PluginsButton, { actions, roster }) : null, props.renderFooterActions?.(wideContent))
     : h('div', { className: 'bt-leftcol-foot bt-leftcol-foot-rail' },
         h(InboxEntry, { roster, open: inboxOpen, rail: true, actions: rowActions }),
         h('button', { type: 'button', className: 'bt-round', 'aria-label': t('New…'), title: t('New…'), onClick: () => actions.openNewChat('new') }, h(PlusIcon)),
         h(AccountLauncher, { seat: false, roster, actions }),
-        h(PluginsButton, { actions }),
+        isAdminActor ? h(PluginsButton, { actions, roster }) : null,
         props.renderFooterActions?.(wideContent))
   const hasSections = sections.length > 0
   const ungroupedPinnedCount = useMemo(
@@ -2229,7 +2229,8 @@ function useLandOnMainBot(roster, useSessions, actions) {
 // The Plugins icon beside the foot's account gear: it opens the shell's plugin
 // manager panel. Wherever that panel's navigation face is absent — such as a
 // profile the peer may not list bundles in — nothing renders.
-export function PluginsButton({ actions }) {
+export function PluginsButton({ actions, roster }) {
+  if (roster && isTradeTeamEdition(roster) && roster.currentActor && roster.currentActor.role !== 'admin') return null
   if (!actions.hasPlugins?.()) return null
   return h('button', { type: 'button', className: 'bt-account', 'aria-label': t('Plugins'), title: t('Plugins'), onClick: () => actions.openPlugins() },
     h('span', { className: 'bt-you', 'aria-hidden': true }, h(PlugIcon)))

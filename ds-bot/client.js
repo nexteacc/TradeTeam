@@ -4248,7 +4248,13 @@ var init_zh = __esm({
       "Workspace list": "工作台列表",
       "Setting up Chief Agent…": "正在初始化幕僚长…",
       "Project name": "项目名称",
-      "Optional project name…": "可选，填写项目名称（如：胡桃夹子采购）…"
+      "Optional project name…": "可选，填写项目名称（如：胡桃夹子采购）…",
+      "Only administrators or project leads can stop group work": "仅管理员或项目负责人可停止项目群任务",
+      "Only administrators or project leads can create project groups": "仅管理员或项目负责人可创建业务项目",
+      "Only administrators or project leads can modify this project group": "仅管理员或项目负责人可修改此项目群设置",
+      "Only administrators or project leads can remove shared to-dos": "仅管理员或项目负责人可清除共享待办",
+      "Only workspace administrators can change group folders or permissions": "仅管理员可更改项目目录或权限",
+      "Only workspace administrators can modify company Agents": "仅管理员可修改公司公用 Agent"
     };
     Object.assign(ZH, HOST_ZH);
   }
@@ -8177,6 +8183,12 @@ var init_ja = __esm({
       "Setting up Chief Agent…": "Chief Agent を準備中…",
       "Project name": "プロジェクト名",
       "Optional project name…": "プロジェクト名（任意）…",
+      "Only administrators or project leads can stop group work": "プロジェクトグループの作業を停止できるのは管理者またはプロジェクトリーダーのみです",
+      "Only administrators or project leads can create project groups": "プロジェクトグループを作成できるのは管理者またはプロジェクトリーダーのみです",
+      "Only administrators or project leads can modify this project group": "このプロジェクトグループを変更できるのは管理者またはプロジェクトリーダーのみです",
+      "Only administrators or project leads can remove shared to-dos": "共有タスクを削除できるのは管理者またはプロジェクトリーダーのみです",
+      "Only workspace administrators can change group folders or permissions": "グループフォルダや権限を変更できるのはワークスペース管理者のみです",
+      "Only workspace administrators can modify company Agents": "会社 Agent を変更できるのはワークスペース管理者のみです",
       "OpenSSH not found": "OpenSSH が見つかりません",
       "Exposes port on all interfaces; use a wss:// proxy": "すべてのインターフェースにポートを公開します。wss:// プロキシと併用してください",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "公式リレー、カスタムリレーサーバー、Tailscale、または SSH トンネルを選択します。",
@@ -12972,6 +12984,12 @@ var init_ko = __esm({
       "Setting up Chief Agent…": "Chief Agent 준비 중…",
       "Project name": "프로젝트 이름",
       "Optional project name…": "프로젝트 이름 (선택)…",
+      "Only administrators or project leads can stop group work": "관리자 또는 프로젝트 리더만 그룹 작업을 중지할 수 있습니다",
+      "Only administrators or project leads can create project groups": "관리자 또는 프로젝트 리더만 프로젝트 그룹을 만들 수 있습니다",
+      "Only administrators or project leads can modify this project group": "관리자 또는 프로젝트 리더만 이 프로젝트 그룹을 수정할 수 있습니다",
+      "Only administrators or project leads can remove shared to-dos": "관리자 또는 프로젝트 리더만 공유 할 일을 삭제할 수 있습니다",
+      "Only workspace administrators can change group folders or permissions": "워크스페이스 관리자만 그룹 폴더나 권한을 변경할 수 있습니다",
+      "Only workspace administrators can modify company Agents": "워크스페이스 관리자만 회사 Agent를 수정할 수 있습니다",
       "OpenSSH not found": "OpenSSH를 찾을 수 없습니다",
       "Exposes port on all interfaces; use a wss:// proxy": "모든 인터페이스에 포트가 노출됩니다. wss:// 프록시와 함께 사용하세요",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "공식 릴레이, 사용자 지정 릴레이 서버, Tailscale 또는 SSH 터널을 선택하세요.",
@@ -17768,6 +17786,12 @@ var init_es = __esm({
       "Setting up Chief Agent…": "Configurando al agente jefe…",
       "Project name": "Nombre del proyecto",
       "Optional project name…": "Nombre del proyecto (opcional)…",
+      "Only administrators or project leads can stop group work": "Solo administradores o líderes de proyecto pueden detener el trabajo del grupo",
+      "Only administrators or project leads can create project groups": "Solo administradores o líderes de proyecto pueden crear grupos de proyecto",
+      "Only administrators or project leads can modify this project group": "Solo administradores o líderes de proyecto pueden modificar este grupo de proyecto",
+      "Only administrators or project leads can remove shared to-dos": "Solo administradores o líderes de proyecto pueden eliminar tareas compartidas",
+      "Only workspace administrators can change group folders or permissions": "Solo administradores del espacio de trabajo pueden cambiar carpetas o permisos del grupo",
+      "Only workspace administrators can modify company Agents": "Solo administradores del espacio de trabajo pueden modificar Agents de la empresa",
       "OpenSSH not found": "No se encontró OpenSSH",
       "Exposes port on all interfaces; use a wss:// proxy": "Expone el puerto en todas las interfaces; usa un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Elige el relé oficial, un servidor de relé personalizado, Tailscale o un túnel SSH.",
@@ -22520,6 +22544,12 @@ var init_fr = __esm({
       "Setting up Chief Agent…": "Configuration de l’agent chef…",
       "Project name": "Nom du projet",
       "Optional project name…": "Nom du projet (facultatif)…",
+      "Only administrators or project leads can stop group work": "Seuls les administrateurs ou chefs de projet peuvent arrêter le travail du groupe",
+      "Only administrators or project leads can create project groups": "Seuls les administrateurs ou chefs de projet peuvent créer des groupes de projet",
+      "Only administrators or project leads can modify this project group": "Seuls les administrateurs ou chefs de projet peuvent modifier ce groupe de projet",
+      "Only administrators or project leads can remove shared to-dos": "Seuls les administrateurs ou chefs de projet peuvent supprimer des tâches partagées",
+      "Only workspace administrators can change group folders or permissions": "Seuls les administrateurs de l’espace de travail peuvent modifier les dossiers ou permissions du groupe",
+      "Only workspace administrators can modify company Agents": "Seuls les administrateurs de l’espace de travail peuvent modifier les Agents de l’entreprise",
       "OpenSSH not found": "OpenSSH introuvable",
       "Exposes port on all interfaces; use a wss:// proxy": "Expose le port sur toutes les interfaces ; utilisez un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Choisissez le relais officiel, un serveur relais personnalisé, Tailscale ou un tunnel SSH.",
@@ -27315,6 +27345,12 @@ var init_de = __esm({
       "Setting up Chief Agent…": "Chief Agent wird eingerichtet…",
       "Project name": "Projektname",
       "Optional project name…": "Projektname (optional)…",
+      "Only administrators or project leads can stop group work": "Nur Administratoren oder Projektleiter können Gruppenaufgaben stoppen",
+      "Only administrators or project leads can create project groups": "Nur Administratoren oder Projektleiter können Projektgruppen erstellen",
+      "Only administrators or project leads can modify this project group": "Nur Administratoren oder Projektleiter können diese Projektgruppe ändern",
+      "Only administrators or project leads can remove shared to-dos": "Nur Administratoren oder Projektleiter können geteilte Aufgaben entfernen",
+      "Only workspace administrators can change group folders or permissions": "Nur Workspace-Administratoren können Gruppenordner oder Berechtigungen ändern",
+      "Only workspace administrators can modify company Agents": "Nur Workspace-Administratoren können Unternehmens-Agents ändern",
       "OpenSSH not found": "OpenSSH nicht gefunden",
       "Exposes port on all interfaces; use a wss:// proxy": "Gibt den Port auf allen Schnittstellen frei; nutze einen wss://-Proxy",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Wähle das offizielle Relay, einen eigenen Relay-Server, Tailscale oder einen SSH-Tunnel.",
@@ -29561,7 +29597,7 @@ function runStatsOf(values) {
   }
   return shown;
 }
-var MENTION_ORIGIN, DRIVE_BACKSLASH_PATH, isEscaped, lineEnd, isBlankLine, WINDOWS_DRIVE_LINK_RE, MAX_DATE_MS, dateFormatters, clock, midnight, daysBefore, contentText, HEADER, currentPart, SCHEDULE_CHANGE_FIRST_LINE, isScheduleChangeText, stripHeader, toolName, RELAY_ROLES, isRelayContext, stepShows, stepHasReasoning, relayPart, formatTokens;
+var MENTION_ORIGIN, DRIVE_BACKSLASH_PATH, isEscaped, lineEnd, isBlankLine, WINDOWS_DRIVE_LINK_RE, MAX_DATE_MS, dateFormatters, clock, midnight, daysBefore, contentText, HEADER, currentPart, SCHEDULE_CHANGE_FIRST_LINE, isScheduleChangeText, stripHeader, toolName, RELAY_ROLES, isRelayContext, stepShows, stepHasReasoning, relayPart, formatTokens, cleanPreviewSnippet;
 var init_text = __esm({
   "src/client/text.js"() {
     init_i18n();
@@ -29606,6 +29642,7 @@ var init_text = __esm({
     stepHasReasoning = (step) => (step?.blocks ?? []).some((block) => block?.kind === "reasoning" && String(block.text ?? "").trim() !== "");
     relayPart = (data, groupPart) => groupPart === void 0 || (stepHasReasoning(data) ? groupPart === "reasoning" : groupPart === "response");
     formatTokens = (count) => count >= 1e6 ? `${(count / 1e6).toFixed(1)}M` : count >= 1e3 ? `${(count / 1e3).toFixed(1)}K` : String(count);
+    cleanPreviewSnippet = (raw) => String(raw ?? "").replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, "$1").replace(/\s+/g, " ").trim();
   }
 });
 
@@ -42679,6 +42716,21 @@ function assembleTeamActions({
     ) : {},
     openChanges: async (changes) => {
       if (changes === null || typeof changes !== "object" || typeof changes.sessionId !== "string" || !Number.isInteger(changes.seq) || host.requireChangesTurn === true && !Number.isInteger(changes.turn)) return;
+      const snap = roster.getSnapshot();
+      if (isTradeTeamEdition(snap)) {
+        const targetPath = typeof changes.initialPath === "string" && changes.initialPath !== "" ? changes.initialPath : Array.isArray(changes.files) && changes.files.length > 0 ? String(changes.files[0]?.rawPath ?? changes.files[0]?.path ?? "") : "";
+        const owningRoom = (snap.rooms ?? []).find((room2) => room2.id === changes.sessionId || room2.sessionId === changes.sessionId || (room2.parts ?? []).includes(changes.sessionId) || Object.values(room2.sessions ?? {}).includes(changes.sessionId) || Object.values(room2.memberParts ?? {}).some((parts) => Array.isArray(parts) && parts.includes(changes.sessionId)));
+        const previewSessionId = owningRoom?.id ?? ui.getSnapshot()?.subject ?? changes.sessionId;
+        if (targetPath !== "" && typeof actions.openFile === "function") {
+          await actions.openFile({ path: targetPath, sessionId: previewSessionId });
+          return;
+        }
+        if (typeof actions.openFiles === "function") {
+          await actions.openFiles();
+          return;
+        }
+        return;
+      }
       let available = false;
       try {
         available = await call2("changes-check", { sessionId: changes.sessionId, seq: changes.seq }) === true;
@@ -52505,13 +52557,14 @@ function ChangesFilePath({ path: path2 }) {
   if (sep >= 0 && sep < raw.length - 1) {
     const dir = raw.slice(0, sep + 1);
     const base = raw.slice(sep + 1);
+    const shortDir = dir.length <= 16;
     return (0, import_react17.createElement)(
       "span",
       { className: "bt-changes-path" },
       (0, import_react17.createElement)(
         "span",
-        { className: "bt-changes-dir" },
-        (0, import_react17.createElement)(MiddleEllipsis, { text: dir, kind: "path", minLength: 14, title: null })
+        { className: shortDir ? "bt-changes-dir bt-changes-dir-fixed" : "bt-changes-dir" },
+        shortDir ? dir : (0, import_react17.createElement)(MiddleEllipsis, { text: dir, kind: "path", minLength: 14, title: null })
       ),
       base.length > 26 ? (0, import_react17.createElement)(
         "span",
@@ -52587,9 +52640,10 @@ body:not([data-bt-layout=flat]) .bt-group-msg>.bt-changes-row{margin:4px 0 0 30p
 .bt-changes-file-btn{display:inline-flex;align-items:baseline;min-width:0;padding:2px 8px;margin:0;border:0;border-radius:6px;background:color-mix(in srgb,var(--bt-ink) 5%,transparent);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease,box-shadow .12s ease}
 .bt-changes-file-btn:hover{background:var(--bt-hover);box-shadow:inset 0 0 0 .5px var(--bt-line-2);color:var(--bt-accent)}
 .bt-changes-file-btn:focus-visible{outline:2px solid var(--bt-accent);outline-offset:1px}
-.bt-changes-path{display:inline-flex;align-items:baseline;min-width:0;max-width:100%}
-.bt-changes-dir{flex:0 1 auto;min-width:0;max-width:150px;color:var(--bt-ink-3);overflow:hidden}
-.bt-changes-base{flex:0 1 auto;min-width:0;color:inherit;font-weight:500}
+.bt-changes-path{display:inline-flex;align-items:baseline;min-width:0;max-width:100%;overflow:hidden}
+.bt-changes-dir{flex:0 1 auto;min-width:0;max-width:110px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-changes-dir-fixed{flex:none;max-width:none}
+.bt-changes-base{flex:1 1 auto;min-width:0;color:inherit;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-changes-file-btn:hover .bt-changes-dir{color:color-mix(in srgb,var(--bt-accent) 72%,var(--bt-ink-3))}
 .bt-changes-more{font-family:inherit;background:transparent;color:var(--bt-ink-2);font-weight:500}
 [data-bt-layout=flat] .bt-changes-row{margin-left:0}
@@ -84526,7 +84580,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
   const id = bot.id;
   const part = currentPart(bot);
   const livePreview = useSessions((list) => previewOf(list, part, roster.exchangeTurns[part]));
-  const preview = livePreview || roster.botTails?.[id]?.preview;
+  const preview = cleanPreviewSnippet(livePreview || roster.botTails?.[id]?.preview);
   const completionUnread = useBotCompletions((unread2) => unread2[part] === true);
   const running = useSessionStatus((map) => map.get(part)?.running === true);
   const active = useSessionRetainInfo(part, (info) => (info?.retainedBy?.mainView ?? 0) > 0);
@@ -84643,7 +84697,7 @@ var RoomRow = memo(function RoomRow2({ room: room2, roster, actions, useSessions
   const id = room2.id;
   const sessionId = room2.sessionId ?? id;
   const fallback = useSessions((list) => previewOf(list, sessionId));
-  const preview = room2.preview?.replace(/\s+/g, " ").trim() || fallback;
+  const preview = cleanPreviewSnippet(room2.preview) || cleanPreviewSnippet(fallback);
   const active = useSessionRetainInfo(sessionId, (info) => (info?.retainedBy?.mainView ?? 0) > 0);
   const unread = useSessionStatus((map) => map.get(sessionId)?.completionUnread === true) || marked2 && !active;
   useMarkedUnread(id, active, marked2, actions);
@@ -86045,13 +86099,13 @@ function TeamSidebar(props) {
     main ? (0, import_react69.createElement)(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? (0, import_react69.createElement)(BootFailed, { actions }) : (0, import_react69.createElement)("div", { className: "bt-hint" }, setupMainHint),
     (0, import_react69.createElement)("span", { className: "bt-rail-sep", "aria-hidden": true })
   );
-  const foot = wideContent ? (0, import_react69.createElement)("div", { className: "bt-leftcol-foot" }, (0, import_react69.createElement)(AccountLauncher, { seat: false, roster, actions }), (0, import_react69.createElement)(PluginsButton, { actions }), props.renderFooterActions?.(wideContent)) : (0, import_react69.createElement)(
+  const foot = wideContent ? (0, import_react69.createElement)("div", { className: "bt-leftcol-foot" }, (0, import_react69.createElement)(AccountLauncher, { seat: false, roster, actions }), isAdminActor ? (0, import_react69.createElement)(PluginsButton, { actions, roster }) : null, props.renderFooterActions?.(wideContent)) : (0, import_react69.createElement)(
     "div",
     { className: "bt-leftcol-foot bt-leftcol-foot-rail" },
     (0, import_react69.createElement)(InboxEntry, { roster, open: inboxOpen, rail: true, actions: rowActions }),
     (0, import_react69.createElement)("button", { type: "button", className: "bt-round", "aria-label": t("New…"), title: t("New…"), onClick: () => actions.openNewChat("new") }, (0, import_react69.createElement)(PlusIcon)),
     (0, import_react69.createElement)(AccountLauncher, { seat: false, roster, actions }),
-    (0, import_react69.createElement)(PluginsButton, { actions }),
+    isAdminActor ? (0, import_react69.createElement)(PluginsButton, { actions, roster }) : null,
     props.renderFooterActions?.(wideContent)
   );
   const hasSections = sections.length > 0;
@@ -86644,7 +86698,8 @@ function useLandOnMainBot(roster, useSessions, actions) {
     return () => clearTimeout(timer3);
   }, [plan.key, canLand, canOpenSession]);
 }
-function PluginsButton({ actions }) {
+function PluginsButton({ actions, roster }) {
+  if (roster && isTradeTeamEdition(roster) && roster.currentActor && roster.currentActor.role !== "admin") return null;
   if (!actions.hasPlugins?.()) return null;
   return (0, import_react69.createElement)(
     "button",

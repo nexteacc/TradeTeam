@@ -2022,6 +2022,21 @@ export function install(rt) {
               data: await stagedUploads.loadStagedImage(entry),
               ...(entry.name ? { name: entry.name } : {}),
             })))
+            if (rt.workspaceGuard?.archiveChatAttachments && (imageBlocks.length > 0 || files.length > 0)) {
+              const targetRoom = rt.roomOf(body.sessionId)
+              if (targetRoom !== undefined) {
+                try {
+                  await rt.workspaceGuard.archiveChatAttachments({
+                    room: targetRoom,
+                    requestId,
+                    images: imageBlocks,
+                    files,
+                  })
+                } catch (archiveError) {
+                  rt.warn('ds-bot: auto-archive chat attachments in %s failed: %s', targetRoom.id, archiveError)
+                }
+              }
+            }
             const rawTimeZone = typeof body.timeZone === 'string' ? body.timeZone.trim() : ''
             delivered = await rt.sendUser({
               sessionId: body.sessionId,

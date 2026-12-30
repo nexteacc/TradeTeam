@@ -435,6 +435,90 @@ function findRoomByProjectId(rt, projectId) {
   return undefined
 }
 
+const MIME_TO_EXT = Object.freeze({
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+})
+
+function formatStamp(now) {
+  const d = new Date(now)
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
+}
+
+function splitNameExt(fileName) {
+  const ext = extname(fileName)
+  if (!ext || ext === fileName) return [fileName, '']
+  return [fileName.slice(0, -ext.length), ext]
+}
+
+async function writeUniqueExclusive(dir, desiredName, buf) {
+  const clean = sanitizeSegment(desiredName, 'attachment')
+  const [stem, ext] = splitNameExt(clean)
+  for (let i = 1; i <= 999; i += 1) {
+    const candidate = i === 1 ? `${stem}${ext}` : `${stem}-${i}${ext}`
+    const target = join(dir, candidate)
+    try {
+      await writeFile(target, buf, { flag: 'wx' })
+      return { name: candidate, target }
+    } catch (error) {
+      if (error?.code === 'EEXIST') continue
+      throw error
+    }
+  }
+  const fallback = `${stem}-${randomUUID().slice(0, 8)}${ext}`
+  const target = join(dir, fallback)
+  await writeFile(target, buf, { flag: 'wx' })
+  return { name: fallback, target }
+}
+
+export async function archiveChatAttachments({ workspaceRoot, room, images = [], files = [], now = Date.now() }) {
+  if (!room) return []
+  const projDir = projectDirFor(workspaceRoot, room)
+  const rawDir = join(projDir, IMMUTABLE_SOURCE_DIR)
+  await mkdir(rawDir, { recursive: true })
+  const stamp = formatStamp(now)
+  const saved = []
+  let imgIdx = 0
+  for (const img of images) {
+    if (!img || typeof img.data !== 'string' || img.data === '') continue
+    imgIdx += 1
+    const buf = Buffer.from(img.data, 'base64')
+    if (buf.byteLength === 0 || buf.byteLength > MAX_UPLOAD_BYTES) continue
+    const ext = MIME_TO_EXT[String(img.mediaType ?? '').toLowerCase()] ?? '.png'
+    const rawName = typeof img.name === 'string' && img.name.trim() !== ''
+      ? img.name.trim()
+      : `chat-image-${stamp}${imgIdx > 1 ? `-${imgIdx}` : ''}${ext}`
+    const finalName = extname(rawName) ? rawName : `${rawName}${ext}`
+    const written = await writeUniqueExclusive(rawDir, finalName, buf)
+    saved.push({
+      path: `${IMMUTABLE_SOURCE_DIR}/${written.name}`,
+      name: written.name,
+      size: buf.byteLength,
+    })
+  }
+  for (const file of files) {
+    if (!file) continue
+    const buf = Buffer.isBuffer(file.bytes)
+      ? file.bytes
+      : (file.bytes instanceof Uint8Array ? Buffer.from(file.bytes) : null)
+    if (!buf || buf.byteLength > MAX_UPLOAD_BYTES) continue
+    const rawName = typeof file.name === 'string' && file.name.trim() !== ''
+      ? file.name.trim()
+      : `chat-file-${stamp}`
+    const written = await writeUniqueExclusive(rawDir, rawName, buf)
+    saved.push({
+      path: `${IMMUTABLE_SOURCE_DIR}/${written.name}`,
+      name: written.name,
+      size: buf.byteLength,
+    })
+  }
+  return saved
+}
+
 export function install(rt) {
   if (!isTradeTeamEdition(rt.config)) {
     rt.workspaceGuard = null
@@ -629,6 +713,20 @@ export function install(rt) {
     throw notFound(`Unknown workspace-guard endpoint: ${name}`)
   }
 
+  const archivedRequests = new Set()
+  const archiveForRoom = async ({ room, requestId, images = [], files = [] }) => {
+    if (!room || (images.length === 0 && files.length === 0)) return []
+    if (typeof requestId === 'string' && requestId !== '') {
+      if (archivedRequests.has(requestId)) return []
+      if (archivedRequests.size >= 512) {
+        const oldest = archivedRequests.values().next().value
+        if (oldest !== undefined) archivedRequests.delete(oldest)
+      }
+      archivedRequests.add(requestId)
+    }
+    return archiveChatAttachments({ workspaceRoot: getRoot(), room, images, files })
+  }
+
   rt.workspaceGuard = {
     PROJECT_STAGE_DIRS,
     IMMUTABLE_SOURCE_DIR,
@@ -647,6 +745,7 @@ export function install(rt) {
       isAdmin: rt.teamAuth.isAdmin,
       ...opts,
     }),
+    archiveChatAttachments: archiveForRoom,
     handleEndpoint,
   }
 }

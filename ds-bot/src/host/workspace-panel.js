@@ -1873,6 +1873,8 @@ export function install(rt, hooks = {}) {
       ? await rt.real(team)
       : await rt.real(resolve(rt.defaultTeamFolder()))
     const wsAllowedInData = candidateWs !== undefined && !appShellRoots.some(dir => withinRoot(candidateWs, dir))
+    const ttWs = rt.workspaceGuard?.getRoot ? await rt.real(rt.workspaceGuard.getRoot()) : undefined
+    const ttAllowedInData = ttWs !== undefined && !appShellRoots.some(dir => withinRoot(ttWs, dir))
     const dataSeen = new Set()
     const home = homedir()
     for (const dir of [
@@ -1891,7 +1893,12 @@ export function install(rt, hooks = {}) {
         const exemptWorkspace = wsAllowedInData && !sameRootPath(candidateWs, rootDir) && withinRoot(candidateWs, rootDir)
           ? candidateWs
           : null
-        dataRoots.push({ dir: rootDir, exemptWorkspace })
+        const exemptWorkspaces = []
+        if (exemptWorkspace) exemptWorkspaces.push(exemptWorkspace)
+        if (ttAllowedInData && !sameRootPath(ttWs, rootDir) && withinRoot(ttWs, rootDir)) {
+          exemptWorkspaces.push(ttWs)
+        }
+        dataRoots.push({ dir: rootDir, exemptWorkspace, exemptWorkspaces })
       }
     }
     return { appShellRoots, dataRoots }
@@ -2572,6 +2579,7 @@ export function install(rt, hooks = {}) {
       if (scope.appShellRoots.some(dir => withinRoot(abs, dir))) return true
       for (const entry of scope.dataRoots) {
         if (!withinRoot(abs, entry.dir)) continue
+        if (entry.exemptWorkspaces?.some(ws => withinRoot(abs, ws))) continue
         if (entry.exemptWorkspace && withinRoot(abs, entry.exemptWorkspace)) continue
         return true
       }

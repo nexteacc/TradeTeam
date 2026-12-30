@@ -18,6 +18,7 @@ import {
   listTrashItems,
   restoreFromTrash,
   purgeFromTrash,
+  archiveChatAttachments,
   install as installWorkspaceGuard,
 } from '../src/host/workspace-guard.js'
 import { canViewRoom, isAdmin } from '../src/host/team-auth.js'
@@ -242,4 +243,122 @@ test('folders.cleanWorkDir allows TradeTeam workspace/users and workspace/projec
   // DSH_HOME itself and bot data directory must remain strictly guarded.
   await assert.rejects(() => rt.cleanWorkDir(dshHome), /DeepSeek Harness data/)
   await assert.rejects(() => rt.cleanWorkDir(botHome), /DeepSeek Harness data/)
+})
+
+test('archiveChatAttachments saves images and Office files to 01-原始资料 without overwriting and deduplicates requestId', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'tt-chat-archive-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const ws = ensureWorkspaceRootTiers(join(root, 'workspace'))
+  const room = { id: 'room-archive' }
+
+  const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  const xlsxBytes = Buffer.from('PK-xlsx-v1')
+  const xlsxBytesV2 = Buffer.from('PK-xlsx-v2')
+
+  const first = await archiveChatAttachments({
+    workspaceRoot: ws,
+    room,
+    now: Date.UTC(2026, 11, 30, 3, 30, 0),
+    images: [
+      { mediaType: 'image/png', data: pngBytes.toString('base64'), name: 'sample.png' },
+      { mediaType: 'image/jpeg', data: pngBytes.toString('base64') },
+    ],
+    files: [
+      { name: 'quote.xlsx', bytes: xlsxBytes },
+      { name: 'spec.pdf', bytes: Buffer.from('%PDF-1.4') },
+      { name: 'pack.docx', bytes: Buffer.from('PK-docx') },
+    ],
+  })
+  assert.equal(first.length, 5)
+  assert.equal(first[0].path, '01-原始资料/sample.png')
+  assert.match(first[1].path, /^01-原始资料\/chat-image-\d{8}-\d{6}-2\.jpg$/)
+  assert.equal(first[2].path, '01-原始资料/quote.xlsx')
+  assert.equal(first[3].path, '01-原始资料/spec.pdf')
+  assert.equal(first[4].path, '01-原始资料/pack.docx')
+
+  const collision = await archiveChatAttachments({
+    workspaceRoot: ws,
+    room,
+    files: [{ name: 'quote.xlsx', bytes: xlsxBytesV2 }],
+  })
+  assert.equal(collision[0].path, '01-原始资料/quote-2.xlsx')
+  const rawDir = join(projectDirFor(ws, room), IMMUTABLE_SOURCE_DIR)
+  assert.equal(readFileSync(join(rawDir, 'quote.xlsx'), 'utf8'), 'PK-xlsx-v1')
+  assert.equal(readFileSync(join(rawDir, 'quote-2.xlsx'), 'utf8'), 'PK-xlsx-v2')
+
+  const rt = {
+    dshHome: root,
+    home: join(root, 'bot'),
+    config: { edition: 'trade-team' },
+    rooms: () => [room],
+    roomOf: id => (id === room.id ? room : undefined),
+    teamAuth: { workspaceRoot: ws, canViewRoom: () => true, isAdmin },
+  }
+  installWorkspaceGuard(rt)
+  const run1 = await rt.workspaceGuard.archiveChatAttachments({
+    room,
+    requestId: 'req-same-1',
+    files: [{ name: 'dup.pdf', bytes: Buffer.from('%PDF-dup') }],
+  })
+  const run2 = await rt.workspaceGuard.archiveChatAttachments({
+    room,
+    requestId: 'req-same-1',
+    files: [{ name: 'dup.pdf', bytes: Buffer.from('%PDF-dup') }],
+  })
+  assert.equal(run1.length, 1)
+  assert.equal(run2.length, 0)
+})
+
+test('workspace-panel watch emits workspace-changed for TradeTeam project files inside DSH_HOME', async (t) => {
+  const { mkdirSync } = await import('node:fs')
+  const { install: installFolders } = await import('../src/host/folders.js')
+  const { install: installWorkspacePanel } = await import('../src/host/workspace-panel.js')
+  const dshHome = mkdtempSync(join(tmpdir(), 'tt-watch-live-'))
+  t.after(() => rmSync(dshHome, { recursive: true, force: true }))
+
+  const botHome = join(dshHome, 'bot')
+  mkdirSync(botHome, { recursive: true })
+  const wsRoot = ensureWorkspaceRootTiers(join(dshHome, 'workspace'))
+  const room = { id: 'room-watch', ownerId: admin.id, humanMembers: [admin.id, member.id] }
+  const projDir = projectDirFor(wsRoot, room)
+  room.workDir = projDir
+
+  const published = []
+  let watchCallback = null
+  const rt = {
+    dshHome,
+    home: botHome,
+    config: { edition: 'trade-team' },
+    state: { workspaceId: 'ws-team', rooms: { [room.id]: room }, bots: {} },
+    ctx: { workspaceRegistry: { get: () => ({ path: join(botHome, 'workspace') }) } },
+    load: async () => {},
+    rooms: () => [room],
+    roomOf: id => (id === room.id ? room : undefined),
+    botOf: () => undefined,
+    selfOf: () => undefined,
+    teamAuth: { workspaceRoot: wsRoot, canViewRoom, isAdmin },
+    publishLocalFeed: (event, data) => published.push({ event, data }),
+    watchPlatform: 'darwin',
+    workspaceWatchDebounceMs: 10,
+    workspaceWatchMaxWaitMs: 20,
+    watchWorkspaceDir: (_dir, _opts, cb) => {
+      watchCallback = cb
+      return { on() {}, close() {} }
+    },
+  }
+  installWorkspaceGuard(rt)
+  installFolders(rt)
+  installWorkspacePanel(rt)
+  t.after(() => rt.terminalDispose?.())
+
+  const watched = await rt.workspaceEndpoint('watch', { sessionId: room.id, root: projDir, dirs: ['01-原始资料'] }, { actor: admin })
+  assert.ok(watched.watchId)
+  assert.equal(typeof watchCallback, 'function')
+
+  watchCallback('rename', '01-原始资料/live-quote.xlsx')
+  await new Promise(resolve => setTimeout(resolve, 60))
+
+  const changed = published.filter(item => item.event === 'workspace-changed')
+  assert.equal(changed.length, 1)
+  assert.deepEqual(changed[0].data.paths, ['01-原始资料/live-quote.xlsx'])
 })
