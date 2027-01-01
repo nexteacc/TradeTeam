@@ -457,6 +457,7 @@ export function install(rt) {
         receipt: `Not sent again: ${target.name} is already executing this exact task, so nothing new started in "${room.name}" and no result returns from it. Your message stands in the group, where its members read it.`,
       }
     }
+    rt.syncAutoTaskStart?.(room.id, target.id, message, { delegatedBy: sender.name, explicit: true })
     return { receipt: `Called ${target.name} in "${room.name}". Its result returns in the group. Nothing went to its own chat.` }
   }
 

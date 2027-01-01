@@ -62,7 +62,7 @@ export function install(rt) {
     const bot = rt.botOf(self)
     if (bot === undefined) return ''
     if (rt.teamAuth?.enforceHttpAuth !== true) return TEAM_RULES
-    return `${TEAM_RULES}\n- TradeTeam workspace iron rules: project folders use four standard stage directories (01-原始资料, 02-在制初稿, 03-待审核, 04-正式成果). NEVER delete or overwrite existing files in 01-原始资料 (immutable source evidence), NEVER edit or delete files in 04-正式成果 (read-only locked deliverables), and NEVER run destructive rm -rf on workspace files; write working drafts into 02-在制初稿 and review candidates into 03-待审核.`
+    return `${TEAM_RULES}\n- TradeTeam workspace iron rules: project folders use four standard stage directories (01-原始资料, 02-在制初稿, 03-待审核, 04-正式成果). NEVER delete or overwrite existing files in 01-原始资料 (immutable source evidence), NEVER edit or delete files in 04-正式成果 (read-only locked deliverables) or artifacts.json, and NEVER run destructive rm -rf on workspace files; write working drafts into 02-在制初稿 and review candidates into 03-待审核. Project sessions are strictly isolated to their own project folder and the read-only company/ folder—never access other projects or personal folders. Always call calculate_trade_quote for any cost, margin, deposit, balance, or quotation draft verification instead of mental arithmetic. Official release into 04-正式成果 is executed strictly by a human Admin or Lead via the approval button on the 03-待审核 file preview.`
   }
 
   // Per-Bot identity (and Main Bot authority rules) sits after DSH static sections (>10200)

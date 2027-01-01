@@ -1800,6 +1800,12 @@ export interface HostRuntime {
   suppressToolJobs: any
   /** @owner src/host/parts.js */
   switchJobs: any
+  /** @owner src/host/tasks.js */
+  syncAutoTaskDone: any
+  /** @owner src/host/tasks.js */
+  syncAutoTaskProgress: any
+  /** @owner src/host/tasks.js */
+  syncAutoTaskStart: any
   /** @owner src/host/deepseek-services.js */
   syncDeepseekTools: any
   /** @owner src/host/models.js */

@@ -4,6 +4,7 @@
 // live on the room beside its goal, memory and folder, so they go when the group goes.
 import { randomBytes } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { isTradeTeamEdition } from '../shared/edition.js'
 import { output } from './tools.js'
 
 const OPEN_STATUSES = ['active', 'review', 'blocked']
@@ -15,6 +16,21 @@ const NOTES_MAX = 50
 const REASON_MAX = 500
 
 const oneLine = (text, max) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+const cleanAutoGoal = (raw) => {
+  const stripped = String(raw ?? '')
+    .replace(/^\[[^\]]+\]\s*/g, '')
+    .replace(/^(?:@\S+\s+)+/g, '')
+    .replace(/[#*`>_~]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return stripped.slice(0, GOAL_MAX)
+}
+const cleanAutoResult = (raw) => String(raw ?? '')
+  .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+  .replace(/[#*`>_~]+/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .slice(0, 280)
 const tasksOf = room => (room.tasks ??= {})
 const listOf = room => Object.values(room.tasks ?? {}).sort((a, b) => a.startedAt - b.startedAt)
 export const openTasksOf = room => listOf(room).filter(task => OPEN_STATUSES.includes(task.status))
@@ -38,6 +54,11 @@ export function install(rt) {
   const open = (room, botId, goal) => {
     const text = oneLine(goal, GOAL_MAX)
     if (text === '') return { error: 'A task needs a one-line goal.' }
+    for (const existing of openTasksOf(room)) {
+      if (existing.botId === botId && existing.auto === true) {
+        delete tasksOf(room)[existing.id]
+      }
+    }
     const at = Date.now()
     const task = { id: newId(), botId, goal: text, status: 'active', startedAt: at, updatedAt: at, progress: '' }
     tasksOf(room)[task.id] = task
@@ -202,11 +223,95 @@ export function install(rt) {
     return open.length
   }
 
+  const syncAutoTaskStart = (roomId, botId, goal, { delegatedBy, progress, explicit = false } = {}) => {
+    if (!isTradeTeamEdition(rt.config)) return undefined
+    const room = rt.roomOf(roomId)
+    if (room === undefined || rt.botOf(botId) === undefined) return undefined
+    const openMine = openTasksOf(room).filter(task => task.botId === botId)
+    const manual = openMine.find(task => task.auto !== true)
+    const at = Date.now()
+    if (manual !== undefined) {
+      if (manual.blocked !== undefined) {
+        manual.status = manual.blocked.from
+        delete manual.blocked
+        manual.updatedAt = at
+        void rt.save().catch(() => {})
+      }
+      return manual
+    }
+    const text = cleanAutoGoal(goal) || '处理群内协作任务'
+    const nextProgress = oneLine(progress ?? (delegatedBy ? `来自 ${delegatedBy} 派单` : ''), PROGRESS_MAX)
+    const existing = openMine.find(task => task.auto === true)
+    if (existing !== undefined) {
+      if ((explicit || existing.goal === '处理群内协作任务') && text !== '' && text !== '处理群内协作任务') existing.goal = text
+      if (nextProgress !== '') existing.progress = nextProgress
+      if (existing.blocked !== undefined) {
+        existing.status = existing.blocked.from
+        delete existing.blocked
+      } else {
+        existing.status = 'active'
+      }
+      existing.updatedAt = at
+      void rt.save().catch(() => {})
+      return existing
+    }
+    const task = {
+      id: newId(),
+      botId,
+      goal: text,
+      status: 'active',
+      startedAt: at,
+      updatedAt: at,
+      progress: nextProgress,
+      auto: true,
+    }
+    tasksOf(room)[task.id] = task
+    void rt.save().catch(() => {})
+    return task
+  }
+
+  const syncAutoTaskProgress = (roomId, botId, progress) => {
+    if (!isTradeTeamEdition(rt.config)) return
+    const room = rt.roomOf(roomId)
+    if (room === undefined) return
+    const existing = openTasksOf(room).find(task => task.botId === botId && task.auto === true)
+    if (existing === undefined) return
+    const next = oneLine(progress, PROGRESS_MAX)
+    if (next === '' || existing.progress === next) return
+    existing.progress = next
+    existing.updatedAt = Date.now()
+    void rt.save().catch(() => {})
+  }
+
+  const syncAutoTaskDone = (roomId, botId, summary, { explicitPassOnly = false } = {}) => {
+    if (!isTradeTeamEdition(rt.config)) return
+    const room = rt.roomOf(roomId)
+    if (room === undefined) return
+    const autos = openTasksOf(room).filter(task => task.botId === botId && task.auto === true)
+    if (autos.length === 0) return
+    const at = Date.now()
+    const resultText = cleanAutoResult(summary) || '已完成本轮协作处理'
+    for (const task of autos) {
+      if (explicitPassOnly) {
+        delete tasksOf(room)[task.id]
+      } else {
+        task.status = 'done'
+        delete task.blocked
+        task.result = resultText
+        task.updatedAt = at
+      }
+    }
+    void rt.save().catch(() => {})
+  }
+
   // For the group overview. The endpoint adds the user's note and posts it to the room.
   Object.assign(rt, {
     blockTasks,
     unblockTasks,
     cancelMemberTasks,
+    syncAutoTaskStart,
+    syncAutoTaskProgress,
+    syncAutoTaskDone,
     taskNote: (roomId, id, text) => {
       const room = rt.roomOf(roomId)
       if (room === undefined) return { error: 'No such group.' }

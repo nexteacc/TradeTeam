@@ -87,7 +87,7 @@ export const TEAM_TOOLS = [
   'request_secret', 'list_secrets', VAULT_SHELL_TOOL, 'group_relay', 'read_own_chat',
   'read_group_chat', 'bot_remember', 'bot_forget', 'bot_recall', 'read_browser', 'open_browser', 'read_document',
   'list_capabilities', 'save_capability', 'delete_capability',
-  'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'list_connectors', 'request_connector', 'retry_connector',
+  'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'calculate_trade_quote', 'list_connectors', 'request_connector', 'retry_connector',
   'open_canvas', 'open_reader',
 ]
 // Team-meta, memory, and status-inspection tools do not count as external work progress
@@ -107,7 +107,7 @@ export const isWorkTool = name => typeof name === 'string' && name !== '' && !NO
 // of this set so they still yield to the 15s grace timer like any other work tool.
 export const INSTANT_WORK_TOOLS = new Set([
   'create_bot', 'update_bot', 'create_group', 'update_group', 'delete_group', 'delete_section',
-  'group_todo', 'group_goal', 'group_task', 'ask_user', 'show_view',
+  'group_todo', 'group_goal', 'group_task', 'calculate_trade_quote', 'ask_user', 'show_view',
   'prepare_ds_bot_issue', 'request_secret', 'request_connector',
   'save_capability', 'delete_capability', 'attach_capability', 'detach_capability',
   'use_pack', 'drop_pack',

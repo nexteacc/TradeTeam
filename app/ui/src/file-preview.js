@@ -1672,6 +1672,8 @@ export function FilePreview({
   openApps = [],
   defaultAppId = null,
   onOpenInApp = null,
+  onApproveReview = null,
+  onRejectReview = null,
 }) {
   const [mode, setMode] = useState('preview')
   const [wordWrap, setWordWrap] = useState(readSavedWrap)
@@ -1680,6 +1682,10 @@ export function FilePreview({
   const [archiveEntry, setArchiveEntry] = useState(null)
   const [archiveEntryLoading, setArchiveEntryLoading] = useState(false)
   const [archiveEntryError, setArchiveEntryError] = useState('')
+  const [reviewBusy, setReviewBusy] = useState(false)
+  const [reviewError, setReviewError] = useState('')
+  const [rejectOpen, setRejectOpen] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
   const archiveReqRef = useRef(0)
   const copyTimerRef = useRef(0)
   const moreMenu = useAnchoredMenu(216, 'right')
@@ -1724,6 +1730,9 @@ export function FilePreview({
     setArchiveEntry(null)
     setArchiveEntryLoading(false)
     setArchiveEntryError('')
+    setReviewError('')
+    setRejectOpen(false)
+    setRejectReason('')
     archiveReqRef.current += 1
     closeMoreMenuRef.current()
   }, [file?.root, file?.path, file?.kind, line, sessionId, botId])
@@ -2091,6 +2100,114 @@ export function FilePreview({
       }, loadingMore ? t('Loading…') : t('Load more')) : null) : null,
     file.kind === 'html' && mode === 'preview' && (interactiveHtml || htmlPreview?.blocked === true)
       ? h(HtmlPreviewNotice, { interactive: interactiveHtml })
+      : null,
+    !embedded && (file.artifactStage === '03-待审核' || file.artifactStage === '04-正式成果')
+      ? (() => {
+        const isOfficial = file.artifactStage === '04-正式成果'
+        const isApproved = file.alreadyApproved === true
+        const isRejected = !isOfficial && !isApproved && file.artifact?.status === 'rejected' && file.artifact?.versionHash === file.versionHash
+        const badgeState = isOfficial ? 'locked' : (isApproved ? 'approved' : (isRejected ? 'rejected' : 'pending'))
+        const badgeText = isOfficial
+          ? t('Official · Read-only locked')
+          : isApproved
+            ? t('Approved & archived')
+            : isRejected
+              ? t('Changes requested')
+              : t('Pending review')
+        const handleApprove = async () => {
+          if (reviewBusy || updated || typeof onApproveReview !== 'function') return
+          setReviewBusy(true)
+          setReviewError('')
+          try {
+            await onApproveReview(file, '')
+          } catch (err) {
+            setReviewError(err?.message || String(err))
+          } finally {
+            setReviewBusy(false)
+          }
+        }
+        const handleReject = async () => {
+          const reason = rejectReason.trim()
+          if (reviewBusy || updated || reason === '' || typeof onRejectReview !== 'function') return
+          setReviewBusy(true)
+          setReviewError('')
+          try {
+            await onRejectReview(file, reason)
+            setRejectOpen(false)
+            setRejectReason('')
+          } catch (err) {
+            setReviewError(err?.message || String(err))
+          } finally {
+            setReviewBusy(false)
+          }
+        }
+        return h('div', { className: 'dsb-tt-review', 'data-review-state': badgeState },
+          h('div', { className: 'dsb-tt-review-row' },
+            h('span', { className: 'dsb-tt-review-pill', 'data-state': badgeState }, badgeText),
+            file.shortHash ? h('span', { className: 'dsb-tt-review-ver', title: file.versionHash || file.shortHash }, t('Version {hash}', { hash: file.shortHash })) : null,
+            !isOfficial ? h('div', { className: 'dsb-tt-review-acts' },
+              isApproved && file.artifact?.archivedPath && typeof onOpenFile === 'function'
+                ? h('button', {
+                  type: 'button',
+                  className: 'bt-soft bt-soft-sm',
+                  onClick: () => onOpenFile(file.root ? { path: file.artifact.archivedPath, root: file.root } : file.artifact.archivedPath),
+                }, t('Open official file'))
+                : null,
+              !isApproved && file.canApprove && typeof onApproveReview === 'function'
+                ? [
+                  h('button', {
+                    key: 'approve',
+                    type: 'button',
+                    className: 'bt-primary bt-soft-sm dsb-tt-approve-btn',
+                    disabled: reviewBusy || updated === true,
+                    title: updated ? t('A newer version is on disk. Reload before approving.') : undefined,
+                    onClick: () => { void handleApprove() },
+                  }, reviewBusy ? t('Working…') : t('Approve & archive')),
+                  typeof onRejectReview === 'function'
+                    ? h('button', {
+                      key: 'reject',
+                      type: 'button',
+                      className: 'bt-soft bt-soft-sm',
+                      disabled: reviewBusy || updated === true,
+                      onClick: () => { setRejectOpen(v => !v); setReviewError('') },
+                    }, t('Request changes'))
+                    : null,
+                ]
+                : (!isApproved && !file.canApprove
+                  ? h('span', { className: 'dsb-tt-review-ro' }, t('Only admins or project leads can approve'))
+                  : null)) : null),
+          file.artifact
+            ? h('div', { className: 'dsb-tt-review-meta' },
+              file.artifact.status === 'approved'
+                ? t('Approved by {name} · {path}', { name: file.artifact.actorName || '', path: file.artifact.archivedPath || '' })
+                : t('Returned by {name}: {comment}', { name: file.artifact.actorName || '', comment: file.artifact.comment || '' }))
+            : null,
+          updated && !isOfficial && !isApproved
+            ? h('div', { className: 'dsb-tt-review-warn', role: 'status' }, t('A newer version is on disk. Reload before approving.'))
+            : null,
+          rejectOpen && !isOfficial && !isApproved
+            ? h('div', { className: 'dsb-tt-review-form' },
+              h('input', {
+                type: 'text',
+                className: 'bt-input dsb-tt-review-input',
+                autoFocus: true,
+                value: rejectReason,
+                placeholder: t('Reason for requesting changes…'),
+                onChange: e => setRejectReason(e.target.value),
+                onKeyDown: (e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); void handleReject() }
+                  else if (e.key === 'Escape') { e.preventDefault(); setRejectOpen(false) }
+                },
+              }),
+              h('button', { type: 'button', className: 'bt-primary bt-soft-sm', disabled: reviewBusy || rejectReason.trim() === '', onClick: () => { void handleReject() } }, t('Confirm return')),
+              h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setRejectOpen(false) }, t('Cancel')))
+            : null,
+          reviewError
+            ? h('div', { className: 'dsb-tt-review-err', role: 'alert' },
+              h('span', null, reviewError),
+              h('button', { type: 'button', className: 'bt-x', 'aria-label': t('Close'), onClick: () => setReviewError('') }, '×'))
+            : null)
+      })()
       : null,
     h('div', { className: 'dsb-pv-body' },
       canToggleSource && mode === 'source'

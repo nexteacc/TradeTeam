@@ -3136,7 +3136,7 @@ export function install(rt, hooks = {}) {
     if (name === 'changes') return changesDetail(body, signal)
     if (name === 'unwatch') return unwatchWorkspace(body)
     if (name === 'search' && body.cancel === true) return searcher.cancel(body.searchId)
-    if (name === 'mkdir' || name === 'upload' || name === 'delete' || name === 'trash-list' || name === 'trash-restore' || name === 'trash-purge') {
+    if (name === 'mkdir' || name === 'upload' || name === 'delete' || name === 'trash-list' || name === 'trash-restore' || name === 'trash-purge' || name === 'approve' || name === 'reject' || name === 'artifacts') {
       if (!rt.workspaceGuard) throw notFound(`Unknown endpoint workspace-${name}`)
       return rt.workspaceGuard.handleEndpoint(name, body, meta)
     }
@@ -3313,9 +3313,10 @@ export function install(rt, hooks = {}) {
       )
       const fileName = basename(target) || (targetRoot ? basename(targetRoot) || targetRoot : target)
       const relPath = outsideWorkspace ? target : toPosixRel(targetRoot, target)
+      let reviewMeta = null
       const withRoot = payload => (outsideWorkspace
         ? { ...payload, root: null, outsideWorkspace: true }
-        : { ...payload, root: targetRoot })
+        : { ...payload, root: targetRoot, ...(reviewMeta ?? {}) })
       if (preOpened) {
         if (preOpened.isDirectory) {
           await preOpened.handle?.close?.().catch(() => {})
@@ -3349,6 +3350,14 @@ export function install(rt, hooks = {}) {
       try {
         const fileSize = opened.size
         const mtimeMs = opened.mtimeMs
+        if (!outsideWorkspace && rt.workspaceGuard?.describeReviewFile) {
+          reviewMeta = await rt.workspaceGuard.describeReviewFile({
+            targetPath: target,
+            rootPath: targetRoot,
+            actor: meta?.actor ?? null,
+            fileSize,
+          }).catch(() => null)
+        }
         const makeMediaUrl = (mime, kind, { downloadOnly = false } = {}) => {
           const token = mintMediaToken({
             target,

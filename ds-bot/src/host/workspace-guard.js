@@ -1,8 +1,8 @@
 // TradeTeam 3-tier server-side workspace guard (/workspace/{company,projects,users}),
 // 4-stage project folder initialization, 3 anti-deletion iron rules, and 30-day .trash recycle bin.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, realpathSync } from 'node:fs'
-import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { isTradeTeamEdition } from '../shared/edition.js'
 
@@ -14,15 +14,64 @@ export const PROJECT_STAGE_DIRS = Object.freeze([
 ])
 
 export const IMMUTABLE_SOURCE_DIR = '01-原始资料'
+export const REVIEW_STAGE_DIR = '03-待审核'
 export const LOCKED_OUTPUT_DIR = '04-正式成果'
+export const ARTIFACTS_FILE = 'artifacts.json'
 export const TRASH_DIR_NAME = '.trash'
 export const TRASH_RETENTION_DAYS = 30
 export const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000
 export const MAX_UPLOAD_BYTES = 16 * 1024 * 1024
+const MAX_HASH_BYTES = 32 * 1024 * 1024
 
 const forbidden = (message) => Object.assign(new Error(message), { code: 'bot/forbidden' })
 const invalid = (message) => Object.assign(new Error(message), { code: 'bot/invalid' })
 const notFound = (message) => Object.assign(new Error(message), { code: 'bot/not-found' })
+const conflict = (message, details) => Object.assign(new Error(message), {
+  code: 'bot/conflict',
+  ...(details !== undefined ? { details } : {}),
+})
+
+export async function hashFileSha256(filePath) {
+  const info = await stat(filePath)
+  if (!info.isFile()) throw invalid('目标不是文件')
+  if (info.size > MAX_HASH_BYTES) throw invalid('文件超过版本校验上限（32 MB）')
+  const bytes = await readFile(filePath)
+  const hash = createHash('sha256').update(bytes).digest('hex')
+  return { hash, shortHash: hash.slice(0, 8), size: info.size, mtimeMs: Math.round(info.mtimeMs) }
+}
+
+async function readArtifactsLedger(projectDir) {
+  const ledgerPath = join(projectDir, ARTIFACTS_FILE)
+  try {
+    const parsed = JSON.parse(await readFile(ledgerPath, 'utf8'))
+    if (parsed && Array.isArray(parsed.items)) return parsed
+  } catch {
+    return { version: 1, items: [] }
+  }
+  return { version: 1, items: [] }
+}
+
+async function writeArtifactsLedger(projectDir, ledger) {
+  const ledgerPath = join(projectDir, ARTIFACTS_FILE)
+  const tmpPath = join(projectDir, `.${ARTIFACTS_FILE}.${randomUUID().slice(0, 8)}.tmp`)
+  await writeFile(tmpPath, JSON.stringify(ledger, null, 2), 'utf8')
+  await rename(tmpPath, ledgerPath)
+}
+
+function nextOfficialDestPath(outputDir, rawName) {
+  const safeName = sanitizeSegment(rawName, 'deliverable')
+  const ext = extname(safeName)
+  const stem = ext ? safeName.slice(0, -ext.length) : safeName
+  const first = join(outputDir, safeName)
+  if (!existsSync(first)) return { destPath: first, destName: safeName }
+  for (let i = 2; i < 1000; i += 1) {
+    const candidateName = `${stem}-v${i}${ext}`
+    const candidatePath = join(outputDir, candidateName)
+    if (!existsSync(candidatePath)) return { destPath: candidatePath, destName: candidateName }
+  }
+  const fallbackName = `${stem}-${randomUUID().slice(0, 6)}${ext}`
+  return { destPath: join(outputDir, fallbackName), destName: fallbackName }
+}
 
 function realOrLexical(p) {
   try {
@@ -196,6 +245,9 @@ export function authorizeWorkspaceAction({
     }
     if (action === 'read') return info
     if (info.relPath === '' && action === 'delete') throw forbidden('不能删除项目区根目录')
+    if (info.relPath === ARTIFACTS_FILE && !approvedArchive) {
+      throw forbidden('铁律拦截：artifacts.json 由服务端审批归档流程独占维护，禁止直接修改或删除')
+    }
     if (info.isStageRoot && action === 'delete') {
       throw forbidden('不能删除项目标准阶段目录（01-原始资料 / 02-在制初稿 / 03-待审核 / 04-正式成果）')
     }
@@ -519,6 +571,172 @@ export async function archiveChatAttachments({ workspaceRoot, room, images = [],
   return saved
 }
 
+const PATH_ARG_KEYS = [
+  'file_path', 'path', 'file', 'target', 'target_path',
+  'source', 'src', 'dest', 'destination',
+  'dir', 'cwd', 'directory', 'workdir', 'working_directory',
+]
+const PATH_ARRAY_KEYS = ['paths', 'files', 'targets']
+const SHELL_ARG_KEYS = ['command', 'cmd', 'script', 'input', 'code']
+const MUTATING_TOOL_RE = /(?:write|edit|patch|replace|delete|remove|unlink|rm|move|mv|rename|copy|cp|mkdir|touch|create|save|append|truncate|chmod)/i
+const SHELL_TOOL_RE = /(?:bash|shell|exec|terminal|run_code|command|sh|zsh|powershell|python|node)/i
+const SHELL_MUTATE_RE = /(?:\b(?:rm|rmdir|unlink|mv|cp|tee|touch|chmod|chown|truncate|dd|install|ln)\b|>{1,2}|sed\s+-i|perl\s+-i|writeFile|write_text|open\s*\([^)]*['"][wax+]|os\.remove|os\.unlink|shutil\.(?:rmtree|move|copy)|fs\.(?:rm|unlink|write|append|rename|cp|copyFile))/i
+
+function extractShellTokens(text) {
+  const out = []
+  const str = String(text ?? '')
+  if (str.trim() === '') return out
+  const quotedRe = /(['"])((?:\\.|(?!\1).)+)\1/g
+  let m
+  while ((m = quotedRe.exec(str)) !== null) {
+    out.push(m[2])
+  }
+  const bareRe = /[^\s'"`|&;()<>]+/g
+  while ((m = bareRe.exec(str)) !== null) {
+    out.push(m[0])
+  }
+  return out
+}
+
+export function evaluateBotToolBoundary({
+  workspaceRoot,
+  currentProjectId = null,
+  currentOwnerId = null,
+  isPersonalBot = false,
+  toolName = '',
+  args = {},
+  baseDir = '',
+}) {
+  if (!workspaceRoot || (!currentProjectId && !isPersonalBot)) return { allowed: true }
+  const root = realOrLexical(workspaceRoot)
+  const projectsRoot = realOrLexical(join(root, 'projects'))
+  const usersRoot = realOrLexical(join(root, 'users'))
+  const cwd = baseDir ? realOrLexical(baseDir) : (currentProjectId ? join(projectsRoot, currentProjectId) : root)
+  const name = String(toolName ?? '')
+  const isShellTool = SHELL_TOOL_RE.test(name)
+  const isDirectMutateTool = MUTATING_TOOL_RE.test(name)
+
+  const candidates = []
+  const argObj = args && typeof args === 'object' ? args : {}
+  for (const key of PATH_ARG_KEYS) {
+    if (typeof argObj[key] === 'string' && argObj[key].trim() !== '') {
+      candidates.push({ raw: argObj[key].trim(), mutating: isDirectMutateTool || (isShellTool && key !== 'cwd') })
+    }
+  }
+  for (const key of PATH_ARRAY_KEYS) {
+    if (Array.isArray(argObj[key])) {
+      for (const item of argObj[key]) {
+        if (typeof item === 'string' && item.trim() !== '') {
+          candidates.push({ raw: item.trim(), mutating: isDirectMutateTool })
+        }
+      }
+    }
+  }
+  for (const key of SHELL_ARG_KEYS) {
+    if (typeof argObj[key] !== 'string' || argObj[key].trim() === '') continue
+    const cmdText = argObj[key]
+    const cmdMutating = SHELL_MUTATE_RE.test(cmdText)
+    const isSimpleCpOnly = /^\s*cp\s+(?:-[a-zA-Z]+\s+)*/.test(cmdText) && !/[;&|><`]|\$\(/.test(cmdText)
+    const tokens = extractShellTokens(cmdText)
+    const pathTokens = []
+    for (const token of tokens) {
+      if (token.startsWith('-') && !token.includes('/')) continue
+      if (
+        token.includes('/') || token.includes('\\') || token.startsWith('..')
+        || token.includes(ARTIFACTS_FILE) || token.includes(LOCKED_OUTPUT_DIR)
+        || token.includes(IMMUTABLE_SOURCE_DIR) || token.includes(TRASH_DIR_NAME)
+      ) {
+        pathTokens.push(token)
+      }
+    }
+    for (let i = 0; i < pathTokens.length; i += 1) {
+      const token = pathTokens[i]
+      const isCpSource = isSimpleCpOnly && pathTokens.length >= 2 && i < pathTokens.length - 1
+      candidates.push({ raw: token, mutating: cmdMutating && !isCpSource })
+    }
+  }
+
+  for (const cand of candidates) {
+    const cleaned = cand.raw.replace(/^[`'"]+|[`'",;:]+$/g, '')
+    if (cleaned === '' || /^[a-z]+:\/\//i.test(cleaned)) continue
+    const resolved = isAbsolute(cleaned) ? realOrLexical(cleaned) : realOrLexical(resolve(cwd, cleaned))
+
+    if (resolved === root || resolved === projectsRoot || resolved === usersRoot) {
+      return {
+        allowed: false,
+        reason: '跨项目隔离拦截：禁止枚举工作区根目录或遍历其他项目与成员目录，请仅在当前项目区或公司共享区内操作。',
+      }
+    }
+
+    const info = classifyWorkspacePath(root, resolved)
+    if (info.tier === 'trash') {
+      return {
+        allowed: false,
+        reason: '铁律拦截：禁止 Agent 直接访问或清理 .trash 回收站目录。',
+      }
+    }
+
+    if (currentProjectId) {
+      if (info.tier === 'project' && info.projectId !== currentProjectId) {
+        return {
+          allowed: false,
+          reason: `跨项目隔离拦截：当前项目会话只能访问本项目区和公司共享区，禁止读取或操作其他项目（${info.projectId}）的文件。如需跨项目复用经验，请先将其沉淀至公司区（company/）。`,
+        }
+      }
+      if (info.tier === 'personal') {
+        return {
+          allowed: false,
+          reason: '权限隔离拦截：项目群会话禁止访问员工个人区文件。',
+        }
+      }
+    } else if (isPersonalBot) {
+      if (info.tier === 'personal' && currentOwnerId && info.ownerId !== currentOwnerId) {
+        return {
+          allowed: false,
+          reason: '权限隔离拦截：个人 Agent 禁止访问其他成员的个人区文件。',
+        }
+      }
+      if (info.tier === 'project') {
+        return {
+          allowed: false,
+          reason: '权限隔离拦截：个人私聊会话禁止直接访问项目区文件，请在对应项目群内协作。',
+        }
+      }
+    }
+
+    if (cand.mutating) {
+      if (info.tier === 'company') {
+        return {
+          allowed: false,
+          reason: '铁律拦截：公司共享区（company/）对 Agent 只读，仅管理员可维护。',
+        }
+      }
+      if (info.tier === 'project') {
+        if (info.relPath === ARTIFACTS_FILE) {
+          return {
+            allowed: false,
+            reason: '铁律拦截：artifacts.json 由服务端审批归档流程独占维护，Agent 禁止直接修改。',
+          }
+        }
+        if (info.stageDir === LOCKED_OUTPUT_DIR) {
+          return {
+            allowed: false,
+            reason: '铁律拦截：04-正式成果已只读锁定，Agent 禁止写入、修改或删除，必须由负责人在右侧审批归档。',
+          }
+        }
+        if (info.stageDir === IMMUTABLE_SOURCE_DIR && (info.isStageRoot || existsSync(resolved) || /\b(?:rm|mv|unlink|truncate)\b|delete|remove/i.test(`${name} ${JSON.stringify(argObj)}`))) {
+          return {
+            allowed: false,
+            reason: '铁律拦截：01-原始资料为不可变原始证据，Agent 禁止删除或覆盖已有文件。',
+          }
+        }
+      }
+    }
+  }
+
+  return { allowed: true }
+}
+
 export function install(rt) {
   if (!isTradeTeamEdition(rt.config)) {
     rt.workspaceGuard = null
@@ -710,7 +928,173 @@ export function install(rt) {
       return result
     }
 
+    if (name === 'artifacts') {
+      const { selected } = resolveActiveTierRoot(sessionId, requestedRoot, actor)
+      if (selected.tier !== 'project') return { items: [] }
+      const ledger = await readArtifactsLedger(selected.path)
+      return { items: ledger.items }
+    }
+
+    if (name === 'approve' || name === 'reject') {
+      const role = actor.role
+      if (role !== 'admin' && role !== 'lead') {
+        throw forbidden(name === 'approve'
+          ? '权限不足：仅管理员或项目负责人可批准正式放行归档'
+          : '权限不足：仅管理员或项目负责人可退回审核稿')
+      }
+      const { selected } = resolveActiveTierRoot(sessionId, requestedRoot, actor)
+      if (selected.tier !== 'project') {
+        throw forbidden('仅项目区的 03-待审核 文件支持正式审批流程')
+      }
+      const rel = String(body.path ?? '').trim()
+      if (rel === '') throw invalid('请指定待审核文件路径')
+      const target = resolveTargetInsideRoot(selected.path, rel)
+      const room = roomForPath(workspaceRoot, target, selected.roomId)
+      const info = authorizeWorkspaceAction({
+        actor,
+        workspaceRoot,
+        targetPath: target,
+        action: 'read',
+        room,
+        canViewRoom: rt.teamAuth.canViewRoom,
+        isAdmin: rt.teamAuth.isAdmin,
+        targetExists: existsSync(target),
+      })
+      if (info.stageDir !== REVIEW_STAGE_DIR || info.isStageRoot) {
+        throw invalid('仅 03-待审核 目录内的文件可发起审批或退回')
+      }
+      if (!existsSync(target)) throw notFound('待审核文件不存在')
+      const current = await hashFileSha256(target)
+      const expectedHash = typeof body.expectedHash === 'string' ? body.expectedHash.trim().toLowerCase() : ''
+      if (expectedHash === '' || expectedHash !== current.hash) {
+        const shownExpected = expectedHash ? expectedHash.slice(0, 8) : '未知'
+        throw conflict(
+          `版本不匹配：当前文件版本（${current.shortHash}）已变化，与你预览的版本（${shownExpected}）不一致。已拦截操作，请刷新查看最新版本后再处理。`,
+          { expectedHash, actualHash: current.hash, actualShortHash: current.shortHash, mtimeMs: current.mtimeMs, size: current.size },
+        )
+      }
+      const comment = String(body.comment ?? '').replace(/\s+/g, ' ').trim().slice(0, 500)
+      if (name === 'reject' && comment === '') {
+        throw invalid('请填写退回修改原因')
+      }
+      const ledger = await readArtifactsLedger(selected.path)
+      if (name === 'approve') {
+        const existingApproved = ledger.items.find(
+          item => item.status === 'approved' && item.sourcePath === info.relPath && item.versionHash === current.hash,
+        )
+        if (existingApproved && existingApproved.archivedPath && existsSync(join(selected.path, existingApproved.archivedPath))) {
+          return {
+            approved: true,
+            alreadyArchived: true,
+            archivedPath: existingApproved.archivedPath,
+            record: existingApproved,
+          }
+        }
+        const outputDir = join(selected.path, LOCKED_OUTPUT_DIR)
+        await mkdir(outputDir, { recursive: true })
+        const { destPath, destName } = nextOfficialDestPath(outputDir, basename(target))
+        authorizeWorkspaceAction({
+          actor,
+          workspaceRoot,
+          targetPath: destPath,
+          action: 'write',
+          room,
+          canViewRoom: rt.teamAuth.canViewRoom,
+          isAdmin: rt.teamAuth.isAdmin,
+          targetExists: existsSync(destPath),
+          approvedArchive: true,
+        })
+        await copyFile(target, destPath)
+        await chmod(destPath, 0o444).catch(() => {})
+        const archivedPath = `${LOCKED_OUTPUT_DIR}/${destName}`
+        const record = {
+          id: `art_${Date.now()}_${randomUUID().slice(0, 8)}`,
+          status: 'approved',
+          sourcePath: info.relPath,
+          archivedPath,
+          fileName: destName,
+          versionHash: current.hash,
+          shortHash: current.shortHash,
+          size: current.size,
+          mtimeMs: current.mtimeMs,
+          actorId: actor.id,
+          actorName: actor.name,
+          actorRole: actor.role,
+          comment,
+          at: Date.now(),
+        }
+        ledger.items.push(record)
+        await writeArtifactsLedger(selected.path, ledger)
+        return { approved: true, alreadyArchived: false, archivedPath, record }
+      }
+      const record = {
+        id: `art_${Date.now()}_${randomUUID().slice(0, 8)}`,
+        status: 'rejected',
+        sourcePath: info.relPath,
+        archivedPath: null,
+        fileName: basename(target),
+        versionHash: current.hash,
+        shortHash: current.shortHash,
+        size: current.size,
+        mtimeMs: current.mtimeMs,
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        comment,
+        at: Date.now(),
+      }
+      ledger.items.push(record)
+      await writeArtifactsLedger(selected.path, ledger)
+      return { rejected: true, record }
+    }
+
     throw notFound(`Unknown workspace-guard endpoint: ${name}`)
+  }
+
+  const describeReviewFile = async ({ targetPath, rootPath, actor = null, fileSize = 0 }) => {
+    const workspaceRoot = getRoot()
+    const info = classifyWorkspacePath(workspaceRoot, targetPath)
+    if (info.tier !== 'project' || !info.stageDir) return null
+    if (info.stageDir !== REVIEW_STAGE_DIR && info.stageDir !== LOCKED_OUTPUT_DIR) {
+      return { artifactStage: info.stageDir }
+    }
+    const projectDir = rootPath || join(workspaceRoot, 'projects', info.projectId)
+    let versionHash = null
+    let shortHash = null
+    if (Number.isFinite(fileSize) && fileSize <= MAX_HASH_BYTES) {
+      const hashed = await hashFileSha256(targetPath).catch(() => null)
+      if (hashed) {
+        versionHash = hashed.hash
+        shortHash = hashed.shortHash
+      }
+    }
+    const ledger = await readArtifactsLedger(projectDir)
+    const items = ledger.items ?? []
+    let latestRecord = null
+    let alreadyApproved = false
+    if (info.stageDir === REVIEW_STAGE_DIR) {
+      const matching = items.filter(item => item.sourcePath === info.relPath)
+      latestRecord = matching.at(-1) ?? null
+      alreadyApproved = Boolean(
+        versionHash && matching.some(item => item.status === 'approved' && item.versionHash === versionHash),
+      )
+    } else if (info.stageDir === LOCKED_OUTPUT_DIR) {
+      latestRecord = [...items].reverse().find(
+        item => item.archivedPath === info.relPath || (versionHash && item.versionHash === versionHash && item.status === 'approved'),
+      ) ?? null
+      alreadyApproved = true
+    }
+    const canApprove = Boolean(
+      actor && (actor.role === 'admin' || actor.role === 'lead') && info.stageDir === REVIEW_STAGE_DIR && versionHash,
+    )
+    return {
+      artifactStage: info.stageDir,
+      versionHash,
+      shortHash,
+      canApprove,
+      alreadyApproved,
+      artifact: latestRecord,
+    }
   }
 
   const archivedRequests = new Set()
@@ -727,10 +1111,44 @@ export function install(rt) {
     return archiveChatAttachments({ workspaceRoot: getRoot(), room, images, files })
   }
 
+  rt.ctx?.on?.('tools/execute', async (exec, next) => {
+    const sid = exec.agent?.session?.id ?? exec.agent?.id
+    const groupOwner = sid ? rt.groupOwners?.get?.(sid) : undefined
+    const botId = groupOwner?.botId ?? (sid ? rt.selfOf?.(sid) : undefined)
+    const bot = botId ? rt.botOf?.(botId) : undefined
+    if (!groupOwner && !bot) return next()
+    let workspaceRoot
+    try {
+      workspaceRoot = getRoot()
+    } catch {
+      return next()
+    }
+    const room = groupOwner ? rt.roomOf?.(groupOwner.roomId) : undefined
+    const currentProjectId = room ? basename(projectDirFor(workspaceRoot, room)) : null
+    const isPersonalBot = !room && bot?.scope === 'personal'
+    if (!currentProjectId && !isPersonalBot) return next()
+    const baseDir = rt.sessionFolder?.(exec.agent?.session ?? exec.agent) ?? ''
+    const verdict = evaluateBotToolBoundary({
+      workspaceRoot,
+      currentProjectId,
+      currentOwnerId: bot?.ownerId ?? null,
+      isPersonalBot,
+      toolName: exec.name,
+      args: exec.arguments ?? {},
+      baseDir,
+    })
+    if (!verdict.allowed) {
+      throw new Error(verdict.reason)
+    }
+    return next()
+  })
+
   rt.workspaceGuard = {
     PROJECT_STAGE_DIRS,
     IMMUTABLE_SOURCE_DIR,
+    REVIEW_STAGE_DIR,
     LOCKED_OUTPUT_DIR,
+    ARTIFACTS_FILE,
     TRASH_RETENTION_DAYS,
     getRoot,
     companyDirFor: () => companyDirFor(getRoot()),
@@ -746,6 +1164,7 @@ export function install(rt) {
       ...opts,
     }),
     archiveChatAttachments: archiveForRoom,
+    describeReviewFile,
     handleEndpoint,
   }
 }

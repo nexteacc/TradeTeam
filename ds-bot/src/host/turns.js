@@ -2938,7 +2938,11 @@ export function install(rt) {
         }
         // Starting a work tool only arms the 15s group grace timer; clearing idle streaks
         // and marking worked wait until `tool/result` succeeds without error.
-        if (isWorkTool(name) && rt.groupOwners.has(id)) rt.touchRoomWorkGrace?.(id, name)
+        if (isWorkTool(name) && rt.groupOwners.has(id)) {
+          rt.touchRoomWorkGrace?.(id, name)
+          const gOwner = rt.groupOwners.get(id)
+          rt.syncAutoTaskProgress?.(gOwner.roomId, gOwner.botId, `执行工具：${name}`)
+        }
         break
       }
       case 'tool/ptc-dispatch-start': {
@@ -2952,7 +2956,11 @@ export function install(rt) {
         if (subCallId !== undefined) {
           guardOf(id).pendingArgs.set(subCallId, { name, sig: callSignatureOf(name, rawArgs) })
         }
-        if (isWorkTool(name) && rt.groupOwners.has(id)) rt.touchRoomWorkGrace?.(id, name)
+        if (isWorkTool(name) && rt.groupOwners.has(id)) {
+          rt.touchRoomWorkGrace?.(id, name)
+          const gOwner = rt.groupOwners.get(id)
+          rt.syncAutoTaskProgress?.(gOwner.roomId, gOwner.botId, `执行工具：${name}`)
+        }
         break
       }
       case 'tool/ptc-dispatch': {
@@ -3154,6 +3162,12 @@ export function install(rt) {
             }]
           }
         }
+        if (!quietStart && !isQuietHandoff(entry)) {
+          const startGroup = rt.groupOwners.get(id)
+          if (startGroup !== undefined) {
+            rt.syncAutoTaskStart?.(startGroup.roomId, startGroup.botId, claimedPendingText ?? '')
+          }
+        }
         rt.notifyTurnLifecycle?.({
           type: 'turn/started',
           sessionId: id,
@@ -3208,6 +3222,11 @@ export function install(rt) {
         }
         // Pure context notices inform the model without opening/claiming a turn or expecting a reply.
         if (source?.kind === SOURCE_KIND && (source.role === 'task-handoff' || source.silent === true || source.role === 'note' || source.role === 'cancelled' || source.role === 'stopped')) break
+        const msgGroup = rt.groupOwners.get(id)
+        if (msgGroup !== undefined && source?.handoff !== true && source?.resume !== true) {
+          const msgText = textOf(event.data?.message?.content).trim()
+          if (msgText !== '') rt.syncAutoTaskStart?.(msgGroup.roomId, msgGroup.botId, msgText)
+        }
         if (source?.kind === 'subagent-settled' || source?.kind === 'agent-message') {
           const childId = typeof source.senderSessionId === 'string' ? source.senderSessionId : undefined
           if (source.kind === 'subagent-settled' && childId !== undefined) {
@@ -3704,7 +3723,12 @@ export function install(rt) {
           const rawReply = stripReasoning(texts.join('\n\n').trim())
           const explicitPassOnly = workToolCount === 0 && rawReply !== '' && (/^\s*[[【(（]\s*pass\s*[\]】)）]|^\s*pass\s*[.。!！]?\s*$/i.test(rawReply))
           if (groupOwner !== undefined && info?.resumed === true) rt.blockTasks?.(groupOwner.roomId, groupOwner.botId, { cause: 'restarted' }, since)
-          else if (groupOwner !== undefined && !explicitPassOnly) rt.unblockTasks?.(groupOwner.roomId, groupOwner.botId)
+          else if (groupOwner !== undefined && !explicitPassOnly) {
+            rt.unblockTasks?.(groupOwner.roomId, groupOwner.botId)
+            rt.syncAutoTaskDone?.(groupOwner.roomId, groupOwner.botId, rawReply, { explicitPassOnly: false })
+          } else if (groupOwner !== undefined && explicitPassOnly) {
+            rt.syncAutoTaskDone?.(groupOwner.roomId, groupOwner.botId, '', { explicitPassOnly: true })
+          }
           if (owner !== undefined && !rt.taskOwners?.has(id) && (info === undefined || info.role === 'continue' || userInput)) rt.userAnswered(owner)
         } else {
           const guard = runawayGuards.get(id)

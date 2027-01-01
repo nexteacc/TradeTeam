@@ -12,6 +12,7 @@ import { fileAppForPath } from '../../../ds-bot/src/client/side-apps.js'
 import { stepMenuFocus, useLinger, useViewport, viewBottom } from '../../../ds-bot/src/client/motion.js'
 import { ESCAPE_PRIORITY, useEscape } from '../../../ds-bot/src/client/overlay-hooks.js'
 import { STORAGE } from '../../../ds-bot/src/client/storage.js'
+import { EDITION_TRADE_TEAM } from '../../../ds-bot/src/shared/edition.js'
 import { ChangesReview } from './changes-review.js'
 import { FilePreview, OpenInAppMenu } from './file-preview.js'
 import { defaultSlots, RIGHT_PANE_TAB_SLOT, SlotComponent, SlotErrorBoundary, useSlotEntries } from './slots.js'
@@ -782,8 +783,15 @@ function WorkspaceRootMenu({ open, anchorRef, roots, activeRoot, onSelect, onClo
 
 const AUTO_REFRESH_STORAGE_KEY = STORAGE.previewAutoRefresh
 
-function readSavedAutoRefresh() {
-  try { return globalThis.localStorage?.getItem(AUTO_REFRESH_STORAGE_KEY) === '1' } catch { return false }
+function readSavedAutoRefresh(roster = null) {
+  try {
+    const saved = globalThis.localStorage?.getItem(AUTO_REFRESH_STORAGE_KEY)
+    if (saved === '1') return true
+    if (saved === '0') return false
+  } catch {
+    return roster?.edition === EDITION_TRADE_TEAM
+  }
+  return roster?.edition === EDITION_TRADE_TEAM
 }
 
 function writeSavedAutoRefresh(value) {
@@ -2216,7 +2224,14 @@ export function WorkspacePaneBody({ sessionId, panel, team, registry = defaultSl
   const [fileStates, setFileStates] = useState({})
   const fileStatesRef = useRef(fileStates)
   fileStatesRef.current = fileStates
-  const [autoRefresh, setAutoRefresh] = useState(readSavedAutoRefresh)
+  const [autoRefresh, setAutoRefresh] = useState(() => readSavedAutoRefresh(rosterSnap))
+  useEffect(() => {
+    try {
+      const saved = globalThis.localStorage?.getItem(AUTO_REFRESH_STORAGE_KEY)
+      if (saved === '1' || saved === '0') return
+    } catch { /* ignore */ }
+    setAutoRefresh(rosterSnap?.edition === EDITION_TRADE_TEAM)
+  }, [rosterSnap?.edition, rosterSnap?.ready])
   const [mountedPluginIds, setMountedPluginIds] = useState(() => new Set())
   const [previewOpenApps, setPreviewOpenApps] = useState([])
   const [previewDefaultAppId, setPreviewDefaultAppId] = useState(null)
@@ -2285,6 +2300,58 @@ export function WorkspacePaneBody({ sessionId, panel, team, registry = defaultSl
       : openIds.find(isEligibleTab) ?? null)
   const activePlugin = pluginById.get(activeTab) ?? null
   const selectedFilePath = activePreview?.path ?? panel?.file ?? null
+
+  const approvePreviewReview = useCallback(async (entry, file, comment = '') => {
+    const effectiveSessionId = entry.sessionId ?? sessionId
+    const entryRoot = file?.root || entry.root || ''
+    try {
+      const res = await call('workspace-approve', {
+        sessionId: effectiveSessionId,
+        path: file?.path || entry.path,
+        expectedHash: file?.versionHash || '',
+        comment,
+        ...(entryRoot ? { root: entryRoot } : {}),
+      })
+      await loadPreviewEntryRef.current(entry, { silent: true, retry: true })
+      setFileTreeRefreshNonce(n => n + 1)
+      actions?.notice?.(res?.archivedPath
+        ? t('Approved and archived to {path}', { path: res.archivedPath })
+        : t('Approved and archived'))
+      return res
+    } catch (failure) {
+      if (failure?.code === 'bot/conflict') {
+        await loadPreviewEntryRef.current(entry, { silent: true, retry: true })
+      }
+      throw failure
+    }
+  }, [sessionId, actions])
+
+  const rejectPreviewReview = useCallback(async (entry, file, comment = '') => {
+    const effectiveSessionId = entry.sessionId ?? sessionId
+    const entryRoot = file?.root || entry.root || ''
+    try {
+      const res = await call('workspace-reject', {
+        sessionId: effectiveSessionId,
+        path: file?.path || entry.path,
+        expectedHash: file?.versionHash || '',
+        comment,
+        ...(entryRoot ? { root: entryRoot } : {}),
+      })
+      await loadPreviewEntryRef.current(entry, { silent: true, retry: true })
+      setFileTreeRefreshNonce(n => n + 1)
+      if (typeof actions?.send === 'function' && effectiveSessionId) {
+        const hashTag = file?.shortHash ? `（版本 ${file.shortHash}）` : ''
+        void Promise.resolve(actions.send(effectiveSessionId, `【审核退回】\`${file?.path || entry.path}\`${hashTag}：${comment}`)).catch(() => {})
+      }
+      actions?.notice?.(t('Returned for changes'))
+      return res
+    } catch (failure) {
+      if (failure?.code === 'bot/conflict') {
+        await loadPreviewEntryRef.current(entry, { silent: true, retry: true })
+      }
+      throw failure
+    }
+  }, [sessionId, actions])
 
   const openWorkspaceFile = useCallback((path) => {
     actions.openFile?.(path)
@@ -2881,6 +2948,8 @@ export function WorkspacePaneBody({ sessionId, panel, team, registry = defaultSl
         openApps: !entry.virtual && !isOutsideFile && entry.id === activePreviewId ? previewOpenApps : [],
         defaultAppId: !entry.virtual && !isOutsideFile && entry.id === activePreviewId ? previewDefaultAppId : null,
         onOpenInApp: entry.virtual || isFenceError || isOutsideFile ? null : (appId => openPreviewInApp(appId, entry, state)),
+        onApproveReview: entry.virtual || isFenceError || isOutsideFile ? null : ((fileData, comment) => approvePreviewReview(entry, fileData, comment)),
+        onRejectReview: entry.virtual || isFenceError || isOutsideFile ? null : ((fileData, comment) => rejectPreviewReview(entry, fileData, comment)),
       }))
     }),
     hasChanges
