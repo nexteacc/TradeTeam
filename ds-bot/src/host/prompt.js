@@ -60,7 +60,9 @@ export function install(rt) {
   const rulesFor = (id) => {
     const self = rt.selfOf(id)
     const bot = rt.botOf(self)
-    return bot === undefined ? '' : TEAM_RULES
+    if (bot === undefined) return ''
+    if (rt.teamAuth?.enforceHttpAuth !== true) return TEAM_RULES
+    return `${TEAM_RULES}\n- TradeTeam workspace iron rules: project folders use four standard stage directories (01-原始资料, 02-在制初稿, 03-待审核, 04-正式成果). NEVER delete or overwrite existing files in 01-原始资料 (immutable source evidence), NEVER edit or delete files in 04-正式成果 (read-only locked deliverables) or artifacts.json, and NEVER run destructive rm -rf on workspace files; write working drafts into 02-在制初稿 and review candidates into 03-待审核. Project sessions are strictly isolated to their own project folder and the read-only company/ folder—never access other projects or personal folders. Always call calculate_trade_quote for any cost, margin, deposit, balance, or quotation draft verification instead of mental arithmetic. Official release into 04-正式成果 is executed strictly by a human Admin or Lead via the approval button on the 03-待审核 file preview.`
   }
 
   // Per-Bot identity (and Main Bot authority rules) sits after DSH static sections (>10200)
@@ -71,11 +73,14 @@ export function install(rt) {
     const bot = rt.botOf(self)
     if (bot !== undefined) {
       const main = rt.isMainForTurn?.(id) ?? rt.isMain(self)
+      const teamRule = main && rt.teamAuth?.enforceHttpAuth === true
+        ? '\n- Multi-human permissions: check the speaker role before acting on administrative requests. Only an Admin may create, modify, or delete company Agents, or delete/reconfigure project groups. When a non-Admin asks for these actions, refuse politely on the first reply and tell them to ask an Admin — never ask a non-Admin to confirm deletion or creation.'
+        : ''
       return [
         '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
-        ...(main ? ['', MAIN_RULES] : []),
+        ...(main ? ['', `${MAIN_RULES}${teamRule}`] : []),
       ].join('\n')
     }
     const room = rt.roomOf(id)

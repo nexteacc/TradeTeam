@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · TradeTeam 极简黑白灰高保真（DS-Bot 原生降噪版）</title>
+<style>
+  :root { --canvas: #ececee; --canvas-ink: #6e6e73; }
+  /* Pure DS-Bot DeepSeek light monochrome tokens: 95% neutral + max 2 accents (#4d6bfe, #ff9800). */
+  :root {
+    --taste-ground: #fcfcfc;
+    --taste-sidebar: #f7f7f7;
+    --taste-bubble: #f0f0f0;
+    --taste-surface: #ffffff;
+    --taste-ink: #141414;
+    --taste-ink-soft: rgba(20, 20, 20, 0.58);
+    --taste-ink-muted: rgba(20, 20, 20, 0.36);
+    --taste-line: rgba(20, 20, 20, 0.08);
+    --taste-line-strong: rgba(20, 20, 20, 0.15);
+    --taste-accent: #4d6bfe;
+    --taste-star: #ff9800;
+    --taste-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+    --taste-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --taste-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · TradeTeam（DS-Bot 极简黑白灰降噪定型版）
+Source:   DS-Bot native DeepSeek light theme (docs/images/team.zh.png, group.zh.png, details.zh.png) · 2026-12-25
+Feels:    95% monochrome DS-Bot calm; zero rainbow tags; only 1 cobalt action and 6px amber attention dots
+Rules:    - 95% monochrome: #fcfcfc main, #f7f7f7 sidebar, #f0f0f0 bubbles/tags, #141414 ink/user bubble
+          - At most 2 chromatic marks per screen: #4d6bfe for Chief + 1 primary CTA, #ff9800 as a 6px dot only
+          - All role labels, versions and status tags use neutral rgba(20,20,20,0.055) or plain muted text
+          - Right 3-tier workspace (Project 01-04 / Company / Personal + .trash) starts collapsed by default
+          - Radii strictly follow ui-standard.md: 4 / 6 / 8 / 10 / 12 / 22 / 999px; hairlines 1px at 8% ink
+          - Surface morphs run 200ms cubic-bezier(0.22,1,0.36,1); hovers use rgba(119,119,119,0.09) at 120ms
+Swaps:    System CJK sans + SFMono/Menlo matching DS-Bot desktop app/src/fonts.css
+Avoid:    colored pill rainbows (teal/green/purple/red chips), RGB dot clusters, exposed terminal or model knobs
+-->
+
+<!-- 1. Palette -->
+<template id="palette" data-name="Palette · 95% 纯净黑白灰 + 仅 2 处克制功能色" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 26px; }
+    .strip { display: flex; height: 104px; border-radius: 12px; overflow: hidden; border: 1px solid var(--taste-line-strong); }
+    .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; margin-top: 20px; }
+    .sw { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .sw i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--taste-line-strong); flex-shrink: 0; }
+    .hex { font: 500 12px/16px var(--taste-mono); font-variant-numeric: tabular-nums; }
+    .role { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:44;background:#fcfcfc"></div>
+      <div style="flex:24;background:#f7f7f7"></div>
+      <div style="flex:15;background:#f0f0f0"></div>
+      <div style="flex:12;background:#141414"></div>
+      <div style="flex:3.5;background:#4d6bfe"></div>
+      <div style="flex:1.5;background:#ff9800"></div>
+    </div>
+    <div class="keys">
+      <div><div class="sw"><i style="background:#fcfcfc"></i><span class="hex">#fcfcfc</span></div><div class="role">--bt-main · 主画布 44%</div></div>
+      <div><div class="sw"><i style="background:#f7f7f7"></i><span class="hex">#f7f7f7</span></div><div class="role">--bt-sidebar · 侧栏 24%</div></div>
+      <div><div class="sw"><i style="background:#f0f0f0"></i><span class="hex">#f0f0f0</span></div><div class="role">--bt-bubble · 气泡与中性标签</div></div>
+      <div><div class="sw"><i style="background:#141414"></i><span class="hex">#141414</span></div><div class="role">--bt-ink · 正文与用户气泡</div></div>
+      <div><div class="sw"><i style="background:#4d6bfe"></i><span class="hex">#4d6bfe</span></div><div class="role">唯一主色 · Chief 与主按钮</div></div>
+      <div><div class="sw"><i style="background:#ff9800"></i><span class="hex">#ff9800</span></div><div class="role">唯一提醒 · 仅 6px 小圆点</div></div>
+    </div>
+  </div>
+</template>
+
+<!-- 2. Fonts -->
+<template id="fonts" data-name="Fonts · 系统无衬线 + 等宽对齐报价数字" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 26px; display: grid; grid-template-columns: auto 1fr; gap: 10px 24px; align-items: end; }
+    .aa { font-size: 82px; line-height: 0.88; letter-spacing: -0.04em; font-weight: 600; }
+    .set { font-size: 13px; line-height: 20px; color: var(--taste-ink-soft); }
+    .mono-line { grid-column: 1 / -1; margin-top: 8px; padding: 11px 14px; border-radius: 10px; background: var(--taste-sidebar); border: 1px solid var(--taste-line); font: 500 13px/18px var(--taste-mono); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; }
+    .mono-line span { font: 400 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    .weights { grid-column: 1 / -1; margin-top: 10px; border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--taste-line); font-size: 16px; }
+    .weights span { font-size: 12px; font-weight: 400; color: var(--taste-ink-soft); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">DS-Bot 桌面原生系统字族，零外链闪烁<br>ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789</div>
+    <div class="mono-line">$3.28 · ¥18.50 · 21.4% · v2 <span>全部纯黑等宽对齐，不靠花色抢眼</span></div>
+    <div class="weights">
+      <div style="font-weight:600">标题、报价核心数字、卡片头 <span>600</span></div>
+      <div style="font-weight:500">灵动岛、导航项、按钮、人名 <span>500</span></div>
+      <div style="font-weight:400">对话正文、文件说明、状态词 <span>400</span></div>
+    </div>
+  </div>
+</template>
+
+<!-- 3. Type scale -->
+<template id="type-scale" data-name="Type scale · 纯净字阶（靠字号字重拉开层次，不靠颜色）" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 210px; align-items: baseline; gap: 20px; padding: 13px 26px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 22px; }
+    .row:last-child { padding-bottom: 22px; }
+    .label { font: 400 12px/16px var(--taste-mono); color: var(--taste-ink-soft); text-align: right; }
+  </style>
+  <div class="row"><span style="font: 600 22px/32px var(--taste-sans); font-variant-numeric: tabular-nums">$3.28 / ¥18.50</span><span class="label">metric · 600 · 22/32</span></div>
+  <div class="row"><span style="font: 600 17px/24px var(--taste-sans)">胡桃夹子采购 · VietCraft</span><span class="label">title · 600 · 17/24</span></div>
+  <div class="row"><span style="font: 600 14px/20px var(--taste-sans)">对外报价放行 · 报价单-v2.xlsx</span><span class="label">card-head · 600 · 14/20</span></div>
+  <div class="row"><span style="font: 400 14px/24px var(--taste-sans)">刚电话核实了义乌恒木厂：38cm 荷木款 MOQ 500，出厂 ¥18.50 含彩盒。</span><span class="label">body · 400 · 14/24</span></div>
+  <div class="row"><span style="font: 400 13px/18px var(--taste-sans); color: var(--taste-ink-soft)">/workspace/projects/vietcraft-nutcracker · 03-待审核</span><span class="label">ui-row · 400 · 13/18</span></div>
+  <div class="row"><span style="font: 500 11px/16px var(--taste-sans); color: var(--taste-ink-soft)">跟单员 · 公用 Bot · 仅商务负责人可放行</span><span class="label">tag · 500 · 11/16</span></div>
+</template>
+
+<!-- 4. Signature: De-noised 95% Monochrome Main Workspace -->
+<template id="signature" data-name="Signature · 极简黑白灰三栏主界面（积木 2 + 3 + 4 拼装）" data-w="960">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    * { box-sizing: border-box; }
+    .win { display: grid; grid-template-columns: 224px 1fr 296px; height: 600px; background: var(--taste-ground); }
+    .sb { background: var(--taste-sidebar); border-right: 1px solid var(--taste-line); display: flex; flex-direction: column; padding: 12px 10px 10px; gap: 10px; min-width: 0; }
+    .sb-top { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+    .top-acts { display: flex; gap: 6px; }
+    .circ { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--taste-line-strong); background: var(--taste-surface); color: var(--taste-ink); display: grid; place-items: center; font-size: 12px; }
+    .chief-wrap { display: flex; justify-content: center; padding: 2px 0; }
+    .chief-card { width: 92px; padding: 9px 8px 8px; border-radius: 12px; background: #e9e9eb; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .ntag { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: rgba(20,20,20,0.06); color: var(--taste-ink-soft); white-space: nowrap; }
+    .inbox { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 10px; background: var(--taste-surface); border: 1px solid var(--taste-line); font-size: 12px; font-weight: 500; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--taste-star); display: inline-block; flex-shrink: 0; }
+    .sec { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--taste-ink-muted); padding: 4px 6px 2px; }
+    .row { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 10px; }
+    .row.active { background: #e9e9eb; }
+    .av { width: 30px; height: 30px; border-radius: 50%; background: var(--taste-bubble); border: 1px solid var(--taste-line); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--taste-ink); flex-shrink: 0; }
+    .av.sq { border-radius: 8px; }
+    .av.dark { background: var(--taste-ink); color: #fff; border-color: transparent; }
+    .av.sm { width: 22px; height: 22px; font-size: 10px; }
+    .rmain { flex: 1; min-width: 0; }
+    .rt { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 500; }
+    .rs { font-size: 11px; color: var(--taste-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--taste-line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .center { display: flex; flex-direction: column; min-width: 0; background: var(--taste-ground); }
+    .top { height: 52px; display: flex; align-items: center; justify-content: center; padding: 0 16px; }
+    .island { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--taste-surface); border: 0.5px solid var(--taste-line-strong); box-shadow: 0 2px 10px rgba(20,20,20,0.04); font-size: 13px; font-weight: 500; }
+    .stream { flex: 1; padding: 10px 24px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+    .gmsg { display: flex; gap: 10px; align-items: flex-start; }
+    .gmsg .av.sm { margin-top: 19px; }
+    .gh { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 12px; }
+    .gt { font-size: 13px; line-height: 21px; }
+    .mention { padding: 0 5px; border-radius: 5px; background: var(--taste-bubble); font-weight: 500; font-size: 12px; }
+    .att { display: inline-block; margin-top: 6px; padding: 4px 9px; border-radius: 8px; background: var(--taste-sidebar); border: 1px solid var(--taste-line); font-size: 11px; color: var(--taste-ink-soft); }
+    .dv { margin-left: 32px; background: var(--taste-surface); border: 1px solid var(--taste-line-strong); border-radius: 12px; padding: 14px 16px; }
+    .dv-t { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+    .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px 11px; border-radius: 8px; background: var(--taste-sidebar); margin-bottom: 12px; }
+    .kv label { display: block; font-size: 10px; color: var(--taste-ink-muted); }
+    .kv strong { font: 600 13px/18px var(--taste-mono); font-variant-numeric: tabular-nums; }
+    .dv-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .bp { font: 500 12px/1 var(--taste-sans); padding: 7px 13px; border-radius: 999px; border: 0; background: var(--taste-accent); color: #fff; white-space: nowrap; cursor: pointer; }
+    .bs { font: 500 12px/1 var(--taste-sans); padding: 7px 12px; border-radius: 999px; border: 1px solid var(--taste-line-strong); background: var(--taste-surface); color: var(--taste-ink); white-space: nowrap; cursor: pointer; }
+    .bp:focus-visible, .bs:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    .comp-wrap { padding: 6px 20px 14px; }
+    .comp { height: 42px; border-radius: 21px; background: var(--taste-surface); border: 1px solid var(--taste-line-strong); padding: 0 7px 0 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--taste-ink-muted); }
+    .c-send { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; background: var(--taste-ink); color: #fff; display: grid; place-items: center; font-size: 12px; }
+
+    .rp { background: var(--taste-surface); border-left: 1px solid var(--taste-line); display: flex; flex-direction: column; min-width: 0; }
+    .rp-top { height: 52px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--taste-line); }
+    .rtabs { display: flex; gap: 3px; }
+    .rtab { font-size: 12px; font-weight: 500; padding: 5px 9px; border-radius: 999px; color: var(--taste-ink-soft); }
+    .rtab.active { background: var(--taste-bubble); color: var(--taste-ink); }
+    .rp-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .tier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 9px; background: var(--taste-sidebar); margin-bottom: 4px; }
+    .tier span { text-align: center; font-size: 11px; font-weight: 500; padding: 5px 0; border-radius: 7px; color: var(--taste-ink-soft); }
+    .tier span.active { background: var(--taste-surface); color: var(--taste-ink); box-shadow: 0 1px 2px rgba(20,20,20,0.06); }
+    .fhd { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--taste-ink-muted); padding: 4px 6px 2px; }
+    .frow { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: 8px; font-size: 12px; }
+    .frow.sel { background: var(--taste-bubble); font-weight: 500; }
+    .meta { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="win">
+    <aside class="sb">
+      <div class="sb-top">
+        <div class="brand">
+          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#4d6bfe"/><path d="M7 13.5c1.6 2 6.8 2 9.5-.5.8-.8 1.2-2.2.5-3.2-.8-1.1-2.5-.6-3.3.3-.6.7-1.7.7-2.4 0-1.1-1.1-3.4-1.3-4.3.2-.5.9-.5 2.3 0 3.2z" fill="#fff"/></svg>
+          <span>TradeTeam</span>
+        </div>
+        <div class="top-acts"><span class="circ">⌕</span><span class="circ">＋</span></div>
+      </div>
+      <div class="chief-wrap">
+        <div class="chief-card">
+          <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#4d6bfe"/><path d="M12 24c3 3.5 13 3.5 18-1 1.5-1.5 2-4 .8-5.6-1.4-2-4.6-1-6 .6-1 1.2-3 1.2-4.2 0-2-2-6.2-2.3-7.8.4-1 1.6-1 4.1-.8 5.6z" fill="#fff"/><circle cx="34" cy="34" r="6.5" fill="#ff9800" stroke="#e9e9eb" stroke-width="2"/><path d="M34 30.8l.9 2 2.2.3-1.6 1.5.4 2.2-1.9-1.1-1.9 1.1.4-2.2-1.6-1.5 2.2-.3z" fill="#fff"/></svg>
+          <span style="font-size:12px;font-weight:500">Chief</span>
+          <span class="ntag">幕僚长</span>
+        </div>
+      </div>
+      <div class="inbox"><span>待我处理</span><span class="meta"><span class="dot"></span>2</span></div>
+      <div>
+        <div class="sec"><span>业务项目</span><span>＋</span></div>
+        <div class="row active"><span class="av sq">胡</span><div class="rmain"><div class="rt"><span>胡桃夹子采购</span><span class="dot"></span></div><div class="rs">VietCraft · 待放行报价 v2</div></div></div>
+        <div class="row"><span class="av sq">框</span><div class="rmain"><div class="rt"><span>实木相框打样</span></div><div class="rs">VietCraft · 寻源中</div></div></div>
+      </div>
+      <div>
+        <div class="sec"><span>公用 Bot 成员</span><span>模板</span></div>
+        <div class="row"><span class="av">S</span><div class="rmain"><div class="rt"><span>Sourcing</span></div><div class="rs">寻源与成本核算</div></div></div>
+        <div class="row"><span class="av">R</span><div class="rmain"><div class="rt"><span>Reviewer</span></div><div class="rs">主体与毛利审核</div></div></div>
+      </div>
+      <div class="sb-foot">
+        <div style="display:flex;align-items:center;gap:7px"><span class="av dark sm" style="width:26px;height:26px">M</span><div><div style="font-size:12px;font-weight:500">Max</div><div style="font-size:10px;color:var(--taste-ink-soft)">管理员 · 个人区</div></div></div>
+        <span class="circ">⚙</span>
+      </div>
+    </aside>
+
+    <main class="center">
+      <div class="top">
+        <div class="island"><span>胡桃夹子采购</span><span style="font-size:11px;font-weight:400;color:var(--taste-ink-soft)">· ④ 报价放行 ▾</span></div>
+      </div>
+      <div class="stream">
+        <div class="gmsg">
+          <span class="av dark sm">王</span>
+          <div>
+            <div class="gh"><strong>小王</strong><span class="ntag">跟单员</span></div>
+            <div class="gt">刚电话核实了义乌恒木厂：38cm 荷木款 MOQ 500，出厂 ¥18.50 含彩盒，交期 25 天，可接 100 件试单。</div>
+            <span class="att">恒木厂报价单截图.png · 已存入 01-原始资料</span>
+          </div>
+        </div>
+        <div class="gmsg">
+          <span class="av sm">C</span>
+          <div>
+            <div class="gh"><strong>Chief</strong><span class="ntag">幕僚长</span></div>
+            <div class="gt">已同步 <span class="mention">@Sourcing</span> 重算成本并关闭等待计时；<span class="mention">@Reviewer</span> 已通过主体与毛利校验，现提交报价单 v2。</div>
+          </div>
+        </div>
+        <div class="dv">
+          <div class="dv-t"><span>对外报价放行 · 报价单-v2.xlsx</span><span class="meta"><span class="dot"></span>待放行</span></div>
+          <div class="kv">
+            <div><label>推荐 FOB 单价</label><strong>$3.28 / pcs</strong></div>
+            <div><label>恒木厂出厂价</label><strong>¥18.50</strong></div>
+            <div><label>预估净毛利率</label><strong>21.4%</strong></div>
+          </div>
+          <div class="dv-f">
+            <span style="font-size:11px;color:var(--taste-ink-soft)">仅商务负责人可批准对外报价</span>
+            <div class="btns"><button class="bs" type="button">退回修改</button><button class="bp" type="button">批准放行</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="comp-wrap">
+        <div class="comp"><span>＋</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0">在「胡桃夹子采购」发消息，或 @Chief…</span><span class="c-send">↑</span></div>
+      </div>
+    </main>
+
+    <aside class="rp">
+      <div class="rp-top">
+        <div class="rtabs"><span class="rtab active">资料盘</span><span class="rtab">预览</span><span class="rtab">等待</span><span class="rtab">信息</span></div>
+        <span class="circ" style="width:24px;height:24px;font-size:10px">✕</span>
+      </div>
+      <div class="rp-body">
+        <div class="tier"><span class="active">项目区</span><span>公司区</span><span>个人区</span></div>
+        <div class="fhd"><span>01-原始资料</span><span>2</span></div>
+        <div class="frow"><span>客户参考图-胡桃夹子.jpg</span><span class="meta">Max</span></div>
+        <div class="frow"><span>恒木厂报价单截图.png</span><span class="meta">小王</span></div>
+        <div class="fhd"><span>02-在制初稿</span><span>1</span></div>
+        <div class="frow"><span>义乌产业带寻源表 v3</span><span class="meta">在制</span></div>
+        <div class="fhd"><span>03-待审核</span><span>1</span></div>
+        <div class="frow sel"><span>报价单-v2.xlsx</span><span class="meta"><span class="dot"></span>待审</span></div>
+        <div class="fhd"><span>04-正式成果（只读）</span><span>2</span></div>
+        <div class="frow"><span>采购需求规格单 v1</span><span class="meta">已通过</span></div>
+        <div class="frow"><span>三厂比价复核表 v2</span><span class="meta">已通过</span></div>
+      </div>
+    </aside>
+  </div>
+</template>
+
+<!-- 5. Block 1: Login & Invite Card -->
+<template id="block-login" data-name="Component · 积木 1：统一 URL 登录与邀请链接入驻" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-sidebar); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .wrap { padding: 24px 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card { background: var(--taste-surface); border: 1px solid var(--taste-line-strong); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .h { font-size: 15px; font-weight: 600; }
+    .s { font-size: 12px; color: var(--taste-ink-soft); }
+    .inp { height: 34px; border-radius: 8px; border: 1px solid var(--taste-line-strong); padding: 0 10px; display: flex; align-items: center; font-size: 12px; color: var(--taste-ink-soft); background: var(--taste-ground); }
+    .btn { height: 34px; border-radius: 999px; border: 0; background: var(--taste-accent); color: #fff; font: 500 12px/1 var(--taste-sans); cursor: pointer; }
+    .btn:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    .note { font-size: 11px; color: var(--taste-ink-muted); line-height: 17px; }
+  </style>
+  <div class="wrap">
+    <div class="card">
+      <div class="h">员工登录</div>
+      <div class="s">所有同事通过同一个公司网址访问</div>
+      <div class="inp">max@company.com</div>
+      <div class="inp">••••••••••••</div>
+      <button class="btn" type="button">登录进入工作台</button>
+      <div class="note">30 天免登录 · 数据全留服务端</div>
+    </div>
+    <div class="card">
+      <div class="h">受邀入驻</div>
+      <div class="s">Lava · 跟单员（Member）</div>
+      <div class="inp">设置至少 8 位个人密码</div>
+      <div class="inp">确认密码</div>
+      <button class="btn" style="background:var(--taste-ink)" type="button">完成入驻</button>
+      <div class="note">自动分配独立个人区 /users/lava/</div>
+    </div>
+  </div>
+</template>
+
+<!-- 6. Block 4 detail: 3-Tier Workspace & .trash -->
+<template id="block-three-tier" data-name="Component · 积木 4：三层工作区隔离与 .trash 软回收站" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .wrap { padding: 24px 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .box { background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .t { font-size: 13px; font-weight: 600; }
+    .p { font: 400 11px/16px var(--taste-mono); color: var(--taste-ink-muted); }
+    .r { font-size: 12px; color: var(--taste-ink-soft); line-height: 18px; }
+    .tag { align-self: flex-start; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--taste-bubble); color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="box"><div class="t">公司区</div><div class="p">/company/</div><div class="r">管理员维护企业 SOP、模板与历史复盘；全员与 Bot 默认只读。</div><span class="tag">全员只读</span></div>
+    <div class="box"><div class="t">项目区</div><div class="p">/projects/&lt;id&gt;/</div><div class="r">建群自动建 01~04 四层目录；04-正式成果仅放行后写入并锁定只读。</div><span class="tag">随群动态授权</span></div>
+    <div class="box"><div class="t">个人区</div><div class="p">/users/&lt;uid&gt;/</div><div class="r">入驻自动创建，仅本人与个人 Bot 可读写清理；Bot 删除一律进 .trash/。</div><span class="tag">30 天可恢复</span></div>
+  </div>
+</template>
+
+<!-- 7. Motion: Right Panel Slide -->
+<template id="motion-drawer" data-name="Motion · 右侧工作区展开与收起（200ms 缓出）" data-w="540" data-h="200">
+  <style>
+    :host { display: block; position: relative; height: 100%; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .box { padding: 22px 26px; }
+    .frame { height: 136px; border-radius: 12px; border: 1px solid var(--taste-line-strong); background: var(--taste-surface); display: flex; overflow: hidden; }
+    .chat { flex: 1; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; background: var(--taste-ground); }
+    .pill { align-self: center; font-size: 11px; font-weight: 500; padding: 4px 11px; border-radius: 999px; background: var(--taste-surface); border: 1px solid var(--taste-line); }
+    .line { height: 9px; border-radius: 5px; background: var(--taste-bubble); width: 72%; }
+    .drawer { width: 0; border-left: 0 solid var(--taste-line); background: var(--taste-surface); overflow: hidden; transition: width 200ms var(--taste-ease); display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
+    .frame.open .drawer { width: 186px; border-left-width: 1px; padding: 12px; }
+    .drow { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 8px; border-radius: 6px; background: var(--taste-bubble); color: var(--taste-ink); font-weight: 500; }
+    .drow.sub { background: var(--taste-sidebar); color: var(--taste-ink-soft); font-weight: 400; }
+    .pause { position: absolute; right: 14px; bottom: 10px; font: 500 12px var(--taste-sans); background: none; border: 0; color: var(--taste-ink-soft); cursor: pointer; }
+    .pause:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; border-radius: 3px; }
+    @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
+  </style>
+  <div class="box">
+    <div class="frame">
+      <div class="chat">
+        <div class="pill">胡桃夹子采购</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div class="line"></div><div class="line" style="width:48%"></div></div>
+      </div>
+      <div class="drawer">
+        <div class="drow">报价单-v2.xlsx · 待审</div>
+        <div class="drow sub">04-正式成果 (2)</div>
+        <div class="drow sub">个人区 · .trash/</div>
+      </div>
+    </div>
+  </div>
+  <button class="pause" type="button">Pause</button>
+</template>
+<script>
+  taste.setup('motion-drawer', (root) => {
+    const frame = root.querySelector('.frame')
+    const btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { frame.classList.add('open'); btn.hidden = true; return }
+    let open = false, paused = false
+    const id = setInterval(() => { if (paused) return; open = !open; frame.classList.toggle('open', open) }, 2000)
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause' })
+    return () => clearInterval(id)
+  })
+</script>
+
+<!-- 8. Application: Block 5 — 5-Group Simplified Settings & 3-Tier Members -->
+<template id="application-settings" data-name="Application · 积木 5：5 组精简设置与 3 档员工邀请台" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .wrap { padding: 22px 24px; display: grid; grid-template-columns: 150px 1fr; gap: 16px; }
+    .nav { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+    .ni { padding: 7px 10px; border-radius: 8px; color: var(--taste-ink-soft); }
+    .ni.active { background: var(--taste-bubble); color: var(--taste-ink); font-weight: 500; }
+    .panel { background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .hd { display: flex; justify-content: space-between; align-items: center; }
+    .btn { font: 500 12px/1 var(--taste-sans); padding: 7px 12px; border-radius: 999px; border: 0; background: var(--taste-accent); color: #fff; cursor: pointer; white-space: nowrap; }
+    .btn:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; font-size: 11px; color: var(--taste-ink-muted); padding: 7px 8px; border-bottom: 1px solid var(--taste-line); }
+    td { padding: 9px 8px; border-bottom: 1px solid var(--taste-line); }
+    tr:last-child td { border-bottom: 0; }
+    .mono { font-family: var(--taste-mono); color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="nav">
+      <div class="ni active">1. 成员与权限</div>
+      <div class="ni">2. 企业数据与 MCP</div>
+      <div class="ni">3. 模型与用量</div>
+      <div class="ni">4. 外观与语言</div>
+      <div class="ni">5. 工作区与归档</div>
+    </div>
+    <div class="panel">
+      <div class="hd"><strong style="font-size:14px">团队成员（3 档预设）</strong><button class="btn" type="button">＋ 邀请成员</button></div>
+      <table>
+        <thead><tr><th>员工</th><th>档位</th><th>个人区</th><th>放行权</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Max</strong></td><td>Admin</td><td class="mono">/users/max</td><td>可放行</td></tr>
+          <tr><td><strong>小王</strong></td><td>Member</td><td class="mono">/users/wang</td><td style="color:var(--taste-ink-muted)">无</td></tr>
+          <tr><td><strong>阿芳</strong></td><td>Member</td><td class="mono">/users/afang</td><td style="color:var(--taste-ink-muted)">无</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</template>
+</body>
+</html>

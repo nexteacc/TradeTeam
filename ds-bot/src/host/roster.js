@@ -644,7 +644,7 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, agentPreset, extraDirs, copyOf, pickModel = false, section, sectionId, fallbackModels }) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, agentPreset, extraDirs, copyOf, pickModel = false, section, sectionId, fallbackModels, scope, ownerId }) {
     // A chosen preset is checked before the Session is made, so an unknown or broken
     // one leaves no half-made Bot behind. A create that names none (not even the
     // default, null) takes the user's preset for new Bots.
@@ -696,6 +696,8 @@ export function install(rt) {
       // census during the build must not count a Bot that does not exist yet, and a
       // creation that fails on the way cleans up instead of half-registering.
       const resolvedSecId = !main ? resolveSectionInput({ section, sectionId }) : undefined
+      const resolvedScope = main ? 'company' : (scope === 'personal' ? 'personal' : 'company')
+      const resolvedOwnerId = resolvedScope === 'personal' && typeof ownerId === 'string' && ownerId.trim() !== '' ? ownerId.trim() : null
       state.bots[id] = {
         id,
         name: cleanName,
@@ -709,6 +711,7 @@ export function install(rt) {
         ...(dir ? { workDir: dir } : {}),
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
+        ...(resolvedScope === 'personal' ? { scope: 'personal', ownerId: resolvedOwnerId } : (scope === 'company' ? { scope: 'company' } : {})),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
         createdBy: createdBy ?? null,
@@ -1623,7 +1626,21 @@ export function install(rt) {
   // member when it has one.
   const defaultAdmin = (members, createdBy) => (members.includes(createdBy) ? createdBy : members.find(rt.isMain) ?? null)
 
-  async function createRoom({ members: memberIds = [], name: roomName, avatar, notice, mode, admin, createdBy, section, sectionId } = {}) {
+  const cleanHumanIds = (list) => {
+    if (!Array.isArray(list)) return []
+    const out = []
+    const seen = new Set()
+    for (const raw of list) {
+      const id = typeof raw === 'string' ? raw.trim() : ''
+      if (id === '' || seen.has(id)) continue
+      if (rt.teamAuth?.getMember && !rt.teamAuth.getMember(id)) continue
+      seen.add(id)
+      out.push(id)
+    }
+    return out
+  }
+
+  async function createRoom({ members: memberIds = [], humanMembers: rawHumans, ownerId, name: roomName, avatar, notice, mode, admin, createdBy, section, sectionId } = {}) {
     const members = [...new Set(memberIds)].filter(id => liveBot(id))
     checkMembers(members)
     const custom = cleanRoomName(roomName ?? '')
@@ -1632,10 +1649,12 @@ export function install(rt) {
     if (mode !== undefined && !ROOM_MODES.includes(mode)) throw new Error(`Reply mode must be one of ${ROOM_MODES.join(', ')}`)
     if (section !== undefined || sectionId !== undefined) resolveSectionInput({ section, sectionId }, { allowCreate: false })
     const photo = cleanRoomAvatar(avatar)
-    return holdName('room', custom, () => buildRoom({ members, custom, avatar: photo, notice, mode, adminId, createdBy, section, sectionId }))
+    const cleanOwnerId = typeof ownerId === 'string' && ownerId.trim() !== '' ? ownerId.trim() : null
+    const humanMembers = cleanHumanIds([...(Array.isArray(rawHumans) ? rawHumans : []), ...(cleanOwnerId ? [cleanOwnerId] : [])])
+    return holdName('room', custom, () => buildRoom({ members, humanMembers, ownerId: cleanOwnerId, custom, avatar: photo, notice, mode, adminId, createdBy, section, sectionId }))
   }
 
-  async function buildRoom({ members, custom, avatar, notice, mode, adminId, createdBy, section, sectionId }) {
+  async function buildRoom({ members, humanMembers = [], ownerId = null, custom, avatar, notice, mode, adminId, createdBy, section, sectionId }) {
     const title = custom || autoRoomName(members)
     // The group's own Session only relays; like a member's it moves to a fresh part
     // in the group's folder once the group has one (parts.js).
@@ -1654,6 +1673,8 @@ export function install(rt) {
         ...(custom ? { named: true } : {}),
         ...(avatar ? { avatar } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
+        ...(ownerId ? { ownerId } : {}),
+        ...(humanMembers.length > 0 ? { humanMembers } : {}),
         members: live,
         admin: lead,
         mode: mode ?? 'admin',
@@ -1805,6 +1826,21 @@ export function install(rt) {
       if (extraDirs.length === 0) delete room.extraDirs
       else room.extraDirs = extraDirs
       changes.push(extraDirs.length > 0 ? `every member also works in ${extraDirs.join(', ')} here` : 'removed the extra folders')
+    }
+    if (patch.humanMembers !== undefined || patch.addHumans !== undefined || patch.removeHumans !== undefined) {
+      let nextHumans = Array.isArray(patch.humanMembers)
+        ? cleanHumanIds(patch.humanMembers)
+        : cleanHumanIds(room.humanMembers ?? [])
+      for (const hid of cleanHumanIds(patch.addHumans)) {
+        if (!nextHumans.includes(hid)) nextHumans.push(hid)
+      }
+      const removeSet = new Set(Array.isArray(patch.removeHumans) ? patch.removeHumans : [])
+      nextHumans = nextHumans.filter(hid => !removeSet.has(hid))
+      const prevHumans = Array.isArray(room.humanMembers) ? room.humanMembers : []
+      if (nextHumans.join('\n') !== prevHumans.join('\n')) {
+        room.humanMembers = nextHumans
+        changes.push('updated human members')
+      }
     }
     const before = room.name
     if (name !== undefined) {

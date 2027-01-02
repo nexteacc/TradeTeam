@@ -14,6 +14,7 @@ import { prepareComputerHelper } from './mac-helper.js'
 import { createTargetIconResolver } from './target-icons.js'
 import { REPLY_KIND, SOURCE_KIND } from '../constants.js'
 import { output, toolNamesOf } from '../tools.js'
+import { isTradeTeamEdition } from '../../shared/edition.js'
 
 const REGISTRY_PACKAGE = '@deepseek-ai/dsh-computer-use'
 const CUA_030_PACKAGES = new Set(['@deepseek-ai/dsh-cua-macos', '@deepseek-ai/dsh-cua-windows'])
@@ -556,7 +557,7 @@ export function install(rt) {
     return shared || self || builtin
   }
 
-  const enabled = () => state.computer?.enabled === true
+  const enabled = () => !isTradeTeamEdition(rt.config) && state.computer?.enabled === true
   const levelOf = bot => (LEVELS.includes(bot?.computer?.level) ? bot.computer.level : 'background')
   const grantsOf = (bot) => {
     const raw = bot?.computer?.apps

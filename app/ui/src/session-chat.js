@@ -1097,22 +1097,31 @@ const UserRow = memo(function UserRow({ row, sessionId, parent, mode, ancestors,
       row.text !== '' ? h(CopyTextButton, { text: copyText, className: 'dsb-dsh-act-btn' }) : null) : null)
   }
   const anchor = (pendingSteering || pendingClaimed) ? {} : messageAnchor(sessionId, row.turn, 'prompt', sessionEventMessageId(row.seq))
+  const isColleague = row.fromOtherHuman === true && row.sender?.name
+  const colleagueRole = isColleague
+    ? (row.sender.role === 'admin' ? t('Admin') : row.sender.role === 'lead' ? t('Project lead') : t('Member'))
+    : ''
+  const shownVia = isColleague && typeof row.via === 'string' && row.via.startsWith('member:') ? undefined : row.via
   return h('div', {
     ref: container,
-    className: 'bt-umsg',
+    className: isColleague ? 'bt-umsg is-colleague' : 'bt-umsg',
     ...pendingAttrs,
     ...anchor,
   },
   h('div', { className: 'bt-ustack' },
+    isColleague ? h('div', { className: 'bt-upeer-head' },
+      h('span', { className: 'bt-upeer-avatar', 'aria-hidden': true }, row.sender.name.slice(0, 1).toUpperCase()),
+      h('span', { className: 'bt-upeer-name' }, row.sender.name),
+      colleagueRole ? h('span', { className: 'bt-upeer-role' }, colleagueRole) : null) : null,
     attachNode,
     bubbleNode,
     refLine,
-    (metaText || row.via) ? h('div', {
+    (metaText || shownVia) ? h('div', {
       className: 'bt-utime',
       title: timeTitle,
       'data-pending-steering-label': pendingSteering ? '' : undefined,
     },
-    row.via ? h(ViaTag, { via: row.via }) : null,
+    shownVia ? h(ViaTag, { via: shownVia }) : null,
     metaText) : null),
   row.text === '' ? null : h('div', { className: 'bt-utools', 'data-open': toolsOpen || undefined }, h(CopyTextButton, { text: copyText })))
 })

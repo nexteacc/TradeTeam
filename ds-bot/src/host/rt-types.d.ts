@@ -15,6 +15,8 @@ export interface HostRuntime {
   /** @owner src/host/secrets.js */
   actionableGroupSecretSession: any
   /** @owner src/host/groups.js */
+  activeHumanActorForSession: any
+  /** @owner src/host/groups.js */
   activeRoomBatchKey: any
   /** @owner src/host/turns.js */
   activeRoomSubagentTurn: any
@@ -1798,6 +1800,12 @@ export interface HostRuntime {
   suppressToolJobs: any
   /** @owner src/host/parts.js */
   switchJobs: any
+  /** @owner src/host/tasks.js */
+  syncAutoTaskDone: any
+  /** @owner src/host/tasks.js */
+  syncAutoTaskProgress: any
+  /** @owner src/host/tasks.js */
+  syncAutoTaskStart: any
   /** @owner src/host/deepseek-services.js */
   syncDeepseekTools: any
   /** @owner src/host/models.js */
@@ -1840,6 +1848,8 @@ export interface HostRuntime {
   taskStatusOf: any
   /** @owner src/host/bot-tasks.js */
   taskViewOf: any
+  /** @owner src/host/team-auth.js */
+  teamAuth: any
   /** @owner src/host/folders.js */
   teamFolder: any
   /** @owner index.js */
@@ -1968,6 +1978,8 @@ export interface HostRuntime {
   workRoomTurn: any
   /** @owner src/host/workspace-panel.js */
   workspaceEndpoint: any
+  /** @owner src/host/workspace-guard.js */
+  workspaceGuard: any
   /** @owner src/host/workspace-panel.js */
   workspaceMediaRequest: any
   /** @owner src/host/models.js */

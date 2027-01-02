@@ -1,6 +1,7 @@
 // Lightweight workspace tab & plugin menu builders split out of right-panel.js so
 // App never parses right-panel.js / file-preview.js / changes-review.js during cold start.
 import { t } from '../../../ds-bot/src/client/i18n.js'
+import { HIDDEN_WORKSPACE_TABS, isTradeTeamEdition } from '../../../ds-bot/src/shared/edition.js'
 import { DiffIcon, FileIcon, FolderIcon, TerminalIcon } from '../../../ds-bot/src/client/icons.js'
 
 function resolvePluginTabs(pluginEntries) {
@@ -87,7 +88,8 @@ function previewDisambiguatedLabel(filePath) {
   return parts.slice(-2).join('/')
 }
 
-export function buildWorkspaceTabs(panel, pluginEntries = [], { hasSubjectDetails = true } = {}) {
+export function buildWorkspaceTabs(panel, pluginEntries = [], { hasSubjectDetails = true, edition } = {}) {
+  const tradeTeam = edition !== undefined && isTradeTeamEdition(edition)
   const plugins = resolvePluginTabs(pluginEntries).filter(plugin => !plugin.teamOnly || hasSubjectDetails)
   const pluginById = new Map(plugins.map(tab => [tab.id, tab]))
   const previewEntries = resolveOpenPreviews(panel)
@@ -110,10 +112,10 @@ export function buildWorkspaceTabs(panel, pluginEntries = [], { hasSubjectDetail
       const base = previewBaseName(entry.path)
       const label = (nameCounts.get(base) ?? 0) > 1 ? previewDisambiguatedLabel(entry.path) : base
       tabs.push({ id, label, title: entry.path, icon: FileIcon, closable: true })
-    } else if (id === 'changes' && panel?.changes) {
+    } else if (id === 'changes' && panel?.changes && !(tradeTeam && HIDDEN_WORKSPACE_TABS.has('changes'))) {
       seen.add(id)
       tabs.push({ id: 'changes', label: t('Changes'), icon: DiffIcon, closable: true })
-    } else if (id === 'terminal') {
+    } else if (id === 'terminal' && !(tradeTeam && HIDDEN_WORKSPACE_TABS.has('terminal'))) {
       seen.add(id)
       tabs.push({ id: 'terminal', label: t('Terminal'), icon: TerminalIcon, closable: true })
     } else if (pluginById.has(id)) {

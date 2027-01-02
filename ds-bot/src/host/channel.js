@@ -30,6 +30,8 @@ import { scheduleScriptRoutes } from './script-schedules.js'
 import { REMOTE_CORRUPT_SESSION_MESSAGE } from '../shared/session-corruption.js'
 import { sessionRecoveryRoutes } from './session-recovery.js'
 import { inboxRoutes } from './inbox.js'
+import { teamAuthRoutes } from './team-auth.js'
+import { isChannelEndpointDisabled, isTradeTeamEdition, resolveEdition } from '../shared/edition.js'
 
 // Remaining inline `switch (endpoint)` cases in `handle()` below. Kept in exact parity with
 // the AST of `switch (endpoint)` (guarded by `test/channel-registry.test.js`) and ratcheted
@@ -87,7 +89,7 @@ export const PREFIX_CHANNEL_ROUTES = Object.freeze([
   Object.freeze({
     domain: 'workspace',
     prefix: 'workspace-',
-    names: Object.freeze(['changes', 'unwatch', 'search', 'read', 'open', 'list', 'watch']),
+    names: Object.freeze(['changes', 'unwatch', 'search', 'read', 'open', 'list', 'watch', 'mkdir', 'upload', 'delete', 'trash-list', 'trash-restore', 'trash-purge']),
   }),
   Object.freeze({
     domain: 'terminal',
@@ -560,73 +562,135 @@ export function install(rt) {
     const cleanParts = segments.filter(segment => segment.cleanPart === true).map(segment => segment.sessionId)
     return cleanParts.length > 0 ? { cleanParts } : {}
   }
-  const view = () => ({
+  const accessibleSessionIdsFor = (actor) => {
+    const auth = rt.teamAuth?.enforceHttpAuth === true ? rt.teamAuth : null
+    if (!auth || !actor || auth.isAdmin(actor)) return null
+    const allowed = new Set()
+    for (const bot of Object.values(state.bots ?? {})) {
+      if (!auth.canViewBot(actor, bot)) continue
+      if (!auth.canMessageBotDirect(actor, bot, state.mainBotIds)) continue
+      allowed.add(bot.id)
+      const partId = rt.chatOf(bot.id)
+      if (partId) allowed.add(partId)
+      for (const seg of bot.segments ?? []) if (seg?.sessionId) allowed.add(seg.sessionId)
+    }
+    for (const room of Object.values(state.rooms ?? {})) {
+      if (!auth.canViewRoom(actor, room)) continue
+      allowed.add(room.id)
+      const roomSession = rt.sessionOfRoom(room)
+      if (roomSession) allowed.add(roomSession)
+      for (const seg of room.parts ?? []) if (seg?.sessionId) allowed.add(seg.sessionId)
+      for (const sid of Object.values(room.sessions ?? {})) if (typeof sid === 'string') allowed.add(sid)
+      for (const segs of Object.values(room.segments ?? {})) {
+        for (const seg of segs ?? []) if (seg?.sessionId) allowed.add(seg.sessionId)
+      }
+    }
+    return allowed
+  }
+
+  const canActorAccessSession = (actor, sessionId) => {
+    const auth = rt.teamAuth?.enforceHttpAuth === true ? rt.teamAuth : null
+    if (!auth || !actor || auth.isAdmin(actor)) return true
+    if (typeof sessionId !== 'string' || sessionId.trim() === '') return false
+    const allowed = accessibleSessionIdsFor(actor)
+    if (allowed?.has(sessionId)) return true
+    const room = rt.roomOf(sessionId)
+    if (room !== undefined) return auth.canViewRoom(actor, room)
+    const botId = rt.selfOf?.(sessionId) ?? sessionId
+    const bot = rt.botOf(botId)
+    if (bot !== undefined) return auth.canViewBot(actor, bot) && auth.canMessageBotDirect(actor, bot, state.mainBotIds)
+    return false
+  }
+
+  const filterMapBySessions = (map, allowed) => {
+    if (!allowed || !map || typeof map !== 'object') return map ?? {}
+    return Object.fromEntries(Object.entries(map).filter(([sid]) => allowed.has(sid)))
+  }
+
+  const view = (actor = null) => {
+    const auth = rt.teamAuth?.enforceHttpAuth === true ? rt.teamAuth : null
+    const isAdminActor = !auth || !actor || auth.isAdmin(actor)
+    const allowedSessions = accessibleSessionIdsFor(actor)
+    return {
     revision: state.revision,
     workspaceId: state.workspaceId ?? null,
     // `mainBotId` is the first Main Bot, which the sidebar shows as its tile.
-    mainBotId: state.mainBotIds[0] ?? null,
+    // Non-admin employees collaborate with Chief in project groups and never land on Chief's DM.
+    mainBotId: isAdminActor ? (state.mainBotIds[0] ?? null) : null,
     mainBotIds: state.mainBotIds,
     // `sessionId` is the Bot's current own-chat part; `parts` its earlier ones.
     // `waiting`: the Bot holds its greeting until the user picks its model or fixes
     // what failed it. `blocked`: the facts of a failure only the user can fix (turns.js).
-    bots: Object.values(state.bots).map(({ segments, kickoff, agentPresetDefault, agentPresetDefaultPending, tasks: _rawTasks, ...bot }) => {
+    bots: Object.values(state.bots)
+      .filter(bot => !auth || !actor || auth.canViewBot(actor, bot))
+      .map(({ segments, kickoff, agentPresetDefault, agentPresetDefaultPending, tasks: _rawTasks, ...bot }) => {
       const partId = rt.chatOf(bot.id)
       const botTasks = readOnlyTasksForBot(state.bots[bot.id])
+      const dmBlocked = Boolean(auth && actor && !auth.canMessageBotDirect(actor, bot, state.mainBotIds))
       return {
         ...bot, sessionId: partId, parts: (segments ?? []).map(segment => segment.sessionId),
         ...cleanPartsView(segments ?? []),
         ...(botTasks.length > 0 ? { tasks: botTasks } : {}),
         ...(kickoff ? { waiting: true } : {}),
+        ...(dmBlocked ? { dmBlocked: true } : {}),
         // `engine` is the Bot's local-agent route, present only on abots.
         ...(rt.localAgentBadge?.(bot.model ?? bot.appliedModel) !== undefined ? { engine: rt.localAgentBadge(bot.model ?? bot.appliedModel) } : {}),
-        ...botTailOf(bot.id),
+        ...(dmBlocked ? {} : botTailOf(bot.id)),
       }
     }),
     // `sessionId` is the group's own Session's current part, `ownParts` its earlier
     // ones; `parts` the members' hidden group Sessions and their earlier segments,
     // for usage.
-    rooms: Object.values(state.rooms).map(({ log, seen, paused, sessions, segments, parts: ownParts, ...room }) => {
+    rooms: Object.values(state.rooms)
+      .filter(room => !auth || !actor || auth.canViewRoom(actor, room))
+      .map(({ log, seen, paused, sessions, segments, parts: ownParts, ...room }) => {
       const archived = [...Object.values(segments ?? {}).flat(), ...(ownParts ?? [])]
       const parts = [...Object.values(sessions ?? {}), ...archived.map(segment => segment.sessionId)]
       const memberSessions = Object.fromEntries(room.members.filter(id => typeof sessions?.[id] === 'string').map(id => [id, sessions[id]]))
       const raw = (log ?? []).filter(line => line.kind === undefined).at(-1)
       const last = raw === undefined ? undefined : rt.projectRoomLine(room, raw)
       const lastBody = last ? (last.text || (Array.isArray(last.presented) ? last.presented.map(file => presentedFileName(file.path)).join(', ') : '')) : ''
-      return { ...room, sessionId: rt.sessionOfRoom(room), ownParts: (ownParts ?? []).map(segment => segment.sessionId), parts, memberSessions, ...cleanPartsView(archived), ...(last ? { lastAt: last.time, preview: last.who === 'User' ? lastBody : `${last.who}：${lastBody}` } : {}) }
+      const lastSender = last && last.who === 'User' && typeof last.rpcId === 'string'
+        ? (rt.teamAuth?.resolveSender?.(last.rpcId)?.name ?? null)
+        : null
+      const previewText = last
+        ? (lastSender ? `${lastSender}：${lastBody}` : (last.who === 'User' ? lastBody : `${last.who}：${lastBody}`))
+        : undefined
+      return { ...room, sessionId: rt.sessionOfRoom(room), ownParts: (ownParts ?? []).map(segment => segment.sessionId), parts, memberSessions, ...cleanPartsView(archived), ...(last ? { lastAt: last.time, preview: previewText } : {}) }
     }),
     // Deleted private Bots whose folder, memory and chats stay closed to the others.
-    privateArchives: rt.archivesView(),
+    privateArchives: isAdminActor ? rt.archivesView() : [],
     exchangeTurns: state.exchangeTurns,
-    questions: publicCards(state.questions, (sessionId, card) => {
+    questions: filterMapBySessions(publicCards(state.questions, (sessionId, card) => {
       const imWithheld = rt.questionImWithheld?.(sessionId, card)
       return imWithheld === undefined ? undefined : { imWithheld }
-    }),
-    views: publicCards(state.views),
-    resolvedViews: state.resolvedViews ?? {},
-    closedCards: state.closedCards ?? {},
+    }), allowedSessions),
+    views: filterMapBySessions(publicCards(state.views), allowedSessions),
+    resolvedViews: filterMapBySessions(state.resolvedViews ?? {}, allowedSessions),
+    closedCards: filterMapBySessions(state.closedCards ?? {}, allowedSessions),
     // Aside answers of each Bot's current part, newest first. Not part of the
     // model-visible history; earlier parts send their cards on their own pages.
-    btwCards: rt.btwView?.() ?? {},
+    btwCards: filterMapBySessions(rt.btwView?.() ?? {}, allowedSessions),
     // Each Bot's side chats, in creation order. The answers never join the
     // model-visible history; the side panel reads them here.
-    sideChats: rt.sideView?.() ?? {},
+    sideChats: filterMapBySessions(rt.sideView?.() ?? {}, allowedSessions),
     // The team's DSH Agent (at most one): plain dsh Sessions, not Bots.
-    agents: Object.values(state.agents),
+    agents: isAdminActor ? Object.values(state.agents) : [],
     // Sidebar sections that group Bots, group chats and the DSH Agent by workflow.
     sections: state.sections ?? [],
     // Key names and who may use them; values never leave the host.
-    secrets: rt.secretsView(),
+    secrets: isAdminActor ? rt.secretsView() : [],
     // How the secrets file is stored and whether this process can read it now.
-    secretStore: rt.secretStoreStatus(),
+    secretStore: isAdminActor ? rt.secretStoreStatus() : null,
     capabilities: rt.capabilityLibraryView(),
-    secretRequests: Object.fromEntries(Object.entries(state.secretRequests ?? {}).map(([botId, requests]) => [
+    secretRequests: isAdminActor ? Object.fromEntries(Object.entries(state.secretRequests ?? {}).map(([botId, requests]) => [
       botId, requests.filter(request => request.roomId === undefined
         || (request.status !== 'pending' && request.answerPending !== true)
         || rt.isLocalAgentSession?.(rt.groupSecretSession(botId, request)) !== true)
         .map(request => request.answerPending === true ? { ...request, status: 'pending' } : request),
-    ])),
-    connectorRequests: state.connectorRequests ?? {},
-    mailRequests: state.mailRequests ?? {},
+    ])) : {},
+    connectorRequests: isAdminActor ? (state.connectorRequests ?? {}) : {},
+    mailRequests: isAdminActor ? (state.mailRequests ?? {}) : {},
     colors: [...COLORS, ...EXTRA_COLORS],
     models: rt.cachedCatalog(),
     defaultModel: rt.cachedDefault() ?? null,
@@ -658,7 +722,7 @@ export function install(rt) {
         ...(mediaTypes && mediaTypes.length > 0 ? { mediaTypes } : {}),
       }
     })(),
-    approvalReviews: rt.approvalReviewsView?.() ?? [],
+    approvalReviews: isAdminActor ? (rt.approvalReviewsView?.() ?? []) : [],
     // Whether a Desktop window should serve Bot browser reads (see browser.js).
     browser: rt.browserEnabled,
     // False when config.memory turns memory off: no Memory row or panel.
@@ -670,10 +734,17 @@ export function install(rt) {
     // Set while another dsh host holds the team (store.js): why this one cannot change it.
     readOnly: rt.readOnly() ?? null,
     // IM connections (settings → IM): one per chat-app bot the user added.
-    im: rt.imView?.() ?? { connections: [], platforms: [] },
+    im: isAdminActor ? (rt.imView?.() ?? { connections: [], platforms: [] }) : { connections: [], platforms: [] },
     // The computer-use switch, the provider it mounts, and each Bot's level and app grants.
-    computer: rt.computerView?.() ?? { enabled: false },
-  })
+    computer: isTradeTeamEdition(rt.config) ? { enabled: false } : (rt.computerView?.() ?? { enabled: false }),
+    // Active edition so the frontend stays synced with host boundaries.
+    edition: resolveEdition(rt.config),
+    // Authenticated human employee & public team directory in TradeTeam edition.
+    currentActor: actor ?? null,
+    teamMembers: rt.teamAuth?.listPublicMembers?.() ?? [],
+    messageSenders: rt.teamAuth?.recentMessageSenders?.() ?? {},
+  }
+  }
   // What changes without a new revision, sent with every state answer. `learning`:
   // each Bot's pending skill proposals; `learningSettled`: the answered ones of its
   // current chat part. `memoryNews`:
@@ -682,10 +753,11 @@ export function install(rt) {
   // turn there runs; the approvals waiting; per Bot, who it waits for to hand back work;
   // and per Session, when its running turn began.
   const live = () => {
+    const tradeTeam = isTradeTeamEdition(rt.config)
     const approvals = rt.approvalsView()
     const paused = rt.pausedWorksView?.() ?? []
     const learning = rt.learningView()
-    const computerLive = rt.computerLive?.() ?? {}
+    const computerLive = tradeTeam ? {} : (rt.computerLive?.() ?? {})
     const browserHolds = rt.browserChannel?.holdSnapshot?.() ?? {}
     return readOnlyLiveOverlay({
       secretStore: rt.secretStoreStatus(),
@@ -698,12 +770,13 @@ export function install(rt) {
       learningSettled: rt.learningSettledView(),
       connectors: rt.connectorsView(),
       capabilityStatuses: rt.capabilityStatusesView(),
-      phone: rt.phoneView(),
-      cloudAuth: rt.cloudAuthView?.() ?? null,
+      phone: tradeTeam ? { on: false, status: 'off', phones: [] } : rt.phoneView(),
+      cloudAuth: tradeTeam ? null : (rt.cloudAuthView?.() ?? null),
       api: rt.apiView?.() ?? null,
       imStatus: rt.imStatusView?.() ?? {},
       imVia: rt.imViaView?.() ?? {},
       apiVia: rt.apiViaView?.() ?? {},
+      messageSenders: rt.teamAuth?.recentMessageSenders?.() ?? {},
       // Why this host cannot write the team, or null. It changes without a save — the
       // other dsh can quit while this window stays open and this host takes the lock
       // over — so a window learns that it may write again without a reload.
@@ -741,7 +814,7 @@ export function install(rt) {
         return hasData ? [[bot.id, entry]] : []
       })),
       // True once until the user confirms or declines the telemetry privacy notice.
-      telemetryPrompt: rt.telemetry?.shouldPromptNotice?.() === true,
+      telemetryPrompt: tradeTeam ? false : rt.telemetry?.shouldPromptNotice?.() === true,
       // Release notes state for local windows (excluded from remote/relay payloads).
       releaseNotes: rt.releaseNotesView?.() ?? null,
       // Side App opens no window has claimed yet. An open appears when a tool call ends,
@@ -768,7 +841,7 @@ export function install(rt) {
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
   // Explicitly registered domain routes declare `readOnly: true` on their own entries.
-  const READS = new Set(['secret-store', 'secret-unlock', 'secret-refresh-external', 'state', 'models', 'presets', 'efforts', 'providers', 'provider-detail', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'speech-catalog', 'api-audit', 'background-picture', 'session-page', 'session-mentions', 'job-list', 'job-read', 'session-controls', 'session-commands', 'session-skills', 'session-files', 'workspace-list', 'workspace-search', 'workspace-read', 'workspace-changes', 'workspace-watch', 'workspace-unwatch', 'workspace-open', 'terminal-shells', 'engine-settings-list', 'engine-account-state', 'engine-account-running-tasks', 'engine-plugins-list', 'engine-plugins-inventory', 'engine-presets-list', 'engine-presets-read', 'engine-archived-list', 'engine-classic-sessions', 'engine-feedback-list', 'engine-web-providers', 'engine-credentials-describe', 'engine-model-catalog', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'secret-refresh-external', 'state', 'models', 'presets', 'efforts', 'providers', 'provider-detail', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'speech-catalog', 'api-audit', 'background-picture', 'session-page', 'session-mentions', 'job-list', 'job-read', 'session-controls', 'session-commands', 'session-skills', 'session-files', 'workspace-list', 'workspace-search', 'workspace-read', 'workspace-changes', 'workspace-watch', 'workspace-unwatch', 'workspace-open', 'workspace-trash-list', 'workspace-artifacts', 'terminal-shells', 'engine-settings-list', 'engine-account-state', 'engine-account-running-tasks', 'engine-plugins-list', 'engine-plugins-inventory', 'engine-presets-list', 'engine-presets-read', 'engine-archived-list', 'engine-classic-sessions', 'engine-feedback-list', 'engine-web-providers', 'engine-credentials-describe', 'engine-model-catalog', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail'])
   READS.add('engine-inactive-sessions')
   READS.add('chatgpt')
   READS.add('local-agent-quota')
@@ -815,6 +888,7 @@ export function install(rt) {
   registerChannelRoutes('parts', partsRoutes(rt))
   registerChannelRoutes('script-schedules', scheduleScriptRoutes(rt))
   registerChannelRoutes('inbox', inboxRoutes(rt))
+  registerChannelRoutes('team-auth', teamAuthRoutes(rt))
   registerChannelRoutes('session-recovery', sessionRecoveryRoutes(rt))
 
   const modelRequests = { approvalModel: 0, defaultBotModel: 0, memoryReviewModel: 0 }
@@ -1073,6 +1147,9 @@ export function install(rt) {
       }
       await rt.refresh()
       const registered = registry.get(endpoint)
+      if (isChannelEndpointDisabled(endpoint, registered?.domain, rt.config)) {
+        return fail('This feature is disabled in TradeTeam edition.', 'bot/forbidden')
+      }
       const readOnly = rt.readOnly()
       if (readOnly !== undefined) {
         rt.refreshCoordDb?.()
@@ -1080,6 +1157,11 @@ export function install(rt) {
           ? registered.readOnly === true
           : (READS.has(endpoint) || endpoint === 'session-trace' || endpoint === 'session-subagents')
         if (!allowedInReadOnly) return fail(readOnly, 'bot/read-only')
+      }
+      const actor = meta?.actor ?? null
+      const auth = rt.teamAuth?.enforceHttpAuth === true ? rt.teamAuth : null
+      if (auth && actor !== null && auth.isAdminOnlyEndpoint?.(endpoint) && !auth.isAdmin(actor)) {
+        return fail('Only workspace administrators can perform this action', 'bot/forbidden')
       }
       if (registered !== undefined) {
         return ok(await registered.handler({ body, signal, remote, meta, readOnly }))
@@ -1092,7 +1174,7 @@ export function install(rt) {
           await rt.loadSecrets()
           const answer = liveAnswer()
           const { api: _, telemetryPrompt: _tp, releaseNotes: _rn, userQuestions: _uq, sessionQueues: _sq, sideAppOpens: _sao, corruptSessions: _cs, ...remoteLive } = answer.value
-          const liveValue = remote
+          const baseLive = remote
             ? {
               ...remoteLive,
               ...(Array.isArray(remoteLive.work?.approvals)
@@ -1105,12 +1187,30 @@ export function install(rt) {
                 : {}),
             }
             : answer.value
+          const allowedLiveSessions = accessibleSessionIdsFor(actor)
+          const liveValue = allowedLiveSessions === null
+            ? baseLive
+            : {
+              ...baseLive,
+              secrets: [],
+              secretStore: null,
+              api: null,
+              botTails: Object.fromEntries(Object.entries(baseLive.botTails ?? {}).filter(([botId]) => allowedLiveSessions.has(botId))),
+              work: baseLive.work ? {
+                ...baseLive.work,
+                approvals: (baseLive.work.approvals ?? []).filter(entry => !entry?.sessionId || allowedLiveSessions.has(entry.sessionId)),
+                activeRooms: (baseLive.work.activeRooms ?? []).filter(roomId => allowedLiveSessions.has(roomId)),
+              } : baseLive.work,
+              inbox: baseLive.inbox && Array.isArray(baseLive.inbox.items)
+                ? { ...baseLive.inbox, items: baseLive.inbox.items.filter(item => !item?.sessionId || allowedLiveSessions.has(item.sessionId)) }
+                : baseLive.inbox,
+            }
           if (body.since === state.revision && (body.models === undefined || body.models === modelsKey())) {
             if (body.live === answer.key) return ok({ revision: state.revision, unchanged: true, liveKey: answer.key })
             return ok({ revision: state.revision, unchanged: true, liveKey: answer.key, ...liveValue })
           }
           // A phone asks for photos by reference and fetches each once (`avatar`).
-          const out = { ...view(), liveKey: answer.key, ...liveValue }
+          const out = { ...view(actor), liveKey: answer.key, ...liveValue }
           return ok(body.avatars === 'ref' ? rt.slimAvatars(out) : out)
         }
         case 'models':
@@ -1254,6 +1354,9 @@ export function install(rt) {
         case 'room-progress': {
           // Any part id of the group's own Session means the group itself.
           const room = rt.roomOf(body.roomId) ?? rt.roomOf(rt.pastOwners.get(body.roomId)?.roomId)
+          if (auth && actor && room !== undefined && !auth.canViewRoom(actor, room)) {
+            return fail('You do not have access to this project group', 'bot/forbidden')
+          }
           return ok([...rt.roomProgress.entries()].filter(([, entry]) => entry.roomId === (room?.id ?? body.roomId)).map(([callId, entry]) => ({ callId, replies: rt.groupRows(entry.roomId, entry.from, undefined, entry.anchor), speaking: entry.slots.filter(slot => slot.status === 'speaking').map(slot => slot.id) })))
         }
         // Search a group's messages, newest first, each hit with its neighbours.
@@ -1262,6 +1365,9 @@ export function install(rt) {
           await rt.load()
           const room = rt.roomOf(body.roomId) ?? rt.roomOf(rt.pastOwners.get(body.roomId)?.roomId)
           if (room === undefined) return fail('Unknown group chat', 'bot/not-found')
+          if (auth && actor && !auth.canViewRoom(actor, room)) {
+            return fail('You do not have access to this project group', 'bot/forbidden')
+          }
           return ok(rt.groupSearch(room.id, body.query, { before: body.before, offset: body.offset }))
         }
         // Whether a turn's change review can still be opened: the Host serves a turn's
@@ -1272,6 +1378,9 @@ export function install(rt) {
         case 'group-rows': {
           await rt.load()
           const room = rt.roomOf(body.roomId) ?? rt.roomOf(rt.pastOwners.get(body.roomId)?.roomId)
+          if (auth && actor && room !== undefined && !auth.canViewRoom(actor, room)) {
+            return fail('You do not have access to this project group', 'bot/forbidden')
+          }
           const from = Number(body.from)
           const to = body.to === undefined ? undefined : Number(body.to)
           if (room === undefined || !Number.isInteger(from) || (to !== undefined && !Number.isInteger(to))) return ok({ rows: [], open: false, speaking: [] })
@@ -1286,12 +1395,25 @@ export function install(rt) {
           return ok(rt.groupRelayReplies(body.sessionId, body.preview))
         case 'create-bot': {
           await rt.bootstrap()
-          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: body.workDir, extraDirs: body.extraDirs, agentPreset: body.agentPreset, section: body.section, sectionId: body.sectionId })
+          const forcedPersonal = Boolean(auth && actor && !auth.isAdmin(actor))
+          const scope = forcedPersonal ? 'personal' : (body.scope === 'personal' ? 'personal' : 'company')
+          const ownerId = scope === 'personal' ? (actor?.id ?? null) : null
+          const defaultWorkDir = !body.workDir && scope === 'personal' && ownerId && rt.workspaceGuard
+            ? rt.workspaceGuard.userDirFor(ownerId)
+            : body.workDir
+          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: defaultWorkDir, extraDirs: body.extraDirs, agentPreset: body.agentPreset, section: body.section, sectionId: body.sectionId, scope, ownerId })
           return ok(bot)
         }
-        case 'update-bot':
+        case 'update-bot': {
           await rt.load()
+          if (auth && actor) {
+            const target = rt.botOf(body.id)
+            if (target !== undefined && !auth.canManageBot(actor, target)) {
+              return fail('Only workspace administrators can modify company Agents', 'bot/forbidden')
+            }
+          }
           return ok(await rt.updateBot(body.id, body))
+        }
         // Give up one wait for a hand-off that will not come back: only that sub-work
         // closes, with an explicit result for the work above it.
         case 'abandon-work':
@@ -1357,29 +1479,71 @@ export function install(rt) {
         case 'avatar-delete':
           await rt.load()
           return ok(await rt.avatarLibraryDelete(String(body.id ?? '')))
-        case 'delete-bot':
+        case 'delete-bot': {
           await rt.load()
+          if (auth && actor) {
+            const target = rt.botOf(body.id)
+            if (target !== undefined && !auth.canManageBot(actor, target)) {
+              return fail('Only workspace administrators can delete company Agents', 'bot/forbidden')
+            }
+          }
           await rt.deleteBot(body.id)
-          return ok(view())
+          return ok(view(actor))
+        }
         case 'private-release':
           await rt.load()
           await rt.releaseArchive(String(body.id ?? ''))
-          return ok(view())
+          return ok(view(actor))
         case 'set-main':
           await rt.load()
           await rt.setMain(body.id, body.main !== false, {
             primary: body.primary === true,
             replace: typeof body.replace === 'string' ? body.replace : undefined,
           })
-          return ok(view())
+          return ok(view(actor))
         case 'create-room': {
           await rt.load()
-          const room = await rt.createRoom({ members: Array.isArray(body.members) ? body.members : [], name: body.name, avatar: body.avatar, section: body.section, sectionId: body.sectionId, ...(typeof body.admin === 'string' ? { admin: body.admin } : {}) })
+          if (auth && actor && !auth.canCreateRoom(actor)) {
+            return fail('Only administrators or project leads can create project groups', 'bot/forbidden')
+          }
+          const memberIds = Array.isArray(body.members) ? body.members : []
+          if (auth && actor) {
+            for (const bid of memberIds) {
+              const bot = rt.botOf(bid)
+              if (bot && bot.scope === 'personal' && bot.ownerId !== actor.id) {
+                return fail('Cannot add another member\'s personal Agent to a group', 'bot/forbidden')
+              }
+            }
+          }
+          const room = await rt.createRoom({
+            members: memberIds,
+            humanMembers: Array.isArray(body.humanMembers) ? body.humanMembers : undefined,
+            ownerId: actor?.id ?? null,
+            name: body.name,
+            avatar: body.avatar,
+            section: body.section,
+            sectionId: body.sectionId,
+            ...(typeof body.admin === 'string' ? { admin: body.admin } : {}),
+          })
+          if (rt.workspaceGuard && !room.workDir) {
+            const projectDir = rt.workspaceGuard.projectDirFor(room)
+            room.workDir = projectDir
+            await rt.save()
+          }
           if (body.greet === true) await rt.greetRoom(room.id).catch(error => rt.warn('ds-bot: greeting in %s failed: %s', room.name, error))
           return ok(room)
         }
         case 'update-room': {
           await rt.load()
+          if (auth && actor) {
+            const existing = rt.roomOf(body.id)
+            if (existing !== undefined && !auth.canManageRoom(actor, existing)) {
+              return fail('Only administrators or project leads can modify this project group', 'bot/forbidden')
+            }
+            if (!auth.isAdmin(actor) && (body.workDir !== undefined || body.extraDirs !== undefined || body.permission !== undefined)) {
+              return fail('Only workspace administrators can change group folders or permissions', 'bot/forbidden')
+            }
+          }
           const { room, changes } = await rt.updateRoom(body.id, {
             name: body.name,
             avatar: body.avatar,
@@ -1389,13 +1553,16 @@ export function install(rt) {
             members: Array.isArray(body.members) ? body.members : undefined,
             add: Array.isArray(body.add) ? body.add : undefined,
             remove: Array.isArray(body.remove) ? body.remove : undefined,
+            humanMembers: Array.isArray(body.humanMembers) ? body.humanMembers : undefined,
+            addHumans: Array.isArray(body.addHumans) ? body.addHumans : undefined,
+            removeHumans: Array.isArray(body.removeHumans) ? body.removeHumans : undefined,
             workDir: body.workDir,
             extraDirs: body.extraDirs,
             permission: body.permission,
             section: body.section,
             sectionId: body.sectionId,
           })
-          return ok({ room: view().rooms.find(entry => entry.id === room.id), changes })
+          return ok({ room: view(actor).rooms.find(entry => entry.id === room.id), changes })
         }
         // The user ticks, removes, or clears completed shared to-dos in the group's
         // details; members read and change the same list with the group_todo tool.
@@ -1403,6 +1570,12 @@ export function install(rt) {
           await rt.load()
           const room = rt.roomOf(String(body.roomId ?? ''))
           if (room === undefined) return fail('Unknown group chat', 'room/not-found')
+          if (auth && actor && !auth.canViewRoom(actor, room)) {
+            return fail('You do not have access to this project group', 'bot/forbidden')
+          }
+          if (auth && actor && !auth.isLeadOrAdmin(actor) && (body.action === 'clear' || body.action === 'remove')) {
+            return fail('Only administrators or project leads can remove shared to-dos', 'bot/forbidden')
+          }
           if (body.action === 'clear') {
             const removed = await rt.clearDoneRoomTodos(room.id)
             return ok({ removed: removed.length, todos: room.todos ?? [] })
@@ -1471,10 +1644,14 @@ export function install(rt) {
           await rt.load()
           await rt.deleteSection(body.id)
           return ok(view())
-        case 'delete-room':
+        case 'delete-room': {
           await rt.load()
+          if (auth && actor && !auth.isAdmin(actor)) {
+            return fail('Only workspace administrators can delete project groups', 'bot/forbidden')
+          }
           await rt.deleteRoom(body.id)
-          return ok(view())
+          return ok(view(actor))
+        }
         case 'approval-answer':
           if (body.choice === 'always') {
             if (remote) return fail('Always allow is available on the computer', 'bot/refused')
@@ -1486,8 +1663,14 @@ export function install(rt) {
         // Stopping parks the active goal synchronously at stop entry (inside stopMemberWork /
         // stopRoomWork) so partial failures still park it, while post-stop messages are never overwritten.
         case 'stop-member-work':
+          if (auth && actor && !auth.isLeadOrAdmin(actor)) {
+            return fail('Only administrators or project leads can stop group work', 'bot/forbidden')
+          }
           return ok(await rt.stopMemberWork(String(body.roomId ?? ''), String(body.botId ?? '')))
         case 'stop-room-work':
+          if (auth && actor && !auth.isLeadOrAdmin(actor)) {
+            return fail('Only administrators or project leads can stop group work', 'bot/forbidden')
+          }
           return ok(await rt.stopRoomWork(String(body.roomId ?? '')))
         case 'goal-draft': {
           await rt.load()
@@ -1539,6 +1722,7 @@ export function install(rt) {
           ))
         case 'dismiss-question':
           await rt.load()
+          if (!canActorAccessSession(actor, body.sessionId)) return fail('You do not have access to this conversation', 'bot/forbidden')
           if (rt.own(state.questions, body.sessionId) !== undefined) {
             const card = state.questions[body.sessionId]
             rt.closeCard(body.sessionId, card, 'dismissed')
@@ -1555,6 +1739,7 @@ export function install(rt) {
           return ok(true)
         case 'dismiss-view':
           await rt.load()
+          if (!canActorAccessSession(actor, body.sessionId)) return fail('You do not have access to this conversation', 'bot/forbidden')
           if (rt.own(state.views, body.sessionId) !== undefined) {
             const card = state.views[body.sessionId]
             rt.closeCard(body.sessionId, card, 'dismissed')
@@ -1629,9 +1814,22 @@ export function install(rt) {
         case 'memory-move':
         case 'memory-forget':
         case 'memory-history':
-        case 'memory-restore':
+        case 'memory-restore': {
           await rt.load()
+          if (auth && actor && !auth.isAdmin(actor)) {
+            const targetId = typeof body.botId === 'string' && body.botId !== ''
+              ? body.botId
+              : (typeof body.roomId === 'string' && body.roomId !== '' ? body.roomId : body.id)
+            const targetBot = targetId ? rt.botOf(targetId) : undefined
+            const targetRoom = targetId ? rt.roomOf(targetId) : undefined
+            const isReadOnly = endpoint === 'memory-view' || endpoint === 'memory-ask' || endpoint === 'memory-history'
+            const allowed = targetBot
+              ? auth.canManageBot(actor, targetBot)
+              : (targetRoom ? (isReadOnly ? auth.canViewRoom(actor, targetRoom) : auth.canManageRoom(actor, targetRoom)) : false)
+            if (!allowed) return fail('Only workspace administrators can access or edit this memory', 'bot/forbidden')
+          }
           return ok(await rt.memoryEndpoint(endpoint, body))
+        }
         case 'learning-answer':
           await rt.load()
           return ok(await rt.learningEndpoint(endpoint, body))
@@ -1660,11 +1858,13 @@ export function install(rt) {
         case 'answer-question': {
           if (typeof body.sessionId !== 'string') return fail('Nothing to send', 'bot/invalid')
           await rt.load()
+          if (!canActorAccessSession(actor, body.sessionId)) return fail('You do not have access to this conversation', 'bot/forbidden')
           return ok(await rt.answerQuestion(body.sessionId, body.questionId, body.answer))
         }
         case 'view-reply': {
           if (typeof body.sessionId !== 'string') return fail('Nothing to send', 'bot/invalid')
           await rt.load()
+          if (!canActorAccessSession(actor, body.sessionId)) return fail('You do not have access to this conversation', 'bot/forbidden')
           return ok(await rt.answerView(body.sessionId, body.viewId, body.action, body.values))
         }
         // A photo for the next `send`, one per call: a phone's link carries a few MB per
@@ -1719,8 +1919,21 @@ export function install(rt) {
           const fileIds = Array.isArray(body.files) ? body.files.map(String) : []
           if ((text === '' && ids.length === 0 && fileIds.length === 0) || typeof body.sessionId !== 'string') return fail('Nothing to send', 'bot/invalid')
           if (new Set(ids).size !== ids.length || new Set(fileIds).size !== fileIds.length) return fail('Duplicate attachment reference', 'bot/invalid')
+          if (auth && actor) {
+            await rt.load()
+            if (!canActorAccessSession(actor, body.sessionId)) {
+              const targetBot = rt.botOf(rt.selfOf?.(body.sessionId) ?? body.sessionId)
+              if (targetBot && rt.isMain(targetBot.id) && !auth.isAdmin(actor)) {
+                return fail('Only administrators can chat with Chief directly. Mention @Chief in a project group instead.', 'bot/forbidden')
+              }
+              return fail('You do not have access to this conversation', 'bot/forbidden')
+            }
+          }
           const callerRequestId = typeof body.requestId === 'string' && body.requestId.trim() !== '' ? body.requestId.trim() : undefined
+          // Keep the client's requestId intact so optimistic "Sending…" rows reconcile 1-for-1
+          // and send-admission idempotency stays exact; persist actor attribution side-by-side.
           const requestId = callerRequestId ?? randomUUID()
+          if (actor?.id) rt.teamAuth?.recordMessageSender?.(requestId, actor.id, body.sessionId)
           const freshAttempt = body.fresh === true
             && callerRequestId !== undefined
             && !callerRequestId.startsWith('im:')
@@ -1809,6 +2022,21 @@ export function install(rt) {
               data: await stagedUploads.loadStagedImage(entry),
               ...(entry.name ? { name: entry.name } : {}),
             })))
+            if (rt.workspaceGuard?.archiveChatAttachments && (imageBlocks.length > 0 || files.length > 0)) {
+              const targetRoom = rt.roomOf(body.sessionId)
+              if (targetRoom !== undefined) {
+                try {
+                  await rt.workspaceGuard.archiveChatAttachments({
+                    room: targetRoom,
+                    requestId,
+                    images: imageBlocks,
+                    files,
+                  })
+                } catch (archiveError) {
+                  rt.warn('ds-bot: auto-archive chat attachments in %s failed: %s', targetRoom.id, archiveError)
+                }
+              }
+            }
             const rawTimeZone = typeof body.timeZone === 'string' ? body.timeZone.trim() : ''
             delivered = await rt.sendUser({
               sessionId: body.sessionId,
@@ -3566,16 +3794,30 @@ export function install(rt) {
       methods: ['POST'],
       requestBody: 'buffered',
       fetch: async (request) => {
+        const actor = rt.teamAuth?.resolveRequest?.(request) ?? null
+        if (rt.teamAuth?.enforceHttpAuth === true && actor === null) {
+          return new Response(
+            JSON.stringify(fail('Please sign in to TradeTeam', 'bot/unauthorized')),
+            { status: 401, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } },
+          )
+        }
         let body
         try { body = await request.json() } catch { body = {} }
         const requestHost = request.headers?.get?.('host') ?? undefined
         let requestOrigin
         try { requestOrigin = new URL(request.url).origin } catch { requestOrigin = undefined }
         const endpoint = String(body?.endpoint ?? '')
-        const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin, requestHost })
+        const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin, requestHost, actor })
         const headers = { 'content-type': 'application/json' }
         if (endpoint === 'session-trace' || endpoint === 'session-subagents') headers['cache-control'] = 'no-store'
-        return new Response(JSON.stringify(result), { status: 200, headers })
+        const status = result?.ok === false && result?.error?.code === 'bot/unauthorized'
+          ? 401
+          : result?.ok === false && result?.error?.code === 'bot/forbidden'
+            ? 403
+            : result?.ok === false && result?.error?.code === 'bot/conflict'
+              ? 409
+              : 200
+        return new Response(JSON.stringify(result), { status, headers })
       },
     })
     return () => {

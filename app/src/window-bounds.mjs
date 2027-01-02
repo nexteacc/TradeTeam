@@ -10,15 +10,17 @@ import { dirname } from 'node:path'
 export const WINDOW_BOUNDS_FILE = 'window-bounds.json'
 export const MIN_WINDOW_SIZE = Object.freeze({ width: 508, height: 480 })
 
-const APP_TITLE = 'DS Bot'
-const TITLE_SUFFIX = ` — ${APP_TITLE}`
+const ALLOWED_APP_TITLES = ['DS Bot', 'TradeTeam']
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/u
 
 export function isAllowedWindowTitle(title) {
   if (typeof title !== 'string' || CONTROL_CHARS.test(title)) return false
-  if (title === APP_TITLE) return true
-  if (!title.endsWith(TITLE_SUFFIX)) return false
-  return title.slice(0, -TITLE_SUFFIX.length).trim() !== ''
+  for (const appTitle of ALLOWED_APP_TITLES) {
+    if (title === appTitle) return true
+    const suffix = ` — ${appTitle}`
+    if (title.endsWith(suffix)) return title.slice(0, -suffix.length).trim() !== ''
+  }
+  return false
 }
 
 function validRect(rect, { minWidth = MIN_WINDOW_SIZE.width, minHeight = MIN_WINDOW_SIZE.height } = {}) {

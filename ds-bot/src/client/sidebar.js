@@ -4,7 +4,8 @@ import { memo } from './memo.js'
 import { FishLogo } from './dsh-primitives.js'
 import { inkFill } from './inks.js'
 import { isMainOf, sectionCollapsed } from './sources.js'
-import { currentPart, previewOf, relativeShort } from './text.js'
+import { brandName, isTradeTeamEdition } from '../shared/edition.js'
+import { cleanPreviewSnippet, currentPart, previewOf, relativeShort } from './text.js'
 import { activityTime, reorderIdList } from '../shared/conversation-order.js'
 import { orderedTeamEntries } from './sidebar-order.js'
 import { PlusIcon, SearchIcon, SidebarIcon, GaugeIcon, ClockIcon, GearIcon, PinMarkIcon, ConnectorIcon, PlugIcon, SwitchIcon, CloudDownloadIcon, SignInIcon, SignOutIcon, SlidersIcon, ChevronRightIcon, ChevronDownIcon, DotsIcon, FolderIcon } from './icons.js'
@@ -115,7 +116,7 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
   const id = bot.id
   const part = currentPart(bot)
   const livePreview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
-  const preview = livePreview || roster.botTails?.[id]?.preview
+  const preview = cleanPreviewSnippet(livePreview || roster.botTails?.[id]?.preview)
   const completionUnread = useBotCompletions(unread => unread[part] === true)
   const running = useSessionStatus(map => map.get(part)?.running === true)
   const active = useSessionRetainInfo(part, info => (info?.retainedBy?.mainView ?? 0) > 0)
@@ -186,7 +187,8 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     actions.openMenu({ kind: 'bot', id, x: event.clientX, y: event.clientY })
   }
   const pinned = bot.pinned === true && !tile
-  const label = [bot.name, bot.role ?? '', main ? t('Main Bot') : '', pinned ? t('Pinned') : '', activeRun || away ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : ''].filter(Boolean).join(', ')
+  const tradeTeam = isTradeTeamEdition(roster)
+  const label = [bot.name, bot.role ?? '', main ? (tradeTeam ? t('Chief Agent') : t('Main Bot')) : '', pinned ? t('Pinned') : '', activeRun || away ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : ''].filter(Boolean).join(', ')
   if (tile && wide) {
     return h('div', { className: 'bt-tile-wrap' }, h('button', {
       type: 'button', className: 'bt-tile', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
@@ -249,7 +251,7 @@ const RoomRow = memo(function RoomRow({ room, roster, actions, useSessions, useS
   // The group's own Session is a chain of parts; the row shows the current one.
   const sessionId = room.sessionId ?? id
   const fallback = useSessions(list => previewOf(list, sessionId))
-  const preview = room.preview?.replace(/\s+/g, ' ').trim() || fallback
+  const preview = cleanPreviewSnippet(room.preview) || cleanPreviewSnippet(fallback)
   const active = useSessionRetainInfo(sessionId, info => (info?.retainedBy?.mainView ?? 0) > 0)
   const unread = useSessionStatus(map => map.get(sessionId)?.completionUnread === true) || (marked && !active)
   useMarkedUnread(id, active, marked, actions)
@@ -1615,6 +1617,11 @@ export function TeamSidebar(props) {
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
   }, [])
+  const tradeTeam = isTradeTeamEdition(roster)
+  const actor = roster?.currentActor ?? null
+  const isAdminActor = !tradeTeam || !actor || actor.role === 'admin'
+  const canCreateGroup = !tradeTeam || !actor || actor.role === 'admin' || actor.role === 'lead'
+  const setupMainHint = tradeTeam ? t('Setting up Chief Agent…') : t('Setting up your Main Bot…')
   const top = wideContent
     ? h('div', { className: 'bt-side-top' },
         h('span', { className: 'bt-brand' }, h(BrandName)),
@@ -1626,17 +1633,17 @@ export function TeamSidebar(props) {
     : h('div', { className: 'bt-rail-top' },
         h(UpdateButton, { useUpdate: props.useUpdate, actions }),
         h('button', { type: 'button', className: 'bt-round bt-side-collapse', 'aria-label': t('Collapse sidebar'), title: t('Collapse sidebar'), onClick: onToggle }, h(SidebarIcon)),
-        main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…')),
+        main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, setupMainHint),
         h('span', { className: 'bt-rail-sep', 'aria-hidden': true }))
   // The foot stands in for the shell's hidden footer: the account avatar, and on
   // the rail the inbox and new-chat buttons above it.
   const foot = wideContent
-    ? h('div', { className: 'bt-leftcol-foot' }, h(AccountLauncher, { seat: false, roster, actions }), h(PluginsButton, { actions }), props.renderFooterActions?.(wideContent))
+    ? h('div', { className: 'bt-leftcol-foot' }, h(AccountLauncher, { seat: false, roster, actions }), isAdminActor ? h(PluginsButton, { actions, roster }) : null, props.renderFooterActions?.(wideContent))
     : h('div', { className: 'bt-leftcol-foot bt-leftcol-foot-rail' },
         h(InboxEntry, { roster, open: inboxOpen, rail: true, actions: rowActions }),
         h('button', { type: 'button', className: 'bt-round', 'aria-label': t('New…'), title: t('New…'), onClick: () => actions.openNewChat('new') }, h(PlusIcon)),
         h(AccountLauncher, { seat: false, roster, actions }),
-        h(PluginsButton, { actions }),
+        isAdminActor ? h(PluginsButton, { actions, roster }) : null,
         props.renderFooterActions?.(wideContent))
   const hasSections = sections.length > 0
   const ungroupedPinnedCount = useMemo(
@@ -1655,11 +1662,67 @@ export function TeamSidebar(props) {
     onKeyDownRow,
   } : null), [wideContent, roster.readOnly, hasSections, ungroupedPinnedCount, entryDragId, rowDropTarget, onDragStart, onDragOverRow, onDropRow, onKeyDownRow])
   const canDragSection = wideContent && !roster.readOnly && sections.length > 1
+  const renderTradeTeamGroup = ({ key, title, entries, emptyText, onAdd, addLabel }) => {
+    const visibleCount = entries.filter(entry => !entry.item.hidden).length
+    return h('div', { key, className: 'bt-tt-group', 'data-tt-group': key },
+      h('div', { className: 'bt-tt-group-head' },
+        h('span', { className: 'bt-tt-group-title' }, title),
+        h('span', { className: 'bt-tt-group-count' }, visibleCount),
+        onAdd ? h('button', {
+          type: 'button',
+          className: 'bt-tt-group-act',
+          'aria-label': addLabel,
+          title: addLabel,
+          onClick: onAdd,
+        }, h(PlusIcon)) : null),
+      entries.length > 0
+        ? entries.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))
+        : (emptyText ? h('div', { className: 'bt-tt-group-empty' }, emptyText) : null))
+  }
+  const renderTradeTeamGroups = () => {
+    const projects = ungrouped.filter(entry => entry.kind === 'room')
+    const companyAgents = ungrouped.filter(entry => entry.kind === 'bot' && entry.item.scope !== 'personal')
+    const personalAgents = ungrouped.filter(entry => entry.kind === 'bot' && entry.item.scope === 'personal')
+    const others = ungrouped.filter(entry => entry.kind !== 'room' && entry.kind !== 'bot')
+    const groupsOut = []
+    if (roster.ready || projects.length > 0) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: 'projects',
+        title: t('Business projects'),
+        entries: projects,
+        emptyText: t('No business projects yet.'),
+        onAdd: canCreateGroup && !roster.readOnly ? () => actions.openNewChat('group') : null,
+        addLabel: t('Create project group'),
+      }))
+    }
+    if (isAdminActor && (companyAgents.length > 0 || roster.ready)) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: 'company-agents',
+        title: t('Company Agents'),
+        entries: companyAgents,
+        emptyText: null,
+        onAdd: !roster.readOnly ? () => actions.openNewChat('create') : null,
+        addLabel: t('Create new Agent'),
+      }))
+    }
+    if (personalAgents.length > 0 || !isAdminActor) {
+      groupsOut.push(renderTradeTeamGroup({
+        key: 'personal-agents',
+        title: t('Personal Agents'),
+        entries: personalAgents,
+        emptyText: t('No personal Agents yet.'),
+        onAdd: !roster.readOnly ? () => actions.openNewChat('create') : null,
+        addLabel: t('Create new Agent'),
+      }))
+    }
+    for (const entry of others) groupsOut.push(renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))
+    return groupsOut
+  }
   const content = h('div', { className: wideContent ? 'bt-side' : 'bt-side bt-rail', onKeyDown: typeToSearch },
     top,
     wideContent && roster.readOnly ? h('div', { className: 'bt-hint bt-read-only', role: 'status' }, hostText(roster.readOnly)) : null,
     h('div', {
-      ref: listRef, className: 'bt-list', role: 'region', 'aria-label': t('Bot list'),
+      ref: listRef, className: 'bt-list', role: 'region', 'aria-label': tradeTeam ? t('Workspace list') : t('Bot list'),
       onScroll: onListScroll,
       onDragOver: () => { if (dragItemRef.current) updateDrop(null) },
       onDragEnd: clearDrag,
@@ -1671,7 +1734,7 @@ export function TeamSidebar(props) {
       },
     },
       props.renderPluginRows?.(wideContent),
-      wideContent ? (main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))) : null,
+      wideContent ? (main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, setupMainHint)) : null,
       sections.length > 0 && wideContent
         ? h('div', {
             className: 'bt-sec-ungrouped',
@@ -1680,7 +1743,9 @@ export function TeamSidebar(props) {
             onDragOver: event => onDragOverSec(event, '__none__'),
             onDrop: event => onDropSec(event, null),
           }, ungrouped.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)))
-        : ungrouped.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)),
+        : (tradeTeam && wideContent
+            ? renderTradeTeamGroups()
+            : ungrouped.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))),
       sections.map(section => h(SectionBlock, {
         key: section.id,
         section,
@@ -1924,22 +1989,34 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings: seatO
     setBusy(false)
   }, [open])
   const openModels = actions.openModels
+  const tradeTeam = isTradeTeamEdition(activeRoster)
+  const currentActor = tradeTeam ? (activeRoster?.currentActor ?? null) : null
+  const actorRoleLabel = currentActor?.role === 'admin'
+    ? t('Administrator')
+    : currentActor?.role === 'lead'
+      ? t('Project lead')
+      : currentActor?.role === 'member'
+        ? t('Member')
+        : ''
+  const isAdminActor = !tradeTeam || !currentActor || currentActor.role === 'admin'
   const groups = [
     [
-      [t('Usage'), GaugeIcon, () => actions.openSettings('usage')],
-      openModels ? [t('Models and API keys'), SlidersIcon, () => openModels()] : null,
-      [t('Connectors'), ConnectorIcon, () => actions.openConnectors()],
-      [t('Scheduled tasks'), ClockIcon, () => (typeof actions.selectPanel === 'function' ? actions.selectPanel('schedules') : actions.openSettings('schedules'))],
-      [t('Settings'), GearIcon, () => actions.openSettings('overview')],
+      isAdminActor ? [t('Usage'), GaugeIcon, () => actions.openSettings('usage')] : null,
+      isAdminActor && openModels ? [t('Models and API keys'), SlidersIcon, () => openModels()] : null,
+      isAdminActor ? [t('Connectors'), ConnectorIcon, () => actions.openConnectors()] : null,
+      isAdminActor ? [t('Scheduled tasks'), ClockIcon, () => (typeof actions.selectPanel === 'function' ? actions.selectPanel('schedules') : actions.openSettings('schedules'))] : null,
+      [t('Settings'), GearIcon, () => actions.openSettings(isAdminActor ? 'overview' : 'bots')],
     ].filter(Boolean),
-    typeof actions.setSurface === 'function' ? [[t('Classic Agent mode'), SwitchIcon, () => actions.setSurface('agent')]] : null,
+    !tradeTeam && typeof actions.setSurface === 'function' ? [[t('Classic Agent mode'), SwitchIcon, () => actions.setSurface('agent')]] : null,
   ].filter(Boolean)
-  if (hasCloudAuth) {
+  if (currentActor && typeof actions.logoutTeam === 'function') {
+    groups.push([[t('Sign out'), SignOutIcon, () => void actions.logoutTeam(), `${currentActor.name}${actorRoleLabel ? ` · ${actorRoleLabel}` : ''}`]])
+  } else if (!tradeTeam && hasCloudAuth) {
     if (cloudSignedIn) groups.push([[t('Sign out'), SignOutIcon, askCloudSignOut, cloudLabel || undefined, true]])
     else if (typeof actions.openSettings === 'function') groups.push([[t('Sign in to DS Bot'), SignInIcon, () => actions.openSettings('account')]])
-  } else if (signedIn) {
+  } else if (!tradeTeam && signedIn) {
     groups.push([[accountT('signOut'), SignOutIcon, askSignOut, undefined, true]])
-  } else if (signedOut) {
+  } else if (!tradeTeam && signedOut) {
     groups.push([[t('Sign in to DeepSeek'), SignInIcon, () => actions.signIn()]])
   }
   const confirmLabel = confirm === 'cloud' ? t('Sign out') : accountT('signOut')
@@ -2075,17 +2152,21 @@ function glideOnto(mark, from) {
 // view. Returning a primitive key lets `useLandOnMainBot` depend on the actual landing
 // target instead of re-firing on every unrelated roster poll.
 export function landingPlan({ mainView, roster, isAgentSession, last }) {
-  if (!roster.ready || !roster.mainBotId) return { kind: 'wait', key: 'wait', nextLast: last }
+  const fallbackId = roster.mainBotId
+    ?? roster.rooms?.[0]?.id
+    ?? roster.bots?.find(bot => bot.dmBlocked !== true)?.id
+    ?? null
+  if (!roster.ready || !fallbackId) return { kind: 'wait', key: 'wait', nextLast: last }
   const [id, blank] = mainView.split('|')
-  const bot = id === '' ? undefined : roster.byId[id]
-  if (bot !== undefined) {
+  const bot = id === '' ? undefined : roster.byId?.[id]
+  if (bot !== undefined && bot.dmBlocked !== true) {
     const target = currentPart(bot)
     const nextLast = { kind: 'bot', id: bot.id, botId: bot.id, sessionId: id }
     return target !== id
       ? { kind: 'follow-bot', id: bot.id, key: `follow-bot:${bot.id}:${id}:${target}`, nextLast }
       : { kind: 'stay', key: `stay-bot:${bot.id}:${id}`, nextLast }
   }
-  const room = id === '' ? undefined : roster.roomsById[id]
+  const room = id === '' ? undefined : roster.roomsById?.[id]
   if (room !== undefined) {
     const target = room.sessionId ?? room.id
     const nextLast = { kind: 'room', id: room.id, roomId: room.id, sessionId: id }
@@ -2094,17 +2175,17 @@ export function landingPlan({ mainView, roster, isAgentSession, last }) {
       : { kind: 'stay', key: `stay-room:${room.id}:${id}`, nextLast }
   }
   // A DSH Agent Session, blank or not, is a real destination: it stays.
-  if (id !== '' && ((isAgentSession?.(id) ?? roster.agentOf[id] !== undefined) || blank !== '1')) {
+  if (id !== '' && bot?.dmBlocked !== true && ((isAgentSession?.(id) ?? roster.agentOf?.[id] !== undefined) || blank !== '1')) {
     return { kind: 'stay', key: `stay-other:${id}`, nextLast: null }
   }
-  const lastOwner = last?.kind === 'room' ? roster.roomsById[last.id] : last ? roster.byId[last.botId ?? last.id] : undefined
+  const lastOwner = last?.kind === 'room' ? roster.roomsById?.[last.id] : last ? roster.byId?.[last.botId ?? last.id] : undefined
   const lastTarget = lastOwner === undefined ? '' : (last.kind === 'room' ? (lastOwner.sessionId ?? lastOwner.id) : currentPart(lastOwner))
   return {
     kind: 'home',
-    id: roster.mainBotId,
+    id: fallbackId,
     last,
     delay: last ? 0 : 400,
-    key: `home:${roster.mainBotId}:${last?.id ?? ''}:${last?.sessionId ?? ''}:${lastTarget}`,
+    key: `home:${fallbackId}:${last?.id ?? ''}:${last?.sessionId ?? ''}:${lastTarget}`,
     nextLast: last,
   }
 }
@@ -2148,7 +2229,8 @@ function useLandOnMainBot(roster, useSessions, actions) {
 // The Plugins icon beside the foot's account gear: it opens the shell's plugin
 // manager panel. Wherever that panel's navigation face is absent — such as a
 // profile the peer may not list bundles in — nothing renders.
-export function PluginsButton({ actions }) {
+export function PluginsButton({ actions, roster }) {
+  if (roster && isTradeTeamEdition(roster) && roster.currentActor && roster.currentActor.role !== 'admin') return null
   if (!actions.hasPlugins?.()) return null
   return h('button', { type: 'button', className: 'bt-account', 'aria-label': t('Plugins'), title: t('Plugins'), onClick: () => actions.openPlugins() },
     h('span', { className: 'bt-you', 'aria-hidden': true }, h(PlugIcon)))
@@ -2192,8 +2274,8 @@ export const RETURN_CSS = `
 export function BrandMark({ size = 24 }) {
   return h('span', { className: 'bt-brand-whale' }, h(BotMark, { look: MAIN_LOOK, size }))
 }
-export function BrandName() {
-  return h('span', { style: { fontWeight: 600, fontSize: 14 } }, 'DS Bot')
+export function BrandName({ roster } = {}) {
+  return h('span', { style: { fontWeight: 600, fontSize: 14 } }, brandName(roster))
 }
 
 // With the whale holding the settings seat, the Bot row is just the account menu;

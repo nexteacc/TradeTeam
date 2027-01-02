@@ -13,6 +13,7 @@ import { FILE_TABS_MAX, closeFileTab, getSideApp, isFileApp, isSideApp, openFile
 import { dropSession } from '../side-file-registry.js'
 import { countCards, createSource, heldCardKey } from '../sources.js'
 import { currentPart } from '../text.js'
+import { isTradeTeamEdition } from '../../shared/edition.js'
 
 export function sectionFoldWrites() {
   const saved = new Map()
@@ -611,6 +612,14 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     cloudAuthComplete: callbackUrl => after(call('cloud-auth-complete', { callbackUrl })),
     cloudAuthCancel: () => after(call('cloud-auth-cancel')),
     cloudAuthSignOut: () => after(call('cloud-auth-signout')),
+    teamMembers: () => call('team-members'),
+    createTeamInvite: body => call('team-invite-create', body),
+    revokeTeamInvite: id => call('team-invite-revoke', { id }),
+    updateTeamMember: body => after(call('team-member-update', body)),
+    logoutTeam: async () => {
+      await fetch('api/tradeteam/auth/logout', { method: 'POST', credentials: 'same-origin' })
+      if (typeof window !== 'undefined') window.location.reload()
+    },
     apiSet: settings => after(call('api-set', settings)),
     apiTokenCreate: payload => after(call('api-token-create', payload)),
     apiTokenUpdate: (keyId, patch) => after(call('api-token-update', { keyId, ...patch })),
@@ -1609,6 +1618,30 @@ export function assembleTeamActions({
         || typeof changes.sessionId !== 'string'
         || !Number.isInteger(changes.seq)
         || (host.requireChangesTurn === true && !Number.isInteger(changes.turn))) return
+      // TradeTeam disables git diff review (`changes-check` / `workspace-changes`); clicking a
+      // file-change chip opens the target file directly in FilePreview instead of hitting 403.
+      const snap = roster.getSnapshot()
+      if (isTradeTeamEdition(snap)) {
+        const targetPath = typeof changes.initialPath === 'string' && changes.initialPath !== ''
+          ? changes.initialPath
+          : (Array.isArray(changes.files) && changes.files.length > 0 ? String(changes.files[0]?.rawPath ?? changes.files[0]?.path ?? '') : '')
+        const owningRoom = (snap.rooms ?? []).find(room =>
+          room.id === changes.sessionId
+          || room.sessionId === changes.sessionId
+          || (room.parts ?? []).includes(changes.sessionId)
+          || Object.values(room.sessions ?? {}).includes(changes.sessionId)
+          || Object.values(room.memberParts ?? {}).some(parts => Array.isArray(parts) && parts.includes(changes.sessionId)))
+        const previewSessionId = owningRoom?.id ?? ui.getSnapshot()?.subject ?? changes.sessionId
+        if (targetPath !== '' && typeof actions.openFile === 'function') {
+          await actions.openFile({ path: targetPath, sessionId: previewSessionId })
+          return
+        }
+        if (typeof actions.openFiles === 'function') {
+          await actions.openFiles()
+          return
+        }
+        return
+      }
       let available = false
       try { available = (await call('changes-check', { sessionId: changes.sessionId, seq: changes.seq })) === true } catch { available = false }
       if (!available) { actions.notice(t('These changes are no longer available')); return }
@@ -1683,8 +1716,8 @@ export function assembleTeamActions({
     restoreDraftFiles: (sessionId, files) => host.drafts?.restoreDraftFiles?.(sessionId, files) ?? [],
     releaseDraftFiles: ids => host.drafts?.releaseDraftFiles?.(ids),
 
-    signInEntry: () => host.account?.signInEntry?.() ?? null,
-    canSignIn: () => Boolean(host.account?.canSignIn?.()),
+    signInEntry: () => (isTradeTeamEdition(roster.getSnapshot()) ? null : (host.account?.signInEntry?.() ?? null)),
+    canSignIn: () => !isTradeTeamEdition(roster.getSnapshot()) && Boolean(host.account?.canSignIn?.()),
     accountT: () => host.account?.accountT?.() ?? (key => key),
 
     holdSettingsLook: () => (host.holdSettingsLook ? host.holdSettingsLook() : () => {}),

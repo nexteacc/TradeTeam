@@ -10,6 +10,7 @@ import { shortcutsForHost } from './shortcuts-model.js'
 import { layoutOf } from './themes.js'
 import { Dialog } from './ui/dialog.js'
 import { t } from './i18n.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 
 // Every Settings page and real setting control, with English and Chinese keywords and
 // exact `settingId` anchors so picking a hit jumps straight to the control and highlights it.
@@ -405,13 +406,14 @@ function quickHits({ roster, pageAvailable = () => true, hasSurface = false }) {
 export function searchHits(query, { roster, extra = [], dsh = null, pageAvailable = () => true, hasSurface = false }) {
   const plan = buildQueryPlan(query)
   if (plan.tokens.length === 0) return []
+  const tradeTeam = isTradeTeamEdition(roster)
   const dshSections = dsh?.sections ?? []
   const dshItems = dsh?.items ?? []
   const hasDshItemList = dsh !== null && Array.isArray(dsh?.items) && dsh.items.length > 0
   const hasDshItem = id => dshItems.some(row => row?.id === id)
-  const hasDshPlugins = dshSections.some(row => row?.id === 'plugins')
+  const hasDshPlugins = !tradeTeam && dshSections.some(row => row?.id === 'plugins')
   const hasWebSearch = dshSections.some(row => row?.id === 'web-search')
-  const hasEngineDiagnostics = dshSections.some(row => row?.id === 'engine-diagnostics')
+  const hasEngineDiagnostics = !tradeTeam && dshSections.some(row => row?.id === 'engine-diagnostics')
   const ownWindow = dsh?.ownWindow ?? (dsh === null || dsh === undefined)
   const flatLayout = layoutOf(roster?.prefs) === 'flat'
   const supportsPluginSubTarget = Boolean(dsh?.pluginSubTarget || dsh?.ownWindow)

@@ -12,6 +12,7 @@ const REFUSALS = new Set([
   'bot/stale',
   'bot/browser-off',
   'bot/forbidden',
+  'bot/conflict',
   'bot/session-corrupt',
 ])
 const GATEWAY_TRANSPORT_CODES = new Set(['gateway/internal', 'gateway/timeout', 'gateway/unavailable'])
@@ -41,6 +42,31 @@ export const call = async (endpoint, payload, signal) => {
   }
   if (!response.ok) {
     const status = response.status
+    // Preserve structured server refusals (e.g. HTTP 403 with `{ ok: false, error: { code: 'bot/forbidden', message } }`)
+    // so the UI surfaces the exact reason instead of a generic "HTTP 403".
+    let refusalBody = null
+    try {
+      refusalBody = await response.json()
+    } catch { /* non-JSON HTTP error body falls through to HTTP_<status> */ }
+    if (
+      refusalBody
+      && typeof refusalBody === 'object'
+      && !Array.isArray(refusalBody)
+      && refusalBody.ok === false
+      && refusalBody.error
+      && typeof refusalBody.error === 'object'
+      && typeof refusalBody.error.code === 'string'
+      && REFUSALS.has(refusalBody.error.code)
+    ) {
+      const code = refusalBody.error.code
+      const message = hostText(refusalBody.error.message ?? `HTTP ${status}`)
+      throw Object.assign(new Error(message), {
+        code,
+        status,
+        phase: DELIVERY_PHASE.NOT_DELIVERED,
+        ...(refusalBody.error.details !== undefined ? { details: refusalBody.error.details } : {}),
+      })
+    }
     // Any 5xx (including 500, 502, 503, 504) or 408 occurs after dispatch, so delivery is unknown.
     const transport = status >= 500 || status === 408
     const phase = transport ? DELIVERY_PHASE.DELIVERED_UNKNOWN : DELIVERY_PHASE.NOT_DELIVERED

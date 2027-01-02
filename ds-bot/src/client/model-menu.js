@@ -6,6 +6,7 @@ import { BotMark } from './mark.js'
 import { KeyIcon } from './secret-card.js'
 import { SPRING_POP, SPRING_SHAPE, SPRING_SLIDE, SPRING_TAP, Segmented, spring, stepMenuFocus, useLinger } from './motion.js'
 import { t } from './i18n.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 import { botEngineOf, isEngineSwitch, isLocalRoute, modelsFor, routeOf } from './agent-routes.js'
 import { engineSwitchPatch } from './bot-draft.js'
 import { AgentLogo, EngineSwitchConfirm, LocalAgentMenuList, mergeLocalAgents, useLocalAgents } from './agent-cards.js'
@@ -307,6 +308,8 @@ export { engineSwitchPatch }
 
 // What the model picker reads from the Bot and the roster; the popup and the inline form share it.
 function useModelPicker({ bot, roster, actions, run, onPick, onPickEffort, withEfforts, fallbackModel, allowEngineSwitch = false, isOpen = false }) {
+  const tradeTeam = isTradeTeamEdition(roster)
+  const effectiveEngineSwitch = allowEngineSwitch && !tradeTeam
   const [reading, readModels, readingRoute] = useAgentModels(actions)
   const inherited = !bot.model && !bot.appliedModel && (roster.models ?? []).some(model => model.ref === fallbackModel && !model.needsKey && !isLocalRoute(model.ref))
   const current = bot.model ?? bot.appliedModel ?? (inherited ? fallbackModel : undefined)
@@ -316,8 +319,8 @@ function useModelPicker({ bot, roster, actions, run, onPick, onPickEffort, withE
   const served = servedOf(roster, current)
   const [opening, setOpening] = useState(0)
   const [query, setQuery] = useState('')
-  const [tab, setTab] = useState(() => (local ? 'local' : 'model'))
-  const localAgents = useLocalAgents(allowEngineSwitch && isOpen && tab === 'local')
+  const [tab, setTab] = useState(() => (local && !tradeTeam ? 'local' : 'model'))
+  const localAgents = useLocalAgents(effectiveEngineSwitch && isOpen && tab === 'local')
   const reasoning = useEfforts(served, withEfforts ? current : undefined, actions, opening)
   // The level the Bot runs on: its pick when the model serves it, else the model's own.
   const picked = reasoning?.efforts?.some(effort => effort.id === bot.effort) ? bot.effort : undefined
@@ -325,13 +328,13 @@ function useModelPicker({ bot, roster, actions, run, onPick, onPickEffort, withE
   const effortLabel = currentEffort === undefined
     ? (reasoning?.efforts?.length > 0 ? t('Default') : undefined)
     : reasoning.efforts.find(effort => effort.id === currentEffort)?.name ?? currentEffort
-  const models = allowEngineSwitch ? modelsFor(roster.models) : modelsFor(roster.models, current)
-  const activeTab = allowEngineSwitch ? tab : (local ? 'local' : 'model')
-  const manageLocal = actions?.openSettings ? () => actions.openSettings('local-agents') : undefined
+  const models = effectiveEngineSwitch ? modelsFor(roster.models) : modelsFor(roster.models, current)
+  const activeTab = effectiveEngineSwitch ? tab : (local && !tradeTeam ? 'local' : 'model')
+  const manageLocal = !tradeTeam && actions?.openSettings ? () => actions.openSettings('local-agents') : undefined
   return {
     bot, roster, actions, shown, current, currentEngine, inherited, local, reasoning, picked, effortLabel, models, opening, query, setQuery,
-    reading, readingRoute, readModels, withEfforts, allowEngineSwitch, tab: activeTab, localAgents,
-    manage: allowEngineSwitch
+    reading, readingRoute, readModels, withEfforts, allowEngineSwitch: effectiveEngineSwitch, tab: activeTab, localAgents,
+    manage: effectiveEngineSwitch
       ? (activeTab === 'local' ? manageLocal : manageModels(actions))
       : (local ? undefined : manageModels(actions)),
     hasEfforts: withEfforts && effortStops(reasoning).length > 0,
@@ -658,7 +661,7 @@ export function ModelChoiceTail({ ctx }) {
     ? h(DeepViewOptions, {
         keys: false,
         ariaLabel: t('Choose a model'),
-        options: setupChoices(actions).map(([label, run]) => ({ key: label, label, run })),
+        options: setupChoices(actions, roster).map(([label, run]) => ({ key: label, label, run })),
         onPick: (_val, option) => option.run?.(),
       })
     : h('div', { className: 'bt-model-choice-groups' },
@@ -756,10 +759,11 @@ export const manageModels = actions => actions.openModels ?? (actions.openSettin
 
 // Ways to get a first model. The DeepSeek sign-in exists only where the shell carries
 // its account plugin; the API key uses the shell's own editor.
-function setupChoices(actions) {
+function setupChoices(actions, roster) {
+  const tradeTeam = isTradeTeamEdition(roster)
   const custom = manageModels(actions)
   return [
-    actions.canSignIn?.() ? [t('Sign in to DeepSeek'), () => actions.signIn()] : null,
+    !tradeTeam && actions.canSignIn?.() ? [t('Sign in to DeepSeek'), () => actions.signIn()] : null,
     actions.openHarnessOnboarding ? [t('Enter a DeepSeek API key'), () => actions.openHarnessOnboarding('deepseek-official')] : null,
     custom ? [t('Open settings to set up a custom model'), () => custom()] : null,
   ].filter(Boolean)

@@ -1774,7 +1774,9 @@ export function install(rt, hooks = {}) {
     const team = rt.teamFolder()
     const realTeam = team === undefined ? undefined : await rt.real(team)
     const defaultWs = team === undefined ? await rt.real(resolve(rt.defaultTeamFolder())) : undefined
+    const ttWs = rt.workspaceGuard?.getRoot ? await rt.real(rt.workspaceGuard.getRoot()) : undefined
     const isExemptWorkspace = (data) => {
+      if (ttWs !== undefined && withinRoot(target, ttWs) && !sameRootPath(ttWs, data) && withinRoot(ttWs, data)) return true
       if (realTeam !== undefined) return withinRoot(target, realTeam) && !sameRootPath(realTeam, data) && withinRoot(realTeam, data)
       if (defaultWs !== undefined) return withinRoot(target, defaultWs) && !sameRootPath(defaultWs, data) && withinRoot(defaultWs, data)
       return false
@@ -1832,6 +1834,7 @@ export function install(rt, hooks = {}) {
   // the real HTTP authority in the `Host` header, so prefer `requestHost` when present and
   // fail closed on bare `dsh.internal` without a loopback `Host` header.
   const canAccessOutsideWorkspace = (meta = {}) => {
+    if (rt.teamAuth?.enforceHttpAuth === true) return false
     if (meta?.remote === true) return false
     const standaloneDesktop = rt.config?.ownWindow === true || process.env.DS_BOT_APP === '1'
     if (!standaloneDesktop) return false
@@ -1870,6 +1873,8 @@ export function install(rt, hooks = {}) {
       ? await rt.real(team)
       : await rt.real(resolve(rt.defaultTeamFolder()))
     const wsAllowedInData = candidateWs !== undefined && !appShellRoots.some(dir => withinRoot(candidateWs, dir))
+    const ttWs = rt.workspaceGuard?.getRoot ? await rt.real(rt.workspaceGuard.getRoot()) : undefined
+    const ttAllowedInData = ttWs !== undefined && !appShellRoots.some(dir => withinRoot(ttWs, dir))
     const dataSeen = new Set()
     const home = homedir()
     for (const dir of [
@@ -1888,7 +1893,12 @@ export function install(rt, hooks = {}) {
         const exemptWorkspace = wsAllowedInData && !sameRootPath(candidateWs, rootDir) && withinRoot(candidateWs, rootDir)
           ? candidateWs
           : null
-        dataRoots.push({ dir: rootDir, exemptWorkspace })
+        const exemptWorkspaces = []
+        if (exemptWorkspace) exemptWorkspaces.push(exemptWorkspace)
+        if (ttAllowedInData && !sameRootPath(ttWs, rootDir) && withinRoot(ttWs, rootDir)) {
+          exemptWorkspaces.push(ttWs)
+        }
+        dataRoots.push({ dir: rootDir, exemptWorkspace, exemptWorkspaces })
       }
     }
     return { appShellRoots, dataRoots }
@@ -2569,6 +2579,7 @@ export function install(rt, hooks = {}) {
       if (scope.appShellRoots.some(dir => withinRoot(abs, dir))) return true
       for (const entry of scope.dataRoots) {
         if (!withinRoot(abs, entry.dir)) continue
+        if (entry.exemptWorkspaces?.some(ws => withinRoot(abs, ws))) continue
         if (entry.exemptWorkspace && withinRoot(abs, entry.exemptWorkspace)) continue
         return true
       }
@@ -3125,6 +3136,10 @@ export function install(rt, hooks = {}) {
     if (name === 'changes') return changesDetail(body, signal)
     if (name === 'unwatch') return unwatchWorkspace(body)
     if (name === 'search' && body.cancel === true) return searcher.cancel(body.searchId)
+    if (name === 'mkdir' || name === 'upload' || name === 'delete' || name === 'trash-list' || name === 'trash-restore' || name === 'trash-purge' || name === 'approve' || name === 'reject' || name === 'artifacts') {
+      if (!rt.workspaceGuard) throw notFound(`Unknown endpoint workspace-${name}`)
+      return rt.workspaceGuard.handleEndpoint(name, body, meta)
+    }
     const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
     const botIdHint = typeof body.botId === 'string' ? body.botId.trim() : ''
     const requestedRoot = typeof body.root === 'string' ? body.root.trim() : ''
@@ -3141,21 +3156,27 @@ export function install(rt, hooks = {}) {
     let realRoot
     let roots
     let primaryError = null
-    try {
-      ({ root: realRoot, roots } = await resolveSelectedRoot(sessionId, requestedRoot, targetHint, botIdHint))
-    } catch (error) {
-      if (name === 'list' && (body.path ?? '') === '' && requestedRoot === '' && error?.code === 'bot/not-found') {
-        const fallback = rt.teamFolder() ?? resolve(rt.defaultTeamFolder())
-        const fallbackName = basename(fallback) || fallback
-        const extraRoots = Array.isArray(error.extraRoots) ? error.extraRoots : []
-        return { root: fallback, rootName: fallbackName, roots: [{ path: fallback, name: fallbackName, primary: true }, ...extraRoots], path: '', entries: [], truncated: false, missing: true }
-      }
-      if (allowMissingPrimaryOutside && (error?.code === 'bot/not-found' || error?.code === 'bot/refused')) {
-        realRoot = null
-        roots = Array.isArray(error.extraRoots) ? error.extraRoots : []
-        primaryError = error
-      } else {
-        throw error
+    if (rt.workspaceGuard && rt.teamAuth?.enforceHttpAuth === true && meta?.actor) {
+      const resolved = rt.workspaceGuard.resolveActiveTierRoot(sessionId, requestedRoot, meta.actor)
+      realRoot = resolved.selected.path
+      roots = resolved.roots
+    } else {
+      try {
+        ({ root: realRoot, roots } = await resolveSelectedRoot(sessionId, requestedRoot, targetHint, botIdHint))
+      } catch (error) {
+        if (name === 'list' && (body.path ?? '') === '' && requestedRoot === '' && error?.code === 'bot/not-found') {
+          const fallback = rt.teamFolder() ?? resolve(rt.defaultTeamFolder())
+          const fallbackName = basename(fallback) || fallback
+          const extraRoots = Array.isArray(error.extraRoots) ? error.extraRoots : []
+          return { root: fallback, rootName: fallbackName, roots: [{ path: fallback, name: fallbackName, primary: true }, ...extraRoots], path: '', entries: [], truncated: false, missing: true }
+        }
+        if (allowMissingPrimaryOutside && (error?.code === 'bot/not-found' || error?.code === 'bot/refused')) {
+          realRoot = null
+          roots = Array.isArray(error.extraRoots) ? error.extraRoots : []
+          primaryError = error
+        } else {
+          throw error
+        }
       }
     }
 
@@ -3201,9 +3222,10 @@ export function install(rt, hooks = {}) {
       const total = items.length
       const page = items.slice(rawOffset, rawOffset + pageLimit)
       const truncated = rawOffset + page.length < total
+      const activeRootEntry = roots.find(entry => entry.path === realRoot)
       return {
         root: realRoot,
-        rootName: basename(realRoot) || realRoot,
+        rootName: activeRootEntry?.name || basename(realRoot) || realRoot,
         roots,
         path: toPosixRel(realRoot, dirPath),
         entries: page,
@@ -3291,9 +3313,10 @@ export function install(rt, hooks = {}) {
       )
       const fileName = basename(target) || (targetRoot ? basename(targetRoot) || targetRoot : target)
       const relPath = outsideWorkspace ? target : toPosixRel(targetRoot, target)
+      let reviewMeta = null
       const withRoot = payload => (outsideWorkspace
         ? { ...payload, root: null, outsideWorkspace: true }
-        : { ...payload, root: targetRoot })
+        : { ...payload, root: targetRoot, ...(reviewMeta ?? {}) })
       if (preOpened) {
         if (preOpened.isDirectory) {
           await preOpened.handle?.close?.().catch(() => {})
@@ -3327,6 +3350,14 @@ export function install(rt, hooks = {}) {
       try {
         const fileSize = opened.size
         const mtimeMs = opened.mtimeMs
+        if (!outsideWorkspace && rt.workspaceGuard?.describeReviewFile) {
+          reviewMeta = await rt.workspaceGuard.describeReviewFile({
+            targetPath: target,
+            rootPath: targetRoot,
+            actor: meta?.actor ?? null,
+            fileSize,
+          }).catch(() => null)
+        }
         const makeMediaUrl = (mime, kind, { downloadOnly = false } = {}) => {
           const token = mintMediaToken({
             target,

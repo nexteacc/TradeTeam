@@ -105,6 +105,15 @@ body[data-bt-motion=lively] :is(.bt-row,.bt-tile)>.bt-mark:hover .bt-badge-alert
 .bt-row-preview-wait{color:var(--bt-warn);font-weight:500}
 .bt-unread{width:8px;height:8px;border-radius:50%;background:var(--bt-accent);flex:none;margin-right:2px;animation:bt-fade .13s cubic-bezier(.22,1,.36,1)}
 .bt-unread-wait{background:var(--bt-star)}
+.bt-tt-group{display:flex;flex-direction:column;gap:2px}
+.bt-tt-group+.bt-tt-group{margin-top:8px;padding-top:8px;border-top:.5px solid var(--bt-line)}
+.bt-tt-group-head{display:flex;align-items:center;gap:6px;padding:2px 8px 4px;min-height:24px;box-sizing:border-box}
+.bt-tt-group-title{font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-tt-group-count{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;margin-right:auto}
+.bt-tt-group-act{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-3);cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tt-group-act:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tt-group-act svg{width:13px;height:13px}
+.bt-tt-group-empty{padding:4px 8px 6px;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
 /* Our own left column, portalled over the shell's collapsed sidebar. It reaches
    the window's top edge so the title band and the column share one fill (under
    Mica the app styles DSH's sidebar the same way, via --bt-leftcol-fill there);
@@ -238,6 +247,16 @@ body[data-bt-layout=flat] .bt-claim{margin-left:0}
 .bt-to-wrap{position:relative;flex:none}
 .bt-to{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:48px;padding:6px calc(100% - 32px - min(550px,100% - 64px)) 6px 12px;border-bottom:1px solid var(--bt-line);font-size:14px;box-sizing:border-box}
 .bt-to-label{color:var(--bt-ink-2)}
+.bt-to-project{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bt-line);background:var(--bt-sidebar)}
+.bt-to-project-input{flex:1;min-width:0;height:28px;padding:0 10px;border-radius:8px;border:.5px solid var(--bt-line-2);background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:13px;outline:none}
+.bt-to-project-input:focus{border-color:var(--bt-accent)}
+.bt-to-humans{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--bt-line);background:var(--bt-sidebar)}
+.bt-to-humans-label{font-size:12px;line-height:18px;color:var(--bt-ink-2);margin-right:2px;flex:none}
+.bt-to-human-chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 4px;border-radius:999px;border:.5px solid var(--bt-line);background:var(--bt-card);color:var(--bt-ink-2);font:inherit;font-size:12px;cursor:pointer;transition:background-color .12s ease,color .12s ease,border-color .12s ease}
+.bt-to-human-chip:hover:not(:disabled){background:var(--bt-hover);color:var(--bt-ink)}
+.bt-to-human-chip[aria-checked=true]{background:var(--bt-active);border-color:var(--bt-line-2);color:var(--bt-ink)}
+.bt-to-human-chip:disabled{opacity:.78;cursor:default}
+.bt-to-human-role{font-size:11px;color:var(--bt-ink-3)}
 .bt-to input{flex:1;min-width:120px;border:0;outline:none;background:none;color:var(--bt-ink);font-size:14px;height:26px}
 .bt-token{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 6px 0 4px;border-radius:999px;background:var(--bt-hover);font-size:13px;animation:bt-check-pop ${SPRING_POP.duration}ms ${SPRING_POP.easing}}
 .bt-token button{border:0;background:none;color:var(--bt-ink-2);cursor:pointer;padding:0 2px}
@@ -2034,6 +2053,8 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-earlier-top:empty{display:none}
 .bt-earlier-top .bt-soft{height:28px;font-size:12px;padding:0 12px}
 .bt-urow{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:6px 0}
+.bt-urow.is-colleague{align-items:flex-start}
+.bt-urow.is-colleague .bt-ububble{background:var(--bt-card);color:var(--bt-ink);border:.5px solid var(--bt-line-2)}
 .bt-ububble{max-width:calc(var(--bt-msg-w) * 100%);background:var(--bt-user);color:var(--bt-user-ink);border-radius:12px;padding:7px 12px;font-size:var(--bt-content-fs,14px);line-height:var(--bt-line-height,calc(var(--bt-content-fs,14px) + 10px));box-sizing:border-box;overflow-wrap:anywhere;text-wrap:pretty;text-autospace:normal}
 .bt-ububble .bt-md,.bt-ububble a{color:inherit!important}
 .bt-ububble p{margin:0;line-height:inherit}

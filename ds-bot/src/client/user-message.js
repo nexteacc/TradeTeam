@@ -391,10 +391,23 @@ function CopyButton({ text }) {
 
 const clock = time => (typeof time === 'number' ? clockTime(time) : undefined)
 
+// Resolve the TradeTeam human employee who authored a message, using the host's
+// rpcId -> actorId map (and legacy `tt:<actorId>:` fallback).
+export const senderOf = (source, roster) => {
+  const rpcId = source?.rpcId
+  if (typeof rpcId !== 'string' || rpcId === '') return null
+  const memberId = roster?.messageSenders?.[rpcId]
+    ?? (rpcId.startsWith('tt:') ? rpcId.split(':')[1] : null)
+  if (!memberId) return null
+  return roster?.teamMembers?.find(item => item.id === memberId) ?? null
+}
+
 // A message that came in over IM or the local API names its source: "via Telegram" or "via API · <Token>".
 export const viaOf = (source, roster) => {
   const rpcId = source?.rpcId
   if (typeof rpcId !== 'string') return undefined
+  const member = senderOf(source, roster)
+  if (member?.name) return `member:${member.name}`
   if (rpcId.startsWith('im:')) return rpcId.split(':')[1]
   if (rpcId.startsWith('api:')) {
     const keyId = rpcId.split(':')[1]
@@ -404,6 +417,9 @@ export const viaOf = (source, roster) => {
   return undefined
 }
 export const ViaTag = ({ via }) => {
+  if (typeof via === 'string' && via.startsWith('member:')) {
+    return h('span', { className: 'bt-uvia' }, via.slice(7))
+  }
   if (via === 'api') return h('span', { className: 'bt-uvia' }, t('via {platform}', { platform: 'API' }))
   if (typeof via === 'string' && via.startsWith('api:')) {
     return h('span', { className: 'bt-uvia' }, t('via API · {name}', { name: via.slice(4) }))
@@ -529,6 +545,13 @@ export function UserMessageCell({ node, sessionId, useRoster, actions, renderMes
 
 export const USER_MESSAGE_CSS = `
 .bt-umsg{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:4px}
+.bt-umsg.is-colleague{flex-direction:row}
+.bt-umsg.is-colleague .bt-ustack{align-items:flex-start}
+.bt-umsg.is-colleague .bt-ubody{background:var(--bt-card);color:var(--bt-ink);border:.5px solid var(--bt-line-2)}
+.bt-upeer-head{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--bt-ink-2);padding-left:2px}
+.bt-upeer-avatar{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:var(--bt-hover);color:var(--bt-ink);font-size:11px;font-weight:600;flex:none}
+.bt-upeer-name{font-weight:600;color:var(--bt-ink)}
+.bt-upeer-role{font-size:11px;padding:0 5px;border-radius:6px;background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-ustack{min-width:0;max-width:calc(var(--bt-msg-w) * 100%);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .bt-ubody{max-width:100%;box-sizing:border-box;background:var(--bt-user);color:var(--bt-user-ink);border-radius:12px;padding:7px 12px;font-size:var(--bt-content-fs,14px);line-height:calc(var(--bt-content-fs,14px) + 10px);white-space:pre-wrap;word-break:break-word;text-wrap:pretty;text-autospace:normal}
 .bt-ubody a{color:inherit}

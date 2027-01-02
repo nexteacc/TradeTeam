@@ -9,7 +9,7 @@ import { compactSessionRows, transcriptOf, writingBlocks } from '../../../ds-bot
 import { contentText, isHiddenTurn, isScheduleChangeText, reminderPrompts, stripToolCallTags } from '../../../ds-bot/src/client/text.js'
 export { compactSessionRows }
 import { turnActivity, turnReasoning } from '../../../ds-bot/src/client/turn-reasoning.js'
-import { contentParts, viaOf } from '../../../ds-bot/src/client/user-message.js'
+import { contentParts, senderOf, viaOf } from '../../../ds-bot/src/client/user-message.js'
 
 const ACTIVITY_PREFIX = '▸ '
 const HIDDEN_BOT_ROLES = new Set(['kickoff', 'room', 'goal', 'task-handoff', 'handback', 'secret'])
@@ -208,6 +208,8 @@ function classifyUserMessage(event, { turn, roster, sessionId, classic = false }
   if (source.kind === 'user') {
     const { text, attachments, rest } = contentParts(content)
     const apiName = roster?.apiVia?.[sessionId]?.[event.seq]
+    const sender = senderOf(source, roster)
+    const fromOtherHuman = Boolean(sender && roster?.currentActor?.id && sender.id !== roster.currentActor.id)
     const via = (apiName ? `api:${apiName}` : undefined) ?? viaOf(source, roster) ?? roster?.imVia?.[sessionId]?.[event.seq]
     if (text === '' && attachments.length === 0 && rest.length === 0) return null
     const referenceLabels = Array.isArray(data.referenceLabels)
@@ -232,6 +234,8 @@ function classifyUserMessage(event, { turn, roster, sessionId, classic = false }
       ...(referenceLabels.length > 0 ? { referenceLabels } : {}),
       ...(skillNames.length > 0 ? { skillNames } : {}),
       ...(via ? { via } : {}),
+      ...(sender ? { sender } : {}),
+      ...(fromOtherHuman ? { fromOtherHuman: true } : {}),
       source,
     }
   }
@@ -653,7 +657,7 @@ function apiTokensKey(tokens) {
 
 function committedRosterVersion(roster, sessionId, classic = false) {
   const sid = sessionId ?? ''
-  return `${sid}\u0001${classic ? '1' : '0'}\u0001${stableValueKey(sid ? roster?.exchangeTurns?.[sid] : undefined)}\u0001${stableValueKey(sid ? roster?.closedCards?.[sid] : undefined)}\u0001${stableValueKey(sid ? roster?.apiVia?.[sid] : undefined)}\u0001${stableValueKey(sid ? roster?.imVia?.[sid] : undefined)}\u0001${apiTokensKey(roster?.api?.tokens)}`
+  return `${sid}\u0001${classic ? '1' : '0'}\u0001${stableValueKey(sid ? roster?.exchangeTurns?.[sid] : undefined)}\u0001${stableValueKey(sid ? roster?.closedCards?.[sid] : undefined)}\u0001${stableValueKey(sid ? roster?.apiVia?.[sid] : undefined)}\u0001${stableValueKey(sid ? roster?.imVia?.[sid] : undefined)}\u0001${apiTokensKey(roster?.api?.tokens)}\u0001${roster?.currentActor?.id ?? ''}\u0001${stableValueKey(roster?.messageSenders)}\u0001${stableValueKey(roster?.teamMembers)}`
 }
 
 function committedRowsOf(events, roster, sessionId, classic = false) {
@@ -1694,7 +1698,7 @@ function pendingInboxRowsOf(log, roster) {
   const events = Array.isArray(log?.events) ? log.events : EMPTY_ARRAY
   const proj = log?.projections?.values?.inbox ?? null
   const baselineSeq = inboxBaselineSeq(log, events)
-  const tokenKey = apiTokensKey(roster?.api?.tokens)
+  const tokenKey = `${apiTokensKey(roster?.api?.tokens)}\u0001${roster?.currentActor?.id ?? ''}\u0001${stableValueKey(roster?.messageSenders)}\u0001${stableValueKey(roster?.teamMembers)}`
   let bucket = pendingInboxRowsCache.get(events)
   if (bucket !== undefined) {
     for (const hit of bucket) {
@@ -1712,6 +1716,8 @@ function pendingInboxRowsOf(log, roster) {
     const content = Array.isArray(message.content) ? message.content : EMPTY_ARRAY
     const { text, attachments, rest } = contentParts(content)
     if (text === '' && attachments.length === 0 && rest.length === 0) continue
+    const sender = senderOf(source, roster)
+    const fromOtherHuman = Boolean(sender && roster?.currentActor?.id && sender.id !== roster.currentActor.id)
     const via = viaOf(source, roster)
     const inboxId = strOf(message.id)
     const requestId = strOf(source.rpcId)
@@ -1734,6 +1740,8 @@ function pendingInboxRowsOf(log, roster) {
       pendingClaimed,
       ...(Number.isFinite(time) ? { queuedAt: time } : {}),
       ...(via ? { via } : {}),
+      ...(sender ? { sender } : {}),
+      ...(fromOtherHuman ? { fromOtherHuman: true } : {}),
       ...(pendingClaimed ? { claimedFrom: origin } : {}),
       ...(inboxId !== null ? { inboxId } : {}),
       ...(requestId !== null ? { requestId } : {}),

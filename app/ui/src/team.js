@@ -10,6 +10,7 @@ import { watchBotCompletions } from '../../../ds-bot/src/client/bot-completions.
 import { workPhrase } from '../../../ds-bot/src/client/cells.js'
 import { frameLayout } from '../../../ds-bot/src/client/frame-layout.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
+import { isTradeTeamEdition } from '../../../ds-bot/src/shared/edition.js'
 import { messageJumpTarget } from '../../../ds-bot/src/client/message-jump.js'
 import { requestPreparation } from '../../../ds-bot/src/client/speech.js'
 import {
@@ -232,16 +233,31 @@ export function createTeam({ onPluginsChange } = {}) {
       const open = shown.getSnapshot()
       const remembered = restoreSession
       restoreSession = null
+      const pickFallbackTeam = (snap) => snap.mainBotId
+        ?? snap.rooms?.[0]?.id
+        ?? snap.bots?.find(bot => bot.dmBlocked !== true)?.id
+        ?? null
       if (open) {
-        const target = indexed.byId[open] ?? indexed.roomsById[open]
-        const nextPart = target ? currentPart(target) : open
-        if (nextPart && nextPart !== open) show(nextPart)
+        const openBot = indexed.byId[open]
+        const openRoom = indexed.roomsById[open]
+        if (openBot?.dmBlocked === true) {
+          const fallback = pickFallbackTeam(indexed)
+          if (fallback) show(partFor(fallback))
+          else shown.set(null)
+        } else {
+          const target = openBot ?? openRoom
+          const nextPart = target ? currentPart(target) : open
+          if (nextPart && nextPart !== open) show(nextPart)
+        }
       } else if (surface.getSnapshot().mode === 'agent') {
         const latest = classic.initialLandingSession(indexed, remembered)
         if (latest) show(latest)
       } else {
-        const target = (remembered ? (indexed.byId[remembered] ?? indexed.roomsById[remembered])?.id : undefined)
-          ?? indexed.mainBotId ?? indexed.bots?.[0]?.id
+        const rememberedBot = remembered ? indexed.byId[remembered] : undefined
+        const rememberedTarget = remembered
+          ? ((rememberedBot && rememberedBot.dmBlocked !== true ? rememberedBot : undefined) ?? indexed.roomsById[remembered])?.id
+          : undefined
+        const target = rememberedTarget ?? pickFallbackTeam(indexed)
         if (target) show(partFor(target))
       }
       pruneSessions(indexed)
@@ -668,7 +684,7 @@ export function createTeam({ onPluginsChange } = {}) {
   const openWorkspaceTab = (tabId, updateFn, fallbackSubject = null) => {
     if (typeof tabId !== 'string' || tabId === '') return
     const snap = roster.getSnapshot()
-    const fallbackId = shown.getSnapshot() ?? fallbackSubject ?? snap.mainBotId ?? snap.bots?.[0]?.id ?? null
+    const fallbackId = shown.getSnapshot() ?? fallbackSubject ?? snap.mainBotId ?? snap.rooms?.[0]?.id ?? snap.bots?.find(bot => bot.dmBlocked !== true)?.id ?? null
     ui.set((state) => {
       const prev = normalizeRightPanel(state.rightPanel)
       const isNewTab = !prev.tabs.includes(tabId)
@@ -781,8 +797,15 @@ export function createTeam({ onPluginsChange } = {}) {
       },
       canOpenFiles: () => true,
       openFiles: () => openWorkspaceTab('files'),
-      canOpenTerminal: () => !roster.getSnapshot().readOnly,
-      newTerminal: () => openWorkspaceTab('terminal', prev => ({ ...prev, terminalNonce: ++terminalNonceSeq })),
+      canOpenTerminal: () => {
+        const snap = roster.getSnapshot()
+        return !(snap.ready && isTradeTeamEdition(snap)) && !snap.readOnly
+      },
+      newTerminal: () => {
+        const snap = roster.getSnapshot()
+        if (snap.ready && isTradeTeamEdition(snap)) return
+        openWorkspaceTab('terminal', prev => ({ ...prev, terminalNonce: ++terminalNonceSeq }))
+      },
       watchAgentTerminals: (sessionId, a) => watchAgentTerminals(slots, sessionId, error => a.reportError?.(error, 'right-sidebar')),
       canReferenceChat: () => true,
       referenceChat: (sessionId, insertion) => chat.emit('reference-chat', { sessionId, insertion }),
@@ -1135,9 +1158,10 @@ export function createTeam({ onPluginsChange } = {}) {
           writeMode('bot')
           surface.set({ mode: 'bot' })
           const rememberedTeam = classic.lastTeamSession()
-          const fallbackTeam = rememberedTeam && (snap.byId?.[rememberedTeam] || snap.roomsById?.[rememberedTeam])
+          const rememberedBot = rememberedTeam ? snap.byId?.[rememberedTeam] : undefined
+          const fallbackTeam = rememberedTeam && ((rememberedBot && rememberedBot.dmBlocked !== true) || snap.roomsById?.[rememberedTeam])
             ? rememberedTeam
-            : (snap.mainBotId ?? snap.bots?.[0]?.id)
+            : (snap.mainBotId ?? snap.rooms?.[0]?.id ?? snap.bots?.find(bot => bot.dmBlocked !== true)?.id)
           if (fallbackTeam) show(partFor(fallbackTeam))
         }
         actions.openInbox?.()

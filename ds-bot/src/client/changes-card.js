@@ -17,9 +17,10 @@ function ChangesFilePath({ path }) {
   if (sep >= 0 && sep < raw.length - 1) {
     const dir = raw.slice(0, sep + 1)
     const base = raw.slice(sep + 1)
+    const shortDir = dir.length <= 16
     return h('span', { className: 'bt-changes-path' },
-      h('span', { className: 'bt-changes-dir' },
-        h(MiddleEllipsis, { text: dir, kind: 'path', minLength: 14, title: null })),
+      h('span', { className: shortDir ? 'bt-changes-dir bt-changes-dir-fixed' : 'bt-changes-dir' },
+        shortDir ? dir : h(MiddleEllipsis, { text: dir, kind: 'path', minLength: 14, title: null })),
       base.length > 26
         ? h('span', { className: 'bt-changes-base' },
             h(MiddleEllipsis, { text: base, kind: 'path', minLength: 26, title: null }))
@@ -88,9 +89,10 @@ body:not([data-bt-layout=flat]) .bt-group-msg>.bt-changes-row{margin:4px 0 0 30p
 .bt-changes-file-btn{display:inline-flex;align-items:baseline;min-width:0;padding:2px 8px;margin:0;border:0;border-radius:6px;background:color-mix(in srgb,var(--bt-ink) 5%,transparent);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease,box-shadow .12s ease}
 .bt-changes-file-btn:hover{background:var(--bt-hover);box-shadow:inset 0 0 0 .5px var(--bt-line-2);color:var(--bt-accent)}
 .bt-changes-file-btn:focus-visible{outline:2px solid var(--bt-accent);outline-offset:1px}
-.bt-changes-path{display:inline-flex;align-items:baseline;min-width:0;max-width:100%}
-.bt-changes-dir{flex:0 1 auto;min-width:0;max-width:150px;color:var(--bt-ink-3);overflow:hidden}
-.bt-changes-base{flex:0 1 auto;min-width:0;color:inherit;font-weight:500}
+.bt-changes-path{display:inline-flex;align-items:baseline;min-width:0;max-width:100%;overflow:hidden}
+.bt-changes-dir{flex:0 1 auto;min-width:0;max-width:110px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-changes-dir-fixed{flex:none;max-width:none}
+.bt-changes-base{flex:1 1 auto;min-width:0;color:inherit;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-changes-file-btn:hover .bt-changes-dir{color:color-mix(in srgb,var(--bt-accent) 72%,var(--bt-ink-3))}
 .bt-changes-more{font-family:inherit;background:transparent;color:var(--bt-ink-2);font-weight:500}
 [data-bt-layout=flat] .bt-changes-row{margin-left:0}

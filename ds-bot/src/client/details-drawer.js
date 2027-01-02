@@ -1,14 +1,15 @@
 import { createElement as h, Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { isMainOf } from './sources.js'
 import { currentPart, runStatsOf, usageOf } from './text.js'
-import { PlusIcon, CloseIcon, ChevronLeftIcon, GearIcon } from './icons.js'
+import { PlusIcon, CloseIcon, ChevronLeftIcon, GearIcon, FolderIcon } from './icons.js'
+import { isTradeTeamEdition } from '../shared/edition.js'
 import { botPendingOf, dmMarkState, lastTurnFailed, latestTurnOf, useBotApprovals, useBotHandoff, useBotPreparing, BotMark, BotAvatar } from './mark.js'
 import { GlobeIcon, Favicon, PanelMenu, menuItemFor, sideAppMenuItems } from './browser-menu.js'
 import { sideAppsVersion, subscribeSideApps } from './side-apps.js'
 import { browserPaneMode } from './browser-plugin-mode.js'
 import { drawerMenuKeys } from './side-model.js'
 import { BotSettingsForm, InlineText } from './bot-settings.js'
-import { GroupSettingsForm, GroupTodos, ROOM_MODES, roomSubtitle, shownMode } from './group-settings.js'
+import { GroupSettingsForm, GroupTodos, ROOM_MODES, roomHumanMembersOf, roomSubtitle, shownMode } from './group-settings.js'
 import { ModelMenu, modelOf } from './model-menu.js'
 import { WorkingFolders } from './folder-menu.js'
 import { MemoryRow } from './memory-panel.js'
@@ -167,46 +168,67 @@ function MemberPile({ room, roster }) {
 
 const markOf = entry => (entry?.state === 'ask' ? 'alert' : entry?.state === 'work' ? workState(entry.doing) : 'idle')
 
-function MemberRow({ member, entry, room, roster, actions }) {
+const humanRoleTag = (role) => (role === 'admin' ? t('Admin') : role === 'lead' ? t('Project lead') : t('Member'))
+
+function MemberRow({ member, entry, room, roster, actions, tradeTeam = false, canManage = true }) {
   const activeHere = entry?.here === true || entry?.approvals.some(item => item.roomId === room.id) || entry?.computerAsks.length > 0
   const activity = activeHere && actions.openGroupActivity
-  const label = activity ? t('View {name}’s group activity', { name: member.name }) : t("Open {name}'s chat", { name: member.name })
+  const canOpenChat = member.dmBlocked !== true
+  const label = activity
+    ? t('View {name}’s group activity', { name: member.name })
+    : (canOpenChat ? t("Open {name}'s chat", { name: member.name }) : member.name)
   return h('div', { role: 'listitem', className: 'bt-member' },
     h('div', { className: 'bt-member-row' },
       h('button', { type: 'button', className: 'bt-member-open', title: label, onClick: () => {
         if (activity) activity(room.id, member.id, entry.doing?.since, entry.doing?.switching === true)
-        else actions.openSession(member.id)
+        else if (canOpenChat) actions.openSession(member.id)
       } },
         h(BotMark, { bot: member, size: 32, state: markOf(entry) }),
         h('span', { className: 'bt-member-text' },
           h('span', { className: 'bt-member-line' },
             h('span', { className: 'bt-member-name' }, member.name),
-            room.admin === member.id ? h('span', { className: 'bt-tag' }, t('Admin')) : null),
+            room.admin === member.id ? h('span', { className: 'bt-tag' }, tradeTeam ? t('Coordinator') : t('Admin')) : null),
           h(MemberState, { entry, bot: member, room, roster }))),
-      h(StopMemberWork, { entry, bot: member, room, actions })),
-    h(MemberApprovals, { entry, bot: member, actions, readOnly: Boolean(roster?.readOnly) }))
+      canManage ? h(StopMemberWork, { entry, bot: member, room, actions }) : null),
+    h(MemberApprovals, { entry, bot: member, actions, readOnly: Boolean(roster?.readOnly) || !canManage }))
 }
 
 // A group's overview: what members read, who is in it, who answers, and what it
 // remembers. Changes are made in its settings.
 function GroupOverview({ room, roster, actions, usage, useWork, useComputer, openSettings }) {
+  const tradeTeam = isTradeTeamEdition(roster)
+  const actor = roster?.currentActor ?? null
+  const isAdminActor = !tradeTeam || !actor || actor.role === 'admin'
+  const canManage = !tradeTeam || !actor || actor.role === 'admin' || actor.role === 'lead'
   const members = room.members.map(id => roster.byId[id]).filter(Boolean)
+  const humanMembers = tradeTeam ? roomHumanMembersOf(room, roster) : []
   const { entries } = useMemberWork(room, useWork, useComputer)
   return [
     room.notice
       ? h(About, { key: 'notice', title: 'Notice', text: room.notice })
-      : h('button', { key: 'notice', type: 'button', className: 'bt-more', onClick: openSettings }, t('Add a notice in group settings')),
-    h(GroupTodos, { key: 'todos', room, actions }),
+      : (canManage ? h('button', { key: 'notice', type: 'button', className: 'bt-more', onClick: openSettings }, t('Add a notice in group settings')) : null),
+    tradeTeam && humanMembers.length > 0 ? h('div', { key: 'humans' },
+      h('div', { className: 'bt-members-head' },
+        h('div', { className: 'bt-section-title' }, t('Human members · {count}', { count: humanMembers.length }))),
+      h('div', { className: 'bt-members', role: 'list' }, humanMembers.map(person => h('div', { key: person.id, role: 'listitem', className: 'bt-member' },
+        h('div', { className: 'bt-member-row' },
+          h('div', { className: 'bt-member-open' },
+            h('span', { className: 'bt-upeer-avatar', 'aria-hidden': true }, (person.name || '?').slice(0, 1).toUpperCase()),
+            h('span', { className: 'bt-member-text' },
+              h('span', { className: 'bt-member-line' },
+                h('span', { className: 'bt-member-name' }, person.name),
+                h('span', { className: 'bt-tag' }, humanRoleTag(person.role)))))))))) : null,
     h('div', { key: 'members' },
       h('div', { className: 'bt-members-head' },
-        h('div', { className: 'bt-section-title' }, t('Members · {count}', { count: members.length })),
-        h(StopRoomWork, { room, entries, actions })),
+        h('div', { className: 'bt-section-title' }, tradeTeam ? t('Agent members · {count}', { count: members.length }) : t('Members · {count}', { count: members.length })),
+        canManage ? h(StopRoomWork, { room, entries, actions }) : null),
       h('div', { className: 'bt-members', role: 'list' }, members.map(member => h(MemberRow, {
-        key: member.id, member, entry: entries.find(item => item.id === member.id), room, roster, actions,
+        key: member.id, member, entry: entries.find(item => item.id === member.id), room, roster, actions, tradeTeam, canManage,
       })))),
-    h(GroupDelegations, { key: 'delegations', room, roster, actions, useWork }),
-    h('div', { key: 'tasks' }, h(TaskBoard, { room, roster, actions })),
-    h('div', { key: 'goal' }, h('div', { className: 'bt-section-title' }, t('Goal')),
+    h(GroupTodos, { key: 'todos', room, actions, canManage, tradeTeam }),
+    (!tradeTeam || isAdminActor) ? h(GroupDelegations, { key: 'delegations', room, roster, actions, useWork }) : null,
+    (!tradeTeam || isAdminActor) ? h('div', { key: 'tasks' }, h(TaskBoard, { room, roster, actions })) : null,
+    (room.goal || canManage) ? h('div', { key: 'goal' }, h('div', { className: 'bt-section-title' }, t('Goal')),
       h('div', { className: 'bt-kv' },
         room.goal
           ? [h('span', { key: 't' }, room.goal.title, ' ', h('span', { className: 'bt-note' }, goalView(room.goal, { roster })?.barLabel ?? '')),
@@ -222,13 +244,13 @@ function GroupOverview({ room, roster, actions, usage, useWork, useComputer, ope
             type: 'button', className: 'bt-soft bt-soft-sm', disabled: !canSetGoal(room, roster),
             title: hasGoalAdmin(room, roster) ? undefined : t('This group has no admin'),
             onClick: () => actions.composeGoal(room.id),
-          }, t('Set a goal')))),
-    h('div', { key: 'mode' }, h('div', { className: 'bt-section-title' }, t('Who answers')),
-      h('div', { className: 'bt-kv' }, h('span', null, t(ROOM_MODES.find(([id]) => id === shownMode(room, roster))?.[1] ?? 'Everyone')))),
-    room.permission ? h('div', { key: 'permission' }, h('div', { className: 'bt-section-title' }, t('Permissions')),
+          }, t('Set a goal')))) : null,
+    !tradeTeam ? h('div', { key: 'mode' }, h('div', { className: 'bt-section-title' }, t('Who answers')),
+      h('div', { className: 'bt-kv' }, h('span', null, t(ROOM_MODES.find(([id]) => id === shownMode(room, roster))?.[1] ?? 'Everyone')))) : null,
+    !tradeTeam && room.permission ? h('div', { key: 'permission' }, h('div', { className: 'bt-section-title' }, t('Permissions')),
       h('div', { className: 'bt-kv' }, h('span', { className: presetDanger(room.permission) ? 'bt-perm-danger' : undefined }, presetName(room.permission, roster.permissions)))) : null,
-    roster.memory === false ? null : h(MemoryRow, { key: 'memory', owner: { id: room.id, name: room.name, group: true }, actions }),
-    usage ? h('div', { key: 'usage' }, h('div', { className: 'bt-section-title' }, t('Usage')),
+    roster.memory === false || (tradeTeam && !canManage) ? null : h(MemoryRow, { key: 'memory', owner: { id: room.id, name: room.name, group: true }, actions }),
+    usage && (!tradeTeam || isAdminActor) ? h('div', { key: 'usage' }, h('div', { className: 'bt-section-title' }, t('Usage')),
       h('div', { className: 'bt-kv' }, h('span', null, room.name), h('span', null, usage))) : null,
   ]
 }
@@ -253,10 +275,15 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ex
   useEscape(cancelRename, editing)
   const [error, setError] = useState('')
   const bot = owner
+  const tradeTeam = isTradeTeamEdition(roster)
+  const actor = roster?.currentActor ?? null
+  const canEditRoom = !tradeTeam || !actor || actor.role === 'admin' || actor.role === 'lead'
+  const canEditSubject = bot !== undefined || (room !== undefined && canEditRoom)
+  const showBrowserTab = bot && (!tradeTeam || roster.browser === true)
   const tabs = [
     'details',
-    ...(bot ? ['browser'] : []),
-    ...(bot && roster.computer?.enabled === true ? ['computer'] : []),
+    ...(showBrowserTab ? ['browser'] : []),
+    ...(bot && !tradeTeam && roster.computer?.enabled === true ? ['computer'] : []),
   ]
   const activeTab = tabs.includes(tab) ? tab : 'details'
   const glide = useGlide(`${activeTab}:${tabs.join(',')}`, { axis: 'both', syncKey: tabs.map(key => t(TAB_LABELS[key])).join(',') })
@@ -290,7 +317,7 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ex
     .then(() => { setError(''); return true })
     .catch(failure => { setError(failure?.message ?? String(failure)); return false })
   const errorLine = error ? h('div', { className: 'bt-error', role: 'alert', style: { padding: 0 } }, error) : null
-  if ((bot || room) && view === 'settings') {
+  if ((bot || (room && canEditRoom)) && view === 'settings') {
     return [
       h('div', { key: 'head', className: 'bt-subhead', 'data-move': move, 'data-window-drag': !hasStrip || undefined },
         h('button', { type: 'button', className: 'bt-icon-btn', 'aria-label': t('Back to details'), onClick: () => setView('overview') }, h(ChevronLeftIcon)),
@@ -317,7 +344,8 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ex
     ? (baseMore.length > 0 ? [...baseMore, { sep: true }, ...pluginMore] : pluginMore)
     : baseMore
   const top = h('div', { className: 'bt-drawer-top', 'data-move': side, 'data-window-drag': !hasStrip || undefined },
-    bot || room ? h('button', { type: 'button', className: 'bt-round', 'aria-label': bot ? t('Edit Bot') : t('Group settings'), title: bot ? t('Edit Bot') : t('Group settings'), 'data-info-row': 'settings', onClick: () => setView('settings') }, h(GearIcon)) : null,
+    canEditSubject ? h('button', { type: 'button', className: 'bt-round', 'aria-label': bot ? t('Edit Bot') : t('Group settings'), title: bot ? t('Edit Bot') : t('Group settings'), 'data-info-row': 'settings', onClick: () => setView('settings') }, h(GearIcon)) : null,
+    tradeTeam && actions.canOpenFiles?.() === true ? h('button', { type: 'button', className: 'bt-round', 'aria-label': t('Files'), title: t('Files'), 'data-info-row': 'files', onClick: () => actions.openFiles?.() }, h(FolderIcon)) : null,
     more.length > 0 ? h('span', { 'data-info-row': 'more' }, h(PanelMenu, { items: more, className: 'bt-round', 'aria-label': t('New tab') })) : null,
     hasStrip ? null : h('button', { type: 'button', className: 'bt-round', 'aria-label': t('Close details'), onClick: close }, h(CloseIcon)))
   if (!bot && !room) {
@@ -354,7 +382,9 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ex
               }
             },
           })
-        : h('button', { type: 'button', className: 'bt-drawer-name', 'aria-label': t('Rename {name}', { name: current }), title: t('Rename'), onClick: () => { cancellingRename.current = false; setDraftName(room && !room.named ? '' : current); setEditing(true) } }, current),
+        : canEditSubject
+          ? h('button', { type: 'button', className: 'bt-drawer-name', 'aria-label': t('Rename {name}', { name: current }), title: t('Rename'), onClick: () => { cancellingRename.current = false; setDraftName(room && !room.named ? '' : current); setEditing(true) } }, current)
+          : h('div', { className: 'bt-drawer-name' }, current),
       bot
         ? (roster.readOnly
             ? (bot.role ? h('span', { className: 'bt-drawer-role' }, bot.role) : null)

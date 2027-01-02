@@ -6,6 +6,7 @@ import { lruSet } from '../../../ds-bot/src/client/lru.js'
 import { DELIVERY_PHASE, deliveryPhaseOf } from '../../../ds-bot/src/client/rpc-error.js'
 import { newSendRequestId, updateSendRequest } from '../../../ds-bot/src/client/send-request.js'
 import { currentPart } from '../../../ds-bot/src/client/text.js'
+import { isTradeTeamEdition } from '../../../ds-bot/src/shared/edition.js'
 import { TextSelectionAction } from '../../../ds-bot/src/client/text-annotation.js'
 import { writeClipboard } from '../../../ds-bot/src/client/dsh-primitives.js'
 import { Transcript, adaptRoomItem, adaptRoomItems, mergeIncrementalItems, mergeLatestPage } from './chat-transcript.js'
@@ -541,6 +542,7 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
   const activeSessionId = isRoom ? sessionId : (bot ? currentPart(bot) : sessionId)
   const agentId = hooks.useRoster(value => (!isRoom && !bot ? (value.agentOf?.[activeSessionId] ?? value.agentOf?.[sessionId]) : undefined))
   const readOnly = hooks.useRoster(value => Boolean(value.readOnly))
+  const canStopRoom = hooks.useRoster(value => !isTradeTeamEdition(value) || !value.currentActor || value.currentActor.role === 'admin' || value.currentActor.role === 'lead')
   const isAgent = agentId !== undefined
   const isClassic = Boolean(classic || isAgent)
   const classicSessionId = isAgent ? activeSessionId : null
@@ -820,12 +822,12 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
       return undefined
     }
     if (isRoom) {
-      return typeof actions.stopRoomWork === 'function' && roomId ? () => actions.stopRoomWork(roomId) : undefined
+      return canStopRoom && typeof actions.stopRoomWork === 'function' && roomId ? () => actions.stopRoomWork(roomId) : undefined
     }
     if (botId && typeof actions.stopChat === 'function') return () => actions.stopChat(botId)
     if (agentId && typeof actions.stopAgent === 'function') return () => actions.stopAgent(agentId, activeSessionId)
     return undefined
-  }, [readOnly, subagentContinuable, viewedSessionId, viewingSubagent?.parentSessionId, isRoom, roomId, botId, agentId, activeSessionId, actions])
+  }, [readOnly, canStopRoom, subagentContinuable, viewedSessionId, viewingSubagent?.parentSessionId, isRoom, roomId, botId, agentId, activeSessionId, actions])
 
   // Only lock the composer while waiting for an initial model assignment (no model set yet).
   // Once a Bot has a model (even if kickoff was held after a blocking failure), keep input editable.
